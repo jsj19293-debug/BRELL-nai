@@ -183,8 +183,9 @@ export const useCharacterStore = create<CharacterState>()(
                             id, name, base64,
                             enabled: !state.vibeImages.some(image => image.enabled !== false)
                                 && state.characterImages.filter(image => image.enabled !== false).length < MAX_ACTIVE_REFERENCE_IMAGES,
-                            informationExtracted: 1.0, strength: 0.6, fidelity: 0.6,
-                            referenceType: 'character&style' as PreciseReferenceType
+                            // 새 캐릭터 레퍼런스 기본값: 캐릭터 · 강도 0.8 · 충실도 0.8
+                            informationExtracted: 1.0, strength: 0.8, fidelity: 0.8,
+                            referenceType: 'character' as PreciseReferenceType
                         }
                     ]
                     return { characterImages: newImages }
