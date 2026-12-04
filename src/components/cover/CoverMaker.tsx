@@ -19,7 +19,7 @@ import { sanitizeSceneFolderName } from '@/lib/scene-path'
 import { formatBytes } from '@/lib/scene-webp-export'
 import { buildAnimatedWebp } from '@/lib/webp-anim'
 import {
-    COVER_SIZE_PRESETS, COVER_TARGET_MB, COVER_TRANSITIONS, COVER_TRANSITION_GROUPS, coverCandidates, nextCompressStep,
+    COVER_SIZE_PRESETS, COVER_TARGET_MB, COVER_TRANSITIONS, LIVE_DEFAULT_STRENGTH, COVER_TRANSITION_GROUPS, coverCandidates, nextCompressStep,
     planCoverTimeline, scaledSize,
     type CompressStep, type CoverFit, type CoverMotion, type CoverTransition,
 } from '@/lib/webp-cover'
@@ -63,6 +63,8 @@ interface CoverSettings {
     motion: CoverMotion
     /** 라이브 흔들림: 그림 전체만 아주 살짝 흔든다 */
     live: boolean
+    /** 흔들림 세기 0.1~1 */
+    liveStrength: number
     vignette: boolean
     glow: boolean
     shine: boolean
@@ -80,6 +82,7 @@ const DEFAULT_SETTINGS: CoverSettings = {
     transitionSeconds: 0.8,
     motion: 'zoomIn',
     live: false,
+    liveStrength: LIVE_DEFAULT_STRENGTH,
     vignette: false,
     glow: false,
     shine: false,
@@ -313,6 +316,7 @@ export function CoverMaker({ presetId, presetName, scenes, initialSceneIds, rese
                         transition: settings.transition,
                         motion: settings.motion,
                         live: settings.live,
+                        liveStrength: settings.liveStrength,
                         vignette: settings.vignette,
                         glow: settings.glow,
                         shine: settings.shine,
@@ -593,6 +597,13 @@ export function CoverMaker({ presetId, presetName, scenes, initialSceneIds, rese
                                 </span>
                                 <Switch checked={settings.live} disabled={building} onChange={event => setSettings({ live: event.target.checked })} />
                             </label>
+                            {settings.live && (
+                                <div className="grid gap-1">
+                                    <span className="text-xs text-muted-foreground">{t('scene.cover.liveStrength', '흔들림 세기 {{n}}%', { n: Math.round(settings.liveStrength * 100) })}</span>
+                                    <Slider value={[Math.round(settings.liveStrength * 100)]} min={5} max={100} step={5} disabled={building}
+                                        onValueChange={(value: number[]) => setSettings({ liveStrength: value[0] / 100 })} />
+                                </div>
+                            )}
                             <Label className="pt-1">{t('scene.cover.overlay', '덧씌우기')}</Label>
                             <div className="flex flex-wrap gap-1.5">
                                 <button type="button" disabled={building} className={chipClass(settings.vignette)} onClick={() => setSettings({ vignette: !settings.vignette })}>

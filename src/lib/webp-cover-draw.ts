@@ -3,7 +3,7 @@
  * 캔버스 2D 만 쓴다 (WebView2 · WKWebView 공통). ctx.filter 가 없는 환경에서는 흐림이 빠진 비슷한 전환으로 그린다.
  */
 import {
-    LIVE_OVERSCAN, clamp01, combineMotion, liveShake, motionTransform, shinePosition, smootherstep, smoothstep,
+    clamp01, combineMotion, liveOverscan, liveShake, motionTransform, shinePosition, smootherstep, smoothstep,
     type CoverFit, type CoverFrame, type CoverMotion, type CoverTransition, type MotionTransform,
 } from './webp-cover'
 
@@ -15,6 +15,8 @@ export interface CoverDrawOptions {
     motion: CoverMotion
     /** 라이브 흔들림 */
     live: boolean
+    /** 라이브 흔들림 세기 0~1 */
+    liveStrength: number
     vignette: boolean
     glow: boolean
     shine: boolean
@@ -703,7 +705,8 @@ export const COVER_TRANSITION_DRAW: Record<CoverTransition, TransitionDraw> = {
 function slideTransform(options: CoverDrawOptions, p: number, spanMs: number): MotionTransform {
     const motion = motionTransform(options.motion, p)
     if (!options.live) return motion
-    return combineMotion(combineMotion(motion, liveShake(p, spanMs)), { scale: LIVE_OVERSCAN, dx: 0, dy: 0, rotate: 0 })
+    const strength = options.liveStrength
+    return combineMotion(combineMotion(motion, liveShake(p, spanMs, strength)), { scale: liveOverscan(strength), dx: 0, dy: 0, rotate: 0 })
 }
 
 /** 한 프레임을 그린다 */

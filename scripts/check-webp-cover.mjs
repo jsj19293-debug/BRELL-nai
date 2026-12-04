@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-    COVER_MIN_FRAME_MS, COVER_SIZE_PRESETS, COVER_TRANSITIONS, COVER_TRANSITION_GROUPS, combineMotion, coverCandidates,
+    COVER_MIN_FRAME_MS, COVER_SIZE_PRESETS, COVER_TRANSITIONS, COVER_TRANSITION_GROUPS, combineMotion, coverCandidates, liveOverscan,
     liveShake, motionTransform, nextCompressStep, planCoverTimeline, scaledSize, shinePosition, smootherstep, smoothstep,
 } from '../src/lib/webp-cover.ts'
 
@@ -120,7 +120,12 @@ for (const span of [1500, 3600, 9000, 20000]) {
     for (const key of ['scale', 'dx', 'dy', 'rotate']) close(start[key], end[key], 1e-12)
 }
 // 가장자리가 비지 않는다: 키운 여유(4.5%의 절반) > 최대 이동 + 회전으로 생기는 틈
-assert.ok((1.045 - 1) / 2 > maxMove + maxRotate * 0.75)
+assert.ok((liveOverscan(1) - 1) / 2 > maxMove + maxRotate * 0.75)
+// 세기: 0.3 이면 폭도 0.3배, 키우는 여유도 같이 줄어든다
+close(liveShake(0.37, 9000, 0.3).dx, liveShake(0.37, 9000, 1).dx * 0.3, 1e-15)
+close(liveOverscan(0.3), 1.0135, 1e-12)
+assert.ok((liveOverscan(0.3) - 1) / 2 > (maxMove + maxRotate * 0.75) * 0.3)
+assert.equal(liveShake(0.37, 9000, 0).dx, 0)
 assert.deepEqual(combineMotion({ scale: 2, dx: 0.1, dy: 0, rotate: 0.1 }, { scale: 1.5, dx: 0.2, dy: 0.3, rotate: 0.2 }), { scale: 3, dx: 0.30000000000000004, dy: 0.3, rotate: 0.30000000000000004 })
 
 console.log('check-webp-cover: ok')

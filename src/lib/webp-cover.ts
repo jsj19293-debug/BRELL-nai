@@ -250,8 +250,13 @@ export function motionTransform(motion: CoverMotion, p: number): MotionTransform
     }
 }
 
-/** 라이브 흔들림: 흔들려도 가장자리가 비지 않게 이만큼 키워 둔다 */
-export const LIVE_OVERSCAN = 1.045
+/** 라이브 흔들림 세기 기본값 (1 = 최대) */
+export const LIVE_DEFAULT_STRENGTH = 0.3
+
+/** 라이브 흔들림: 흔들려도 가장자리가 비지 않게 세기만큼 키워 둔다 */
+export function liveOverscan(strength: number): number {
+    return 1 + 0.045 * Math.min(1, Math.max(0, strength))
+}
 /** 라이브 흔들림 한 주기의 목표 길이 */
 const LIVE_PERIOD_MS = 3000
 
@@ -263,14 +268,15 @@ const wave = (t: number, parts: ReadonlyArray<readonly [number, number, number]>
  * 이동은 너비의 ±0.6% 안팎, 회전은 ±0.25° 안팎. 장면이 떠 있는 시간 안에 정수 번 돌아서
  * 반복(loop)할 때 끊기지 않는다.
  */
-export function liveShake(p: number, spanMs: number): MotionTransform {
+export function liveShake(p: number, spanMs: number, strength = 1): MotionTransform {
+    const k = Math.min(1, Math.max(0, strength))
     const cycles = Math.max(1, Math.round(spanMs / LIVE_PERIOD_MS))
     const t = clamp01(p) * cycles
     return {
-        scale: 1 + wave(t, [[0.0035, 1, 0.8]]),
-        dx: wave(t, [[0.0034, 1, 0.3], [0.0017, 2, 1.7], [0.0007, 5, 0.2]]),
-        dy: wave(t, [[0.0026, 1, 2.1], [0.0013, 3, 0.5], [0.0005, 6, 1.1]]),
-        rotate: wave(t, [[0.0038, 1, 1.0], [0.0021, 2, 2.4]]),
+        scale: 1 + k * wave(t, [[0.0035, 1, 0.8]]),
+        dx: k * wave(t, [[0.0034, 1, 0.3], [0.0017, 2, 1.7], [0.0007, 5, 0.2]]),
+        dy: k * wave(t, [[0.0026, 1, 2.1], [0.0013, 3, 0.5], [0.0005, 6, 1.1]]),
+        rotate: k * wave(t, [[0.0038, 1, 1.0], [0.0021, 2, 2.4]]),
     }
 }
 
