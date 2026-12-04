@@ -11,6 +11,7 @@ import { toast } from '@/components/ui/use-toast'
 import { useSeedVaultStore } from '@/stores/seed-vault-store'
 import { useGenerationStore } from '@/stores/generation-store'
 import { useSettingsStore } from '@/stores/settings-store'
+import { requestReservationOpen } from '@/components/scene/SceneReservationDialog'
 import { filterSeedEntries, type SeedVaultEntry } from '@/lib/seed-vault'
 
 const formatDate = (time: number) => {
@@ -59,7 +60,9 @@ export function SeedVaultButton() {
     const handleUseForReservation = (entry: SeedVaultEntry) => {
         reservationSeedRequest = entry.seed
         setOpen(false)
-        navigate('/reserve')
+        // 예약대형은 씬 모드 안의 [예약] 창이다: 씬 모드로 가서 창을 연다
+        navigate('/scenes')
+        requestReservationOpen()
         window.dispatchEvent(new CustomEvent('nightmare:reservation-seed'))
         toast({ title: t('seedVault.appliedReservation', '예약대형 고정 시드에 넣었어요'), description: String(entry.seed), variant: 'success' })
     }

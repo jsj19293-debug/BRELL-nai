@@ -32,7 +32,6 @@ import {
     Clapperboard,
     FolderOpen,
     NotebookPen,
-    CalendarClock,
     ShieldCheck,
     FileImage,
     Eye,
@@ -113,7 +112,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     })))
     // 알림 모아보기는 세 칸(플랫폼·목록·상세)을 쓰므로 양쪽 패널 없이 전체 폭으로 보여준다.
     // 저장된 패널 설정은 건드리지 않아서 다른 탭으로 가면 그대로 돌아온다.
-    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/reserve' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover'
+    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover'
     const leftWidthRef = useRef(leftSidebarWidth)
     const rightWidthRef = useRef(rightSidebarWidth)
     const leftPanelRef = useRef<HTMLElement>(null)
@@ -121,7 +120,6 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     const resizeCleanupRef = useRef<(() => void) | null>(null)
     const expertCloudR2Enabled = useSettingsStore(state => state.expertCloudR2Enabled)
     const blurModeFeatureEnabled = useSettingsStore(state => state.blurModeFeatureEnabled)
-    const sceneReservationEnabled = useSettingsStore(state => state.sceneReservationEnabled)
     const censorTabEnabled = useSettingsStore(state => state.censorTabEnabled)
     const fileToolsTabEnabled = useSettingsStore(state => state.fileToolsTabEnabled)
     const blurModeEnabled = useSettingsStore(state => state.blurModeEnabled)
@@ -277,7 +275,6 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
         { path: '/', icon: Home, labelKey: 'nav.main' },
         { path: '/scenes', icon: Film, labelKey: 'nav.scenes' },
         { path: '/cover', icon: Clapperboard, labelKey: 'nav.cover' },
-        ...(sceneReservationEnabled ? [{ path: '/reserve', icon: CalendarClock, labelKey: 'nav.reserve' }] : []),
         ...(censorTabEnabled ? [{ path: '/censor', icon: ShieldCheck, labelKey: 'nav.censor' }] : []),
         { path: '/tools', icon: Wand2, labelKey: 'smartTools.title' },
         { path: '/folders', icon: FolderOpen, labelKey: 'nav.folders' },
@@ -530,7 +527,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
                     {/* Page Content */}
                     <main data-character-position-host className={cn(
                         "flex-1 relative",
-                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/reserve' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
+                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
                     )}>
                         {children}
                         {fragmentPanelOpen && (

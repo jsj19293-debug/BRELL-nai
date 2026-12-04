@@ -80,7 +80,6 @@ import {
     Star,
     ImageOff,
     GripVertical,
-    Users,
     UserPlus,
     SlidersHorizontal,
     Cloud,
@@ -187,7 +186,6 @@ import { refreshPresetFromFolders } from '@/services/scene-folder-refresh'
 import { characterAssetProgress } from '@/lib/character-asset-presets'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RESOLUTION_PRESETS, ResolutionPresetSelector, Resolution } from '@/components/ui/ResolutionSelector'
-import { Switch } from '@/components/ui/switch'
 import { useSettingsStore } from '@/stores/settings-store'
 import { SceneCharacterSequenceDialog } from '@/components/scene/SceneCharacterSequenceDialog'
 import { SceneRefI2iCycleControl } from '@/components/scene/SceneRefI2iCycleControl'
@@ -201,6 +199,8 @@ import { Wand2 } from 'lucide-react'
 import { FolderSync } from 'lucide-react'
 import { Clapperboard } from 'lucide-react'
 import { SceneCoverDialog } from '@/components/scene/SceneCoverDialog'
+import { SceneReservationDialog, takeReservationOpen } from '@/components/scene/SceneReservationDialog'
+import { CalendarClock } from 'lucide-react'
 import { clearPresetSceneImages } from '@/services/scene-job-done'
 import { summarizeSceneClear, type SceneClearSummary } from '@/lib/scene-job-done'
 import { PackageCheck } from 'lucide-react'
@@ -219,10 +219,13 @@ const dropAnimation = {
     }),
 }
 
-function SortablePresetDropdownRow({ preset, isActive, disabled, onSelect, folders, folderId, onMoveToFolder, t }: {
+function SortablePresetDropdownRow({ preset, isActive, disabled, checked, onToggleCheck, onSelect, folders, folderId, onMoveToFolder, t }: {
     preset: ScenePreset
     isActive: boolean
     disabled: boolean
+    /** 선택 삭제용 체크 */
+    checked: boolean
+    onToggleCheck: () => void
     onSelect: () => void
     folders: ScenePresetFolder[]
     folderId: string | null
@@ -248,6 +251,24 @@ function SortablePresetDropdownRow({ preset, isActive, disabled, onSelect, folde
             >
                 <GripVertical className="h-4 w-4" />
             </button>
+            {preset.id === 'scene-default' ? (
+                <span className="h-6 w-6 shrink-0" />
+            ) : (
+                <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={checked}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center"
+                    onClick={event => { event.stopPropagation(); onToggleCheck() }}
+                    disabled={disabled}
+                    title={t('scene.presetCheck', '선택 삭제할 작품으로 체크')}
+                    data-preset-check
+                >
+                    <span className={cn('flex h-4 w-4 items-center justify-center rounded border', checked ? 'border-destructive bg-destructive text-white' : 'border-muted-foreground/50 hover:border-foreground')}>
+                        {checked && <Check className="h-3 w-3" />}
+                    </span>
+                </button>
+            )}
             <button
                 type="button"
                 role="menuitemradio"
@@ -409,6 +430,39 @@ function ScenePresetDropdown({
 
     const activePreset = presets.find(preset => preset.id === activePresetId)
 
+    // 선택 삭제: 체크한 작품을 한 번에 목록에서 지운다 (폴더의 이미지 파일은 남는다)
+    const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set())
+    const [confirmingDelete, setConfirmingDelete] = useState(false)
+    useEffect(() => {
+        if (!open) {
+            setCheckedIds(new Set())
+            setConfirmingDelete(false)
+        }
+    }, [open])
+    useEffect(() => {
+        // 다른 곳에서 지워진 작품은 체크에서 뺀다
+        setCheckedIds(current => {
+            const next = new Set([...current].filter(id => presets.some(preset => preset.id === id)))
+            return next.size === current.size ? current : next
+        })
+    }, [presets])
+    const toggleChecked = (id: string) => {
+        setConfirmingDelete(false)
+        setCheckedIds(current => {
+            const next = new Set(current)
+            if (next.has(id)) next.delete(id)
+            else next.add(id)
+            return next
+        })
+    }
+    const deleteChecked = () => {
+        const { deletePreset } = useSceneStore.getState()
+        for (const id of checkedIds) deletePreset(id)
+        setCheckedIds(new Set())
+        setConfirmingDelete(false)
+    }
+    const rowCheck = (id: string) => ({ checked: checkedIds.has(id), onToggleCheck: () => toggleChecked(id) })
+
     return (
         <DropdownMenu open={open} onOpenChange={onOpenChange}>
             <DropdownMenuTrigger asChild>
@@ -439,7 +493,7 @@ function ScenePresetDropdown({
                                 return (
                                     <SortableContext key="none" items={group.presets.map(p => p.id)} strategy={verticalListSortingStrategy}>
                                         {group.presets.map(preset => (
-                                            <SortablePresetDropdownRow key={preset.id} preset={preset} isActive={activePresetId === preset.id} disabled={disabled} onSelect={() => onSelect(preset.id)} folders={folders} folderId={null} onMoveToFolder={folderId => folderActions.setPresetFolder(preset.id, folderId)} t={t} />
+                                            <SortablePresetDropdownRow key={preset.id} preset={preset} isActive={activePresetId === preset.id} disabled={disabled} {...rowCheck(preset.id)} onSelect={() => onSelect(preset.id)} folders={folders} folderId={null} onMoveToFolder={folderId => folderActions.setPresetFolder(preset.id, folderId)} t={t} />
                                         ))}
                                     </SortableContext>
                                 )
@@ -460,7 +514,7 @@ function ScenePresetDropdown({
                                         <SortableContext items={group.presets.map(p => p.id)} strategy={verticalListSortingStrategy}>
                                             <div className={cn('space-y-0.5', group.folder && 'ml-3 border-l border-border/40 pl-1')}>
                                                 {group.presets.map(preset => (
-                                                    <SortablePresetDropdownRow key={preset.id} preset={preset} isActive={activePresetId === preset.id} disabled={disabled} onSelect={() => onSelect(preset.id)} folders={folders} folderId={group.folder?.id ?? null} onMoveToFolder={folderId => folderActions.setPresetFolder(preset.id, folderId)} t={t} />
+                                                    <SortablePresetDropdownRow key={preset.id} preset={preset} isActive={activePresetId === preset.id} disabled={disabled} {...rowCheck(preset.id)} onSelect={() => onSelect(preset.id)} folders={folders} folderId={group.folder?.id ?? null} onMoveToFolder={folderId => folderActions.setPresetFolder(preset.id, folderId)} t={t} />
                                                 ))}
                                                 {group.folder && group.presets.length === 0 && (
                                                     <p className="px-2 py-1 text-[11px] text-muted-foreground">{t('scene.folders.empty', '비어 있음 · 작품을 끌어다 놓으세요')}</p>
@@ -473,6 +527,26 @@ function ScenePresetDropdown({
                         })}
                     </div>
                 </DndContext>
+                {checkedIds.size > 0 && (
+                    <div className="sticky bottom-0 mt-1 flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-background/95 p-1.5 text-xs backdrop-blur" data-preset-bulk-delete>
+                        {confirmingDelete ? (
+                            <>
+                                <span className="min-w-0 flex-1 text-destructive">{t('scene.presetBulkConfirm', '{{n}}개를 지울까요? 되돌릴 수 없어요 (폴더의 이미지 파일은 남음)', { n: checkedIds.size })}</span>
+                                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setConfirmingDelete(false)}>{t('common.cancel', '취소')}</Button>
+                                <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={deleteChecked} disabled={disabled} data-preset-bulk-delete-confirm>{t('scene.presetBulkDeleteNow', '지우기')}</Button>
+                            </>
+                        ) : (
+                            <>
+                                <span className="min-w-0 flex-1">{t('scene.presetBulkSelected', '{{n}}개 선택', { n: checkedIds.size })}</span>
+                                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setCheckedIds(new Set())}>{t('scene.presetBulkClear', '해제')}</Button>
+                                <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => setConfirmingDelete(true)} disabled={disabled}>
+                                    <Trash2 className="mr-1 h-3 w-3" />
+                                    {t('scene.presetBulkDelete', '선택 삭제')}
+                                </Button>
+                            </>
+                        )}
+                    </div>
+                )}
                 <DropdownMenuSeparator />
                 <div className="flex items-center gap-2 p-1">
                     <Input
@@ -541,15 +615,16 @@ export default function SceneMode() {
     const clearAllQueue = useSceneStore(s => s.clearAllQueue)
     const hasQueuedScenes = useSceneQueueHasItems(activePresetId)
     const batchCount = useGenerationStore(s => s.batchCount)
-    const expertSceneCharacterRepeatEnabled = useSettingsStore(s => s.expertSceneCharacterRepeatEnabled)
-    const expertSceneCharacterAdditionsEnabled = useSettingsStore(s => s.expertSceneCharacterAdditionsEnabled)
-    const sceneCharacterAdditionMode = useSettingsStore(s => s.sceneCharacterAdditionMode)
     const expertR2DirectUploadEnabled = useSettingsStore(s => s.expertR2DirectUploadEnabled)
     const characterSequenceEnabled = useSceneStore(s => s.characterSequenceEnabled)
     const setCharacterSequenceEnabled = useSceneStore(s => s.setCharacterSequenceEnabled)
-    const characterSequenceEntries = useSceneStore(s => s.characterSequenceEntries)
     const sceneCharacterAdditionsEnabled = useSceneStore(s => s.sceneCharacterAdditionsEnabled)
     const setSceneCharacterAdditionsEnabled = useSceneStore(s => s.setSceneCharacterAdditionsEnabled)
+    // 캐릭터큐 반복 · 씬캐릭터 추가 스위치는 없앴다: 예전에 켜 둔 값이 남아 있으면 꺼서 몰래 돌지 않게
+    useEffect(() => {
+        if (characterSequenceEnabled) setCharacterSequenceEnabled(false)
+        if (sceneCharacterAdditionsEnabled) setSceneCharacterAdditionsEnabled(false)
+    }, [characterSequenceEnabled, sceneCharacterAdditionsEnabled, setCharacterSequenceEnabled, setSceneCharacterAdditionsEnabled])
 
     const handleOpenActivePresetFolder = async () => {
         if (!activePreset) return
@@ -805,6 +880,15 @@ export default function SceneMode() {
     const [showWebpExportDialog, setShowWebpExportDialog] = useState(false)
     // WebP 표지 만들기: 선택 모드에서 열면 고른 씬이 담긴 채로 열린다
     const [coverDialogSceneIds, setCoverDialogSceneIds] = useState<string[] | null>(null)
+    // 예약대형: 예전 [예약] 탭이 씬 모드 안의 창으로 들어왔다
+    const sceneReservationEnabled = useSettingsStore(s => s.sceneReservationEnabled)
+    const [showReservation, setShowReservation] = useState(false)
+    useEffect(() => {
+        if (takeReservationOpen()) setShowReservation(true)
+        const open = () => { takeReservationOpen(); setShowReservation(true) }
+        window.addEventListener('nightmare:open-reservation', open)
+        return () => window.removeEventListener('nightmare:open-reservation', open)
+    }, [])
     const [showJobDoneDialog, setShowJobDoneDialog] = useState(false)
     const [showOverwriteDialog, setShowOverwriteDialog] = useState(false)
     /** "씬 비우기" 확인 창에 보여 줄 개수 (열려 있을 때만) */
@@ -1151,6 +1235,19 @@ export default function SceneMode() {
                                 {t('scene.cover.button', '표지')}
                             </Button>
                         </Tip>
+                        {sceneReservationEnabled && (
+                            <Tip content={t('reservation.openTip', '예약대형 · 여러 캐릭터 × 씬 묶음을 예약해 차례로 자동 생성 (지금 작품이 미리 체크됨)')}>
+                                <Button
+                                    variant="ghost"
+                                    className="h-8 shrink-0 px-2 text-[11px] font-bold text-muted-foreground hover:text-foreground"
+                                    onClick={() => setShowReservation(true)}
+                                    data-scene-reservation-open
+                                >
+                                    <CalendarClock className="mr-1 h-3.5 w-3.5" />
+                                    {t('nav.reserve', '예약')}
+                                </Button>
+                            </Tip>
+                        )}
                         <Tip content={t('jobDone.tip2', '작업완료하기 · 씬마다 최신 1장을 원본 + WebP로 모아 두고, 나머지는 지웁니다')}>
                             <Button
                                 variant="ghost"
@@ -1333,52 +1430,6 @@ export default function SceneMode() {
                             onChange={handleFileInputChange}
                         />
                         <SceneRefI2iCycleControl isGenerating={isGenerating} />
-                        {expertSceneCharacterRepeatEnabled && (
-                                <Tip content={t('sceneSequence.toggleTooltip', 'Character queue repeat')}>
-                                    <div className={cn(
-                                        "flex items-center gap-2 rounded-xl border border-white/10 px-2 h-10 bg-white/5",
-                                        characterSequenceEnabled && "border-primary/40 bg-primary/10"
-                                    )}>
-                                        <Users className={cn("h-4 w-4", characterSequenceEnabled ? "text-primary" : "text-muted-foreground")} />
-                                        <Switch
-                                            checked={characterSequenceEnabled}
-                                            onChange={(e) => setCharacterSequenceEnabled(e.target.checked)}
-                                            disabled={isGenerating}
-                                        />
-                                        <Tip content={t('sceneSequence.settings', 'Character/reference queue repeat settings')}>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-7 w-7"
-                                                onClick={() => setShowCharacterSequenceDialog(true)}
-                                                disabled={isGenerating}
-                                            >
-                                                <SlidersHorizontal className="h-4 w-4" />
-                                            </Button>
-                                        </Tip>
-                                        {characterSequenceEntries.filter(e => e.enabled).length > 0 && (
-                                            <span className="text-[10px] min-w-5 h-5 px-1 rounded-full bg-primary/15 text-primary flex items-center justify-center">
-                                                {characterSequenceEntries.filter(e => e.enabled).length}
-                                            </span>
-                                        )}
-                                    </div>
-                                </Tip>
-                        )}
-                        {expertSceneCharacterAdditionsEnabled && sceneCharacterAdditionMode === 'preset' && (
-                            <Tip content={t('sceneCharacterAddition.toggleTooltip', 'Add scene characters')}>
-                                <div className={cn(
-                                    "flex items-center gap-2 rounded-xl border border-white/10 px-2 h-10 bg-white/5",
-                                    sceneCharacterAdditionsEnabled && "border-primary/40 bg-primary/10"
-                                )}>
-                                    <UserPlus className={cn("h-4 w-4", sceneCharacterAdditionsEnabled ? "text-primary" : "text-muted-foreground")} />
-                                    <Switch
-                                        checked={sceneCharacterAdditionsEnabled}
-                                        onChange={(e) => setSceneCharacterAdditionsEnabled(e.target.checked)}
-                                        disabled={isGenerating}
-                                    />
-                                </div>
-                            </Tip>
-                        )}
                         <div className="flex items-center bg-muted/30 rounded-xl p-1 border border-white/5">
                             <Tip content={t('scene.addAllQueue', '모든 씬 생성 대기열에 추가')}>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-white/10" onClick={() => activePresetId && addAllToQueue(activePresetId, batchCount)} disabled={scenes.length === 0 || isGenerating}>
@@ -1541,6 +1592,7 @@ export default function SceneMode() {
             {showJobDoneDialog && activePresetId && (
                 <SceneJobDoneDialog open={showJobDoneDialog} onOpenChange={setShowJobDoneDialog} presetId={activePresetId} />
             )}
+            <SceneReservationDialog open={showReservation} onOpenChange={setShowReservation} presetId={activePresetId} />
             {activePreset && coverDialogSceneIds !== null && (
                 <SceneCoverDialog
                     open

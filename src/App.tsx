@@ -24,7 +24,6 @@ const ToolsMode = lazy(() => import('@/pages/ToolsMode'))
 const ExifManager = lazy(() => import('@/pages/ExifManager'))
 const FolderManager = lazy(() => import('@/pages/FolderManager'))
 const PromptNotes = lazy(() => import('@/pages/PromptNotes'))
-const SceneReservation = lazy(() => import('@/pages/SceneReservation'))
 const CensorReview = lazy(() => import('@/pages/CensorReview'))
 const FileTools = lazy(() => import('@/pages/FileTools'))
 const CoverStudio = lazy(() => import('@/pages/CoverStudio'))
@@ -76,7 +75,6 @@ function AppContent() {
                         <Route path="/exif" element={<ExifManager />} />
                         <Route path="/folders" element={<FolderManager />} />
                         <Route path="/prompts" element={<PromptNotes />} />
-                        <Route path="/reserve" element={<SceneReservation />} />
                         <Route path="/censor" element={<CensorReview />} />
                         <Route path="/filetools" element={<FileTools />} />
                         <Route path="/cover" element={<CoverStudio />} />

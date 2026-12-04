@@ -96,8 +96,9 @@ const REFERENCE_SEED: Record<ReferenceSeedChoice, { reference: ReservationSeedMo
 /**
  * 예약대형: 여러 캐릭터 × 씬 묶음을 한 번에 예약해 차례로 자동 생성하고, 결과를 이 화면에서 본다.
  * 저장 위치는 <씬 저장 폴더>/예약대형/<캐릭터>(_레퍼 · _I2I)/<씬 이름>.
+ * 예전에는 따로 탭이었고, 지금은 씬 모드의 [예약] 버튼으로 연다 (지금 보던 작품이 씬 목록에 미리 체크돼 있다).
  */
-export default function SceneReservation() {
+export function SceneReservationPanel({ initialPresetIds = [] }: { initialPresetIds?: string[] }) {
     const { t } = useTranslation()
     const characters = useCharacterPromptStore(state => state.characters)
     const references = useCharacterStore(state => state.characterImages)
@@ -112,7 +113,7 @@ export default function SceneReservation() {
     const [characterIds, setCharacterIds] = useState<Set<string>>(new Set())
     /** 캐릭터 id → 쓸 레퍼런스 id들. 항목이 없거나 비어 있으면 레퍼런스 없이. */
     const [referencesByCharacter, setReferencesByCharacter] = useState<Record<string, string[]>>({})
-    const [presetIds, setPresetIds] = useState<Set<string>>(new Set())
+    const [presetIds, setPresetIds] = useState<Set<string>>(() => new Set(initialPresetIds.filter(id => presets.some(preset => preset.id === id && !preset.characterAsset))))
     const [limitAll, setLimitAll] = useState(true)
     const [limit, setLimit] = useState(20)
     const [plainSeed, setPlainSeed] = useState<ReservationSeedMode>('fixed')
