@@ -199,6 +199,8 @@ import { pathKey } from '@/lib/scene-folder-sync'
 import { sceneTemplateFor } from '@/services/postprocess-render'
 import { Wand2 } from 'lucide-react'
 import { FolderSync } from 'lucide-react'
+import { Clapperboard } from 'lucide-react'
+import { SceneCoverDialog } from '@/components/scene/SceneCoverDialog'
 import { clearPresetSceneImages } from '@/services/scene-job-done'
 import { summarizeSceneClear, type SceneClearSummary } from '@/lib/scene-job-done'
 import { PackageCheck } from 'lucide-react'
@@ -801,6 +803,8 @@ export default function SceneMode() {
 
     const [showExportDialog, setShowExportDialog] = useState(false)
     const [showWebpExportDialog, setShowWebpExportDialog] = useState(false)
+    // WebP 표지 만들기: 선택 모드에서 열면 고른 씬이 담긴 채로 열린다
+    const [coverDialogSceneIds, setCoverDialogSceneIds] = useState<string[] | null>(null)
     const [showJobDoneDialog, setShowJobDoneDialog] = useState(false)
     const [showOverwriteDialog, setShowOverwriteDialog] = useState(false)
     /** "씬 비우기" 확인 창에 보여 줄 개수 (열려 있을 때만) */
@@ -1082,6 +1086,13 @@ export default function SceneMode() {
                             </Button>
                         </Tip>
 
+                        {/* 고른 씬으로 WebP 표지 만들기 */}
+                        <Tip content={t('scene.cover.fromSelected', '선택한 씬으로 WebP 표지 만들기')}>
+                            <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setCoverDialogSceneIds([...selectedSceneIds])} disabled={selectedSceneIds.length === 0}>
+                                <Clapperboard className="h-4 w-4" />
+                            </Button>
+                        </Tip>
+
                         {/* Export Selected ZIP */}
                         <Tip content={t('scene.exportSelectedZip', '선택한 씬 이미지 ZIP 내보내기')}>
                             <Button variant="outline" size="icon" className="h-9 w-9" onClick={handleExportSelectedZip} disabled={selectedSceneIds.length === 0}>
@@ -1126,6 +1137,18 @@ export default function SceneMode() {
                                 disabled={!activePreset || scenes.length === 0 || isGenerating}
                             >
                                 WebP
+                            </Button>
+                        </Tip>
+                        <Tip content={t('scene.cover.tip', 'WebP 표지 만들기 · 씬 이미지에 디졸브 같은 전환 · 움직임을 넣어 바베 · 에덴 크기로 만듭니다')}>
+                            <Button
+                                variant="ghost"
+                                className="h-8 shrink-0 px-2 text-[11px] font-bold text-muted-foreground hover:text-foreground"
+                                onClick={() => setCoverDialogSceneIds([])}
+                                disabled={!activePreset || !scenes.some(scene => scene.images.length > 0) || isGenerating}
+                                data-scene-cover-open
+                            >
+                                <Clapperboard className="mr-1 h-3.5 w-3.5" />
+                                {t('scene.cover.button', '표지')}
                             </Button>
                         </Tip>
                         <Tip content={t('jobDone.tip2', '작업완료하기 · 씬마다 최신 1장을 원본 + WebP로 모아 두고, 나머지는 지웁니다')}>
@@ -1517,6 +1540,16 @@ export default function SceneMode() {
             )}
             {showJobDoneDialog && activePresetId && (
                 <SceneJobDoneDialog open={showJobDoneDialog} onOpenChange={setShowJobDoneDialog} presetId={activePresetId} />
+            )}
+            {activePreset && coverDialogSceneIds !== null && (
+                <SceneCoverDialog
+                    open
+                    onOpenChange={value => { if (!value) setCoverDialogSceneIds(null) }}
+                    presetId={activePreset.id}
+                    presetName={activePreset.name}
+                    scenes={scenes}
+                    initialSceneIds={coverDialogSceneIds}
+                />
             )}
             {activePreset && (
                 <SceneWebpExportDialog

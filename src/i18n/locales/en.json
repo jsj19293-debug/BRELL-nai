@@ -354,6 +354,7 @@
     "charRefWarning": "Character Reference detected. Extraction supported via Director Tools."
   },
   "nav": {
+    "cover": "Cover",
     "reserve": "Reserve",
     "censor": "Censor",
     "fileTools": "Files",

@@ -27,6 +27,7 @@ const PromptNotes = lazy(() => import('@/pages/PromptNotes'))
 const SceneReservation = lazy(() => import('@/pages/SceneReservation'))
 const CensorReview = lazy(() => import('@/pages/CensorReview'))
 const FileTools = lazy(() => import('@/pages/FileTools'))
+const CoverStudio = lazy(() => import('@/pages/CoverStudio'))
 const Inbox = lazy(() => import('@/pages/Inbox'))
 
 function AppContent() {
@@ -78,6 +79,7 @@ function AppContent() {
                         <Route path="/reserve" element={<SceneReservation />} />
                         <Route path="/censor" element={<CensorReview />} />
                         <Route path="/filetools" element={<FileTools />} />
+                        <Route path="/cover" element={<CoverStudio />} />
                         <Route path="/library" element={<Library />} />
                         <Route path="/inbox" element={<Inbox />} />
                         <Route path="/cloud-r2" element={<CloudR2 />} />

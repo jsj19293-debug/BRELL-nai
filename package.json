@@ -35,6 +35,7 @@
     "check:censor-review": "node --experimental-strip-types scripts/check-censor-review.mjs",
     "check:scene-loose-files": "node --experimental-strip-types scripts/check-scene-loose-files.mjs",
     "check:webp-anim": "node --experimental-strip-types scripts/check-webp-anim.mjs",
+    "check:webp-cover": "node --experimental-strip-types scripts/check-webp-cover.mjs",
     "check:svg-studio": "node --experimental-strip-types scripts/check-svg-studio.mjs",
     "check:note-highlight": "node --experimental-strip-types scripts/check-note-highlight.mjs",
     "check:scene-preset-folders": "node --experimental-strip-types scripts/check-scene-preset-folders.mjs",

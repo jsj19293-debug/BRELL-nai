@@ -29,6 +29,7 @@ import { describeV5Usage, type SubscriptionInfo } from '@/lib/account-status'
 import {
     Home,
     Film,
+    Clapperboard,
     FolderOpen,
     NotebookPen,
     CalendarClock,
@@ -112,7 +113,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     })))
     // 알림 모아보기는 세 칸(플랫폼·목록·상세)을 쓰므로 양쪽 패널 없이 전체 폭으로 보여준다.
     // 저장된 패널 설정은 건드리지 않아서 다른 탭으로 가면 그대로 돌아온다.
-    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/reserve' || location.pathname === '/censor' || location.pathname === '/filetools'
+    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/reserve' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover'
     const leftWidthRef = useRef(leftSidebarWidth)
     const rightWidthRef = useRef(rightSidebarWidth)
     const leftPanelRef = useRef<HTMLElement>(null)
@@ -275,6 +276,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     const navItems = [
         { path: '/', icon: Home, labelKey: 'nav.main' },
         { path: '/scenes', icon: Film, labelKey: 'nav.scenes' },
+        { path: '/cover', icon: Clapperboard, labelKey: 'nav.cover' },
         ...(sceneReservationEnabled ? [{ path: '/reserve', icon: CalendarClock, labelKey: 'nav.reserve' }] : []),
         ...(censorTabEnabled ? [{ path: '/censor', icon: ShieldCheck, labelKey: 'nav.censor' }] : []),
         { path: '/tools', icon: Wand2, labelKey: 'smartTools.title' },
@@ -528,7 +530,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
                     {/* Page Content */}
                     <main data-character-position-host className={cn(
                         "flex-1 relative",
-                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/reserve' || location.pathname === '/censor' || location.pathname === '/filetools') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
+                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/reserve' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
                     )}>
                         {children}
                         {fragmentPanelOpen && (
