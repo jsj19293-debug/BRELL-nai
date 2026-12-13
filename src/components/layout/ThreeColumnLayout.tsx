@@ -32,9 +32,6 @@ import {
     Film,
     Clapperboard,
     FolderOpen,
-    NotebookPen,
-    ShieldCheck,
-    FileImage,
     Eye,
     EyeOff,
     Images,
@@ -122,8 +119,6 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     const resizeCleanupRef = useRef<(() => void) | null>(null)
     const expertCloudR2Enabled = useSettingsStore(state => state.expertCloudR2Enabled)
     const blurModeFeatureEnabled = useSettingsStore(state => state.blurModeFeatureEnabled)
-    const censorTabEnabled = useSettingsStore(state => state.censorTabEnabled)
-    const fileToolsTabEnabled = useSettingsStore(state => state.fileToolsTabEnabled)
     const blurModeEnabled = useSettingsStore(state => state.blurModeEnabled)
     const setBlurModeEnabled = useSettingsStore(state => state.setBlurModeEnabled)
     const expertSceneRandomCharactersEnabled = useSettingsStore(state => state.expertSceneRandomCharactersEnabled)
@@ -278,11 +273,8 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
         { path: '/', icon: Home, labelKey: 'nav.main' },
         { path: '/scenes', icon: Film, labelKey: 'nav.scenes' },
         { path: '/cover', icon: Clapperboard, labelKey: 'nav.cover' },
-        ...(censorTabEnabled ? [{ path: '/censor', icon: ShieldCheck, labelKey: 'nav.censor' }] : []),
         { path: '/tools', icon: Wand2, labelKey: 'smartTools.title' },
         { path: '/folders', icon: FolderOpen, labelKey: 'nav.folders' },
-        ...(fileToolsTabEnabled ? [{ path: '/filetools', icon: FileImage, labelKey: 'nav.fileTools' }] : []),
-        { path: '/prompts', icon: NotebookPen, labelKey: 'nav.prompts' },
         { path: '/library', icon: Images, labelKey: 'nav.library' },
         { path: '/inbox', icon: Bell, labelKey: 'nav.inbox' },
         ...(expertCloudR2Enabled ? [{ path: '/cloud-r2', icon: Cloud, labelKey: 'nav.cloudR2' }] : []),

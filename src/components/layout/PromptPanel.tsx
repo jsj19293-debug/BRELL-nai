@@ -27,6 +27,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog'
+import { BureauPanel } from '@/components/bureau/BureauPanel'
 import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui/tooltip'
 import { generateRandomSeed } from '@/lib/utils'
@@ -520,7 +521,7 @@ export function PromptPanel() {
                 />
 
                 {/* Base Prompt - Collapsible */}
-                <div className={cn(
+                <div style={{ order: basePromptCollapsed ? 10 : 0 }} className={cn(
                     "flex flex-col transition-all duration-200 overflow-hidden",
                     basePromptCollapsed ? "flex-none h-[28px]" : "min-h-0 basis-[30%] flex-1"
                 )}>
@@ -556,7 +557,7 @@ export function PromptPanel() {
                 </div>
 
                 {/* Additional Prompt - Collapsible */}
-                <div className={cn(
+                <div style={{ order: additionalPromptCollapsed ? 10 : 0 }} className={cn(
                     "flex flex-col transition-all duration-200 overflow-hidden",
                     additionalPromptCollapsed ? "flex-none h-[28px]" : "min-h-0 basis-[25%] flex-1"
                 )}>
@@ -589,7 +590,7 @@ export function PromptPanel() {
                 </div>
 
                 {/* Detail Prompt - Collapsible */}
-                <div className={cn(
+                <div style={{ order: detailPromptCollapsed ? 10 : 0 }} className={cn(
                     "flex flex-col transition-all duration-200 overflow-hidden",
                     detailPromptCollapsed ? "flex-none h-[28px]" : "min-h-0 basis-[25%] flex-1"
                 )}>
@@ -622,7 +623,7 @@ export function PromptPanel() {
                 </div>
 
                 {/* Negative Prompt - 20% (collapsible, collapses downward) */}
-                <div className={cn(
+                <div style={{ order: negativePromptCollapsed ? 10 : 0 }} className={cn(
                     "flex flex-col transition-all duration-200 overflow-hidden",
                     negativePromptCollapsed ? "flex-none h-[28px]" : "min-h-0 basis-[20%] flex-1"
                 )}>
@@ -656,6 +657,12 @@ export function PromptPanel() {
                         </div>
                     )}
                 </div>
+                {/* 프롬프트를 다 접으면 빈 위 칸에 부서장 메신저 */}
+                {basePromptCollapsed && additionalPromptCollapsed && detailPromptCollapsed && negativePromptCollapsed && (
+                    <div style={{ order: 5 }} className="flex-1 min-h-0 flex">
+                        <BureauPanel embedded />
+                    </div>
+                )}
             </div>
 
             {/* Quick Actions & Parameters Button */}

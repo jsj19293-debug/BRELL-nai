@@ -7,7 +7,7 @@ import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 export const BUREAU_URL = 'http://127.0.0.1:47321/'
 const WIDTH_KEY = 'bureau.panelWidth'
 
-export function BureauPanel({ onClose }: { onClose: () => void }) {
+export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embedded?: boolean }) {
     const [width, setWidth] = useState(() => Number(localStorage.getItem(WIDTH_KEY)) || 520)
     const [alive, setAlive] = useState<boolean | null>(null)
     const [key, setKey] = useState(0)
@@ -57,17 +57,17 @@ export function BureauPanel({ onClose }: { onClose: () => void }) {
         const existing = await WebviewWindow.getByLabel('bureau')
         if (existing) { await existing.setFocus(); return }
         new WebviewWindow('bureau', { url: BUREAU_URL, title: '부서장 메신저', width: 1200, height: 820 })
-        onClose()
+        onClose?.()
     }
 
     return (
-        <aside className="layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg" style={{ width }}>
+        <aside className={embedded ? "relative min-w-0 flex-1 flex flex-col rounded-xl border border-border/50 overflow-hidden" : "layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg"} style={embedded ? undefined : { width }}>
             <div className="h-10 flex items-center gap-1 px-3 border-b border-border/50">
                 <span className="text-sm font-semibold flex-1">부서장</span>
                 <button type="button" className={"flex items-center gap-1 rounded-md px-2 py-1 text-xs " + (debugOn ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "hover:bg-muted/60 text-muted-foreground")} title={debugOn ? '디버깅 포트 켜짐 (9222) — 누르면 끔' : '디버깅 포트 켜기 — 부서장이 나이트메어를 다룰 수 있게'} onClick={() => { void toggleDebug() }}><Bug className="h-3.5 w-3.5" />{debugOn ? '포트 켜짐' : '디버깅 포트'}</button>
                 <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="다시 불러오기" onClick={() => setKey(k => k + 1)}><RotateCw className="h-4 w-4" /></button>
                 <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="따로 창으로 열기" onClick={() => { void popOut() }}><ExternalLink className="h-4 w-4" /></button>
-                <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="닫기" onClick={onClose}><X className="h-4 w-4" /></button>
+                {onClose && <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="닫기" onClick={onClose}><X className="h-4 w-4" /></button>}
             </div>
             <div className="flex-1 min-h-0 relative">
                 {alive ? (
@@ -78,7 +78,7 @@ export function BureauPanel({ onClose }: { onClose: () => void }) {
                     </div>
                 )}
             </div>
-            <div className="absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30" onMouseDown={startResize} />
+            {!embedded && <div className="absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30" onMouseDown={startResize} />}
         </aside>
     )
 }
