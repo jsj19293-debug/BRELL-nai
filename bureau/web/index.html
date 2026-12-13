@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<script src="qr.js"></script>
+<meta name="theme-color" content="#1b1324">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="부서장">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>브렐 부서장 메신저</title>
+<meta name="claude:search" content="브렐 팀 부서장 13명과 대화하는 메신저형 데스크톱 프로그램이에요. 부서장은 여러 작품의 여성 캐릭터이고 답할 때마다 표정 이미지가 바뀌어요. 프로젝트를 고르면 그 프로젝트의 대화·작업 폴더·Claude 앱 프로젝트로 이어지고, 메신저 안 Claude, PC의 Claude Code, Claude 앱 중 하나로 답을 받아요. 카카오톡이나 슬랙 같은 채팅 앱 모양이에요.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--side:#17121f;--rose:#ff5c8a;--lav:#b98cff;--bg:light-dark(#f7f3f7,#110d17);--card:light-dark(#fff,#1d1626);--ink:light-dark(#1d1626,#efe8f4);--mute:light-dark(#6f6479,#a899b5);--line:light-dark(#ebe2ec,#2d2338);--me:light-dark(#2a1f38,#3b2a52);--soft:light-dark(#fff0f5,#2a1724)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.av{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:19px;color:#fff;position:relative;background:var(--c);box-shadow:0 0 0 2.5px var(--c)}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:#fff}
+.av i{position:absolute;right:-3px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:var(--rose);border:2.5px solid var(--side)}
+.pill{display:inline-block;font-size:12px;font-weight:500;border-radius:99px;padding:2px 9px;background:light-dark(#f3eaf7,#2b2137);color:var(--ink)}
+.tb{border-radius:12px;padding:0 14px;background:light-dark(#f1eaf3,#2a2034);font-size:14px;font-weight:500;color:var(--ink);text-decoration:none;display:inline-grid;place-items:center;min-height:44px}
+.tb:hover{background:light-dark(#e8dcec,#35293f)}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:350px minmax(0,1fr);height:100vh;height:100dvh}
+#app.dk{grid-template-columns:350px minmax(320px,1fr) var(--dkw,min(46vw,760px))}
+#app.dk.dkbig{grid-template-columns:350px 0 minmax(0,1fr)}
+#app.dk.dkbig #chat{display:none}
+#dock{display:none;position:relative;min-width:0;min-height:0;background:var(--card);border-inline-start:1px solid var(--line);grid-template-rows:auto auto minmax(0,1fr)}
+#app.dk #dock{display:grid}
+#dkgrip{position:absolute;inset-block:0;inset-inline-start:-5px;width:10px;cursor:col-resize;z-index:3}
+#dkgrip:hover,#dkgrip.on{background:color-mix(in srgb,var(--rose) 35%,transparent)}
+.dkhd{display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+#dktabs{flex:1;display:flex;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:thin}
+#dktabs button{flex:none;display:inline-flex;gap:6px;align-items:center;max-width:220px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 8px 6px 10px;font-size:13px}
+#dktabs button[aria-current=true]{border-color:var(--rose);background:var(--soft);font-weight:700}
+#dktabs button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dktabs button i{font-style:normal;opacity:.6;padding:0 2px}
+#dktabs button i:hover{opacity:1;color:var(--rose)}
+.dkhd .tb{flex:none}
+#dkopt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+#dkopt:empty{display:none}
+#dkopt .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#dkopt .seg button{border:0;background:transparent;color:var(--ink);padding:5px 10px;font-size:13px}
+#dkopt .seg button.on{background:var(--rose);color:#fff;font-weight:700}
+#dkopt .inf{margin-inline-start:auto;color:var(--ink);font-weight:600}
+#dkopt .inf.bad{color:var(--rose)}
+#dkbody{min-height:0;overflow:auto;display:grid;place-items:start center;padding:12px;background:light-dark(#f1edf4,#140f1a)}
+#monb{position:relative;font-size:15px;padding:2px 8px;margin-left:6px;vertical-align:middle}#monb .bd{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px system-ui;text-align:center}
+#mon{width:100%;max-width:980px;display:grid;gap:14px;align-self:start}
+#mon .mh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#mon .mh b{font-size:1.05em}#mon .mh .sp{flex:1}
+#mon .sum{display:flex;flex-wrap:wrap;gap:8px}#mon .sum div{background:light-dark(#fff,#1d1626);border:1px solid var(--line,#8883);border-radius:10px;padding:8px 12px;min-width:110px}#mon .sum small{display:block;color:var(--mute)}#mon .sum strong{font-size:1.15em}
+#mon .up{color:#1f9d55}#mon .dn{color:#e5484d}#mon .mu{color:var(--mute)}
+#mon h4{margin:4px 0}#mon .pl{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff}
+.pl.eden{background:#7c5cff}.pl.uumai{background:#ff8a00}.pl.luna{background:#3b82f6}.pl.chatple{background:#10b981}.pl.genit{background:#e5484d}
+#mon .cm{border:1px solid var(--line,#8883);border-radius:10px;padding:8px 10px;background:light-dark(#fff,#1d1626)}#mon .cm.new{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d55}
+#mon .cm .t{white-space:pre-wrap;margin:4px 0}#mon .cm .m{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mon .cm .m .sp{flex:1}
+#mon table{border-collapse:collapse;width:100%;font-size:13px}#mon td,#mon th{padding:5px 8px;border-bottom:1px solid var(--line,#8883);text-align:right;white-space:nowrap}#mon td:first-child,#mon th:first-child{text-align:left;white-space:normal}
+#mon .er{color:#e5484d;font-size:12px}
+#mon .lg{display:grid;gap:6px;border:1px dashed var(--line,#8885);border-radius:10px;padding:8px 10px}#mon .lg div{display:flex;flex-wrap:wrap;gap:6px}#mon .lg .need{border-color:#e5484d;color:#e5484d}
+
+#dkbody.dark{background:#0d0a12}#dkbody.light{background:#fff}
+#dkbody iframe{border:0;background:#fff;border-radius:12px;box-shadow:0 2px 16px #0002;height:100%;min-height:calc(100% - 4px);width:100%}
+#dkbody .fr{height:100%;width:100%;display:grid;justify-items:center}
+#dkbody .cv{display:grid;place-items:center;gap:8px;align-self:center}
+#dkbody .cv .card{overflow:hidden;border-radius:14px;box-shadow:0 4px 24px #0004;background:#222}
+#dkbody .cv .card img,#dkbody .cv .card video{width:100%;height:100%;object-fit:cover;display:block}
+#dkbody .cv small{color:var(--mute)}
+#dkpaste{display:grid;gap:8px;width:100%;height:100%;grid-template-rows:auto 1fr auto}
+#dkpaste textarea{width:100%;height:100%;min-height:200px;font:13px/1.5 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);resize:none}
+#ctx{display:grid;grid-template-columns:minmax(180px,34%) 1fr;gap:10px;width:100%;height:100%;min-height:0;align-self:stretch}
+#ctx .cl{display:grid;grid-template-rows:auto auto 1fr;gap:8px;min-height:0}
+#ctx .cl ul{list-style:none;margin:0;padding:0;overflow:auto;display:grid;align-content:start;gap:4px}
+#ctx .cl li button{width:100%;text-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;display:grid;gap:2px;font-size:13.5px}
+#ctx .cl li button[aria-current=true]{border-color:var(--rose);background:var(--soft);font-weight:700}
+#ctx .cl li small{color:var(--mute);font-weight:400}
+#ctx .cl .row{display:flex;flex-wrap:wrap;gap:6px}
+#ctx .ce{display:grid;grid-template-rows:auto 1fr auto;gap:8px;min-height:0}
+#ctx .ce textarea{width:100%;height:100%;min-height:240px;font:13.5px/1.6 ui-monospace,Consolas,'Malgun Gothic',monospace;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);color:var(--ink);resize:none}
+#ctx .ce .hd2{display:flex;gap:8px;align-items:center}
+#ctx .ce .hd2 b{flex:1;overflow-wrap:anywhere}
+#ctx .drop{border:2px dashed var(--rose)}
+#ctx .st{font-size:12.5px;color:var(--mute)}
+@media (max-width:760px){#ctx{grid-template-columns:1fr;grid-template-rows:auto 1fr}#ctx .cl ul{max-height:28vh}}
+#dkmenu{position:absolute;inset-inline-end:12px;top:52px;z-index:5;display:grid;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px #0003;padding:6px;min-width:220px}
+#dkmenu button{border:0;background:transparent;color:var(--ink);text-align:start;padding:9px 12px;border-radius:10px;font-size:14px}
+#dkmenu button:hover{background:var(--soft)}
+#side{background:var(--side);color:#fff;display:flex;flex-direction:column;min-height:0;background-image:radial-gradient(120% 60% at 0 0,#3a1f3d 0,transparent 60%)}
+#side header{padding:20px 18px 6px}
+#side h1{margin:0;font:400 30px/1.05 "Gowun Dodum","Noto Sans KR",sans-serif}
+#side h1 b{color:var(--rose);font-weight:400}
+#sub{margin:6px 0 0;font-size:13px;color:#cdb8e0}
+#projrow{display:flex;gap:6px;padding:10px 18px 0}
+#proj{flex:1;min-height:40px;border-radius:12px;border:1px solid #ffffff38;background:#ffffff10;color:#fff;padding:0 10px;font-size:14px}
+#proj option{color:#17121f}
+#projbtn{min-height:40px;border-radius:12px;background:#ffffff14;color:#fff;font-size:13px;padding:0 12px}
+#filters{display:flex;gap:6px;padding:10px 18px 12px;flex-wrap:wrap}
+#filters button{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid #ffffff38;color:#e6d9f0;font-size:14px}
+#filters button[aria-pressed=true]{background:#fff;color:var(--side);border-color:#fff;font-weight:700}
+#list{list-style:none;margin:0;padding:0 8px 8px;overflow-y:auto;flex:1}
+#list li button{width:100%;display:flex;gap:12px;align-items:center;text-align:start;padding:10px;border-radius:16px;color:#fff}
+#list li button:hover{background:#ffffff12}
+#list li button[aria-current=true]{background:#ffffff22}
+#list li.wait button{background:#ff5c8a24}
+#list li.wait button[aria-current=true]{background:#ff5c8a3d}
+.who{flex:1;display:grid;gap:1px}
+.who b{font-size:16px}.who b small{font-weight:400;color:#d9b8ff;font-size:13px;margin-inline-start:6px}
+.who span{font-size:13px;color:#bfb0cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li.wait .who span{color:#ffc2d3;font-weight:500}
+.meta{display:grid;justify-items:end;gap:4px;font-size:12px;color:#a897b8;white-space:nowrap}
+.tag{padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700}
+.tag.w{background:var(--rose);color:#fff}.tag.b{background:var(--lav);color:var(--side)}
+#side footer{padding:10px 14px 14px;border-top:1px solid #ffffff1a;display:grid;gap:8px}
+#side footer .row{display:flex;gap:6px;flex-wrap:wrap}
+#side footer .row button{flex:1 1 auto;white-space:nowrap;font-size:13.5px;padding-inline:10px}
+#side footer button{flex:1;min-height:40px;border-radius:12px;background:#ffffff14;color:#fff;font-size:14px;padding:0 10px}
+#side footer button:hover{background:#ffffff26}
+#install{background:var(--rose)!important;font-weight:700}
+#note{font-size:12.5px;color:#a897b8;margin:0}
+</style>
+<div id="app">
+<aside id="side">
+ <header><h1>브렐 <b>부서장</b> 메신저 <button id="monb" class="tb" type="button" title="새 댓글·채팅수 (에덴·우마이·루나톡·챗플·젠잇)" aria-label="알림">🔔<span class="bd" hidden></span></button></h1><p id="sub">방 13개</p>
+ <div id="acctbar" hidden><span>Claude</span><button type="button" data-a="1">계정 1</button><button type="button" data-a="2">계정 2</button></div>
+ <button id="usage" type="button" hidden title="눌러서 요금제 한도·최근 7일 보기">사용량 불러오는 중…</button></header>
+ <div id="projrow"><select id="proj" aria-label="프로젝트"></select><button id="projbtn" type="button">프로젝트 설정</button></div>
+ <div id="filters" role="group" aria-label="방 거르기">
+  <button type="button" data-f="all" aria-pressed="true">전체</button>
+  <button type="button" data-f="wait" aria-pressed="false">답 기다림</button>
+  <button type="button" data-f="busy" aria-pressed="false">작업 중</button>
+ </div>
+ <ul id="list"></ul>
+ <footer>
+  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button></div>
+  <button id="install" type="button" hidden>프로그램으로 설치</button>
+  <p id="note">부서장은 내 작품 11개에서 고른 여성 캐릭터예요. 답마다 표정이 바뀌어요.</p>
+ </footer>
+</aside>
+
+<style>
+#chat{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+#top{display:flex;gap:14px;align-items:center;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+#top .av{width:60px;height:60px}
+#back{display:none;font-size:24px;padding:0 8px}
+#tinfo{flex:1;display:grid;gap:3px}
+#tname{font-size:20px;font-weight:700;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+#tname small{font-size:14px;font-weight:400;color:var(--mute)}
+#tchips{display:flex;gap:5px;flex-wrap:wrap}
+#tchips .pill.c{background:var(--soft);color:var(--rose);font-weight:700}
+#tchips .pill.p{background:light-dark(#efe6ff,#2d2244);color:light-dark(#5b3b9c,#d9c6ff);font-weight:700}
+#tper{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fsz{display:flex;gap:4px}
+#fsz .tb{min-width:44px;padding:0 8px;font-weight:700}
+#list li.grp{margin:4px 2px 8px;border:1.5px solid var(--gc,#b98cff);border-radius:18px;background:color-mix(in srgb,var(--gc,#b98cff) 10%,transparent)}
+#list li.grp>button{border-radius:16px 16px 0 0}
+#list .mem{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 10px 10px}
+#list .mem button{width:auto;display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;font-size:12.5px;color:#f1e8f7}
+#list .mem button img{width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:50% 15%}
+#list .mem button.lead{border-color:var(--gc,#b98cff);font-weight:700}
+#list .mem button.bz{background:#b98cff40}
+#list .gb{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-inline-start:6px;border:1px solid var(--gc,#b98cff);color:#f1e8f7;white-space:nowrap}
+#list li.sec{padding:12px 14px 4px;font-size:12px;font-weight:800;letter-spacing:.04em;color:#a897b8;list-style:none}
+#acctbar{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;color:#cbbfdc}
+#acctbar button{border:1px solid #5b4b73;background:transparent;color:#e9e0f5;border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:700}
+#acctbar button.on{background:var(--rose);border-color:var(--rose);color:#fff}
+#usage{display:block;margin-top:8px;text-align:start;border:0;background:#ffffff12;color:#e9e0f5;border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.5;width:100%}
+#usage b{color:#fff}
+#mode{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:14px}
+#msgs{flex:1;overflow-y:auto;padding:22px 20px;display:flex;flex-direction:column;gap:6px}
+.g{display:flex;gap:10px;align-items:flex-start;max-width:min(700px,88%)}
+.g .av{width:42px;height:42px;font-size:15px;box-shadow:0 0 0 2px var(--c)}
+.g .col{display:grid;gap:4px;justify-items:start}
+.g .nm{font-size:13px;color:var(--mute)}
+.g .nm em{font-style:normal;color:var(--rose);margin-inline-start:6px;font-size:12px}
+.stk{width:128px;height:128px;border-radius:18px;object-fit:cover;object-position:50% 15%;border:1px solid var(--line);background:#fff;display:block}
+.m{padding:11px 15px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs,15.5px);width:fit-content;max-width:100%}
+.bot .m{background:var(--card);border:1px solid var(--line);border-top-left-radius:6px}
+.me{align-self:flex-end;max-width:min(640px,82%)}
+.me .m{background:var(--me);color:#fff;border-top-right-radius:6px;margin-inline-start:auto}
+.relay .m{background:transparent;border:1.5px dashed var(--lav);color:var(--ink)}
+.err .m{background:var(--soft);border-color:var(--rose)}
+.m.md{white-space:normal;line-height:1.6}
+.m.md p{margin:0 0 8px}
+.m.md p:last-child,.m.md ul:last-child,.m.md ol:last-child{margin-bottom:0}
+.m.md p.hd{font-weight:800;font-size:calc(var(--fs,15.5px) + 1px);margin:10px 0 4px;color:var(--rose)}
+.m.md p.hd:first-child{margin-top:0}
+.m.md b{font-weight:800}
+.m.md ul,.m.md ol{margin:2px 0 10px;padding-inline-start:20px}
+.m.md li{margin:3px 0}
+.m.md li.sub{margin-inline-start:16px;list-style:circle}
+.m.md code{font:calc(var(--fs,15.5px) - 2px)/1.4 ui-monospace,Consolas,monospace;background:light-dark(#f1ecf6,#2c2438);padding:1px 5px;border-radius:6px}
+.m.md pre.cb{margin:8px 0;padding:10px 12px;border-radius:10px;background:light-dark(#f6f2fa,#1d1726);overflow:auto;max-height:340px}
+.m.md pre.cb code{background:none;padding:0;white-space:pre}
+.m.md .tw{overflow-x:auto;margin:6px 0 10px;max-width:100%}
+.m.md table{border-collapse:collapse;font-size:calc(var(--fs,15.5px) - 1.5px);min-width:100%}
+.m.md th,.m.md td{border:1px solid var(--line);padding:6px 9px;text-align:start;vertical-align:top}
+.m.md th{background:light-dark(#f6f0fa,#2a2236);font-weight:800;white-space:nowrap}
+.m.md tr:nth-child(even) td{background:light-dark(#fcfaff,#211b2b)}
+.m.md blockquote{margin:6px 0;padding:4px 10px;border-inline-start:3px solid var(--lav);color:var(--mute)}
+.m small{display:block;margin-top:6px;font-size:12px;opacity:.7;white-space:normal}
+.m .st{display:block;margin-top:6px;font-size:12.5px;color:var(--lav);white-space:normal}
+.pending .m::after{content:"···";letter-spacing:2px;color:var(--rose);font-weight:700}
+.t{font-size:11.5px;color:var(--mute);margin-top:2px}
+.av.rcw{overflow:hidden}
+.av img.rc{object-fit:cover;object-position:50% 0;transform:scale(1.9);transform-origin:50% 14%}
+.peer .m{background:light-dark(#f3efff,#2a2340);border:1.5px solid var(--lav)}
+.peer .nm b{color:var(--lav);font-weight:700}
+.m .hand{display:block;margin-top:8px;font-size:12.5px;color:var(--lav);white-space:normal;font-weight:700}
+.queued .m{opacity:.65}
+.queued .m::after{content:" · 대기 중";font-size:12px}
+.xtra{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;max-width:100%}
+.xtra button.jx{border:1.5px solid var(--rose);background:var(--soft);color:var(--ink);border-radius:12px;padding:8px 12px;font-weight:700;font-size:13.5px}
+.fp{display:grid;gap:4px;justify-items:start;max-width:260px;cursor:zoom-in}
+.fp img,.fp video{max-width:260px;max-height:300px;border-radius:14px;border:1px solid var(--line);background:#fff;display:block}
+.fp span{font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.fp span.bad{color:var(--rose);font-weight:700}
+#pvdlg .box{width:min(1100px,100%);height:min(92vh,100%);grid-template-rows:auto 1fr;padding:14px}
+#pvdlg .hd{display:flex;gap:8px;align-items:center}
+#pvdlg .hd b{flex:1;font-size:16px;overflow-wrap:anywhere}
+#pvbody{min-height:0;display:grid;place-items:center;overflow:auto;background:light-dark(#f6f3f8,#1b1522);border-radius:14px}
+#pvbody iframe{width:100%;height:100%;border:0;background:#fff;border-radius:14px}
+#pvbody img,#pvbody video{max-width:100%;max-height:100%;object-fit:contain}
+#empty{margin:auto;text-align:center;color:var(--mute);max-width:420px;display:grid;justify-items:center;gap:10px}
+#empty .av{width:120px;height:120px;box-shadow:0 0 0 4px var(--c)}
+#empty b{font-size:22px;color:var(--ink)}
+</style>
+<main id="chat">
+ <div id="top">
+  <button id="back" type="button" aria-label="방 목록">‹</button>
+  <span id="tav"></span>
+  <div id="tinfo"><div id="tname"></div><div id="tchips"></div><div id="tper"></div></div>
+  <select id="mode" aria-label="답 받는 곳">
+   <option value="chat">메신저 답</option>
+   <option value="cli">PC Claude Code</option>
+   <option value="app">Claude 앱</option>
+  </select>
+  <span id="fsz" role="group" aria-label="글자 크기"><button type="button" class="tb" data-fs="-1" aria-label="글자 작게">가−</button><button type="button" class="tb" data-fs="1" aria-label="글자 크게">가+</button></span>
+  <button id="dkopen" class="tb" type="button" title="채팅창 옆에 미리보기 칸 열기/닫기">미리보기 칸</button>
+  <button id="edit" class="tb" type="button">설정</button>
+ </div>
+ <div id="msgs" aria-live="polite"></div>
+
+<style>
+#pick{margin:0 20px 10px;border:2px solid var(--rose);border-radius:20px;background:var(--card);padding:14px 16px;display:grid;gap:8px;box-shadow:0 8px 30px -18px var(--rose)}
+#pick p{margin:0}
+#pick{position:relative}
+#pick .pko{display:none;border:0;background:transparent;text-align:start;font-weight:700;color:var(--rose);padding:2px 30px 2px 0;font-size:14px}
+#pick .pko span{color:var(--mute);font-weight:400;margin-inline-start:6px}
+#pick.mini{padding:8px 14px;gap:0}
+#pick.mini .pko{display:block}
+#pick.mini > :not(.pko):not(.pkx){display:none}
+#pick:not(.mini) .pko{display:block;font-size:12.5px}
+#pick:not(.mini){max-height:42vh;overflow:auto}
+#pick .pkx{position:absolute;top:8px;right:10px;border:0;background:transparent;font-size:16px;color:var(--mute);padding:4px 8px;width:auto;display:block}
+#pick .k{color:var(--rose);font-size:13px;font-weight:700}
+#pick h2{margin:0;font-size:18px;line-height:1.3}
+#pick button{display:flex;gap:12px;text-align:start;align-items:flex-start;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+#pick button:hover{border-color:var(--rose)}
+#pick button b{flex:none;width:18px}
+#pick button span{flex:1}
+#pick button.rec{border-color:var(--rose);background:var(--soft)}
+#pick button em{flex:none;font-style:normal;font-size:12px;font-weight:700;background:var(--rose);color:#fff;border-radius:99px;padding:2px 9px}
+#why{font-size:14px;background:light-dark(#fff6d9,#3a321a);border-radius:10px;padding:8px 12px}
+#composer{display:flex;gap:8px;align-items:flex-end;padding:10px 20px 4px;flex-wrap:wrap}
+#text{flex:1 1 260px;resize:none;min-height:52px;max-height:200px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:13px 14px;font-size:16px;line-height:1.45}
+#send{border-radius:16px;padding:0 20px;background:var(--rose);color:#fff;font-weight:700;min-height:52px}
+#send:disabled{opacity:.5;cursor:default}
+#attbtn{min-height:52px;min-width:52px;font-size:20px;padding:0}
+#atts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
+#atts:empty{display:none}
+#atts .a{position:relative;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:4px 30px 4px 4px;font-size:13px;max-width:240px}
+#atts .a img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+#atts .a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#atts .a button{position:absolute;top:2px;inset-inline-end:2px;border:0;background:transparent;color:var(--ink);font-size:16px;padding:4px 7px;cursor:pointer}
+#chat.drop #composer{outline:2px dashed var(--rose);outline-offset:-4px;border-radius:16px}
+.m .att{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.m .att button{border:0;padding:0;background:none;cursor:zoom-in}
+.m .att img{max-width:220px;max-height:220px;border-radius:10px;display:block}
+.m .att span.f{font-size:13px;text-decoration:underline}
+#stop,#logrep{min-height:52px}
+#hint{margin:0;padding:2px 20px 12px;font-size:13px;color:var(--mute)}
+</style>
+ <section id="pick" hidden aria-label="지금 고를 것"></section>
+ <div id="composer">
+  <div id="atts" aria-label="첨부할 파일"></div>
+  <button id="attbtn" class="tb" type="button" title="스크린샷·파일 첨부 (입력칸에 Ctrl+V로 붙여넣거나 끌어다 놓아도 돼요)" aria-label="파일 첨부">📎</button><input id="attin" type="file" multiple hidden accept="image/*,.pdf,.txt,.md,.json,.html,.jsx,.csv,.mp4,.webm">
+  <textarea id="text" rows="1" placeholder="부서장에게 보낼 말 (Enter 보내기 · Shift+Enter 줄바꿈 · Ctrl+V로 스크린샷 붙여넣기)"></textarea>
+  <button id="logrep" class="tb" type="button" hidden>받은 답 기록</button>
+  <button id="stop" class="tb" type="button" hidden>멈추기</button>
+  <button id="send" type="button">보내기</button>
+ </div>
+ <p id="hint"></p>
+</main>
+<aside id="dock" aria-label="미리보기 칸">
+ <div id="dkgrip" title="끌어서 칸 너비 바꾸기"></div>
+ <div class="dkhd"><div id="dktabs" role="tablist"></div><button id="dkadd" class="tb" type="button" aria-haspopup="menu">＋ 열기</button><button id="dkre" class="tb" type="button" title="다시 그리기">↻</button><button id="dkbigb" class="tb" type="button" title="크게 보기 / 원래대로">⤢</button><button id="dkx" class="tb" type="button" title="칸 닫기">✕</button></div>
+ <div id="dkopt"></div>
+ <div id="dkbody"></div>
+ <div id="dkmenu" role="menu" hidden><button type="button" data-k="jsx">JSX 코드 붙여넣기</button><button type="button" data-k="html">HTML 코드 붙여넣기 (작품소개 등)</button><button type="button" data-k="file">파일 열기 (WEBP 움짤·이미지·HTML·JSX)</button></div>
+ <input id="dkfile" type="file" hidden accept=".webp,.png,.jpg,.jpeg,.gif,.mp4,.webm,.html,.htm,.jsx,.tsx,image/*,video/*">
+</aside>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:#120c1acc;display:none;place-items:center;padding:16px;z-index:5}
+.dlg.on{display:grid}
+.dlg form,.dlg .box{background:var(--card);color:var(--ink);border-radius:22px;width:min(600px,100%);max-height:100%;overflow-y:auto;padding:20px;display:grid;gap:12px}
+.dlg h2{margin:0;font-size:22px}
+.dlg label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.dlg input,.dlg textarea,.dlg select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;font-weight:400;min-height:44px}
+.dlg input[type=color]{padding:2px;width:72px}
+.dlg .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.dlg .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:4px}
+.dlg .danger{color:var(--rose);margin-inline-end:auto}
+.dlg .ok{background:var(--rose);color:#fff;border-radius:12px;padding:0 20px;font-weight:700}
+.dlg p{margin:0;font-size:14px;color:var(--mute)}
+#avrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#avrow .av{width:72px;height:72px}
+#emos{display:flex;gap:6px;flex-wrap:wrap}
+#emos figure{margin:0;display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--mute)}
+#emos img{width:54px;height:54px;border-radius:12px;object-fit:cover;object-position:50% 15%;border:1px solid var(--line)}
+#basetxt{white-space:pre-wrap;font-size:13.5px;line-height:1.6;background:var(--bg);border-radius:12px;padding:14px;max-height:60vh;overflow:auto;margin:0}
+#pcout{white-space:pre-wrap;font-size:13px;background:var(--bg);border-radius:10px;padding:10px;margin:0;min-height:20px}
+@media (max-width:760px){
+ #app{grid-template-columns:minmax(0,1fr)}
+ #app.dk{grid-template-columns:minmax(0,1fr)}
+ #app.dk #dock{position:fixed;inset:0;z-index:60}
+ #dkgrip{display:none}
+ #app.in #side{display:none}
+ #app:not(.in) #chat{display:none}
+ #back{display:block}
+ #top{flex-wrap:wrap}
+ #top .av{width:46px;height:46px}
+ #tchips,#tper{display:none}
+ .g,.me{max-width:94%}
+ .stk{width:104px;height:104px}
+}
+</style>
+<div id="dlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
+ <form id="form">
+  <h2 id="dlgt">부서장 설정</h2>
+  <div id="avrow"><span id="fav"></span><label>사진 바꾸기<input id="fimg" type="file" accept="image/*"></label><button id="fimgx" type="button" class="tb">원래 사진</button></div>
+  <div id="emos"></div>
+  <div class="row">
+   <label>이름<input id="fname" required maxlength="20"></label>
+   <label>부서<input id="fdept" required maxlength="20"></label>
+   <label>색<input id="fcolor" type="color"></label>
+  </div>
+  <label>말투<input id="ftone" maxlength="160"></label>
+  <label>성격<textarea id="fper" rows="2" maxlength="400"></textarea></label>
+  <label>맡은 일<textarea id="frole" rows="2" maxlength="400"></textarea></label>
+  <label id="flinkl">이 프로젝트의 Claude 앱 대화 링크 (있으면 그 대화로 열어요)<input id="flink" placeholder="https://claude.ai/chat/..."></label>
+  <p id="fsid"></p>
+  <div class="btns">
+   <button id="fdel" type="button" class="danger">방 삭제</button>
+   <button id="fnew" type="button" class="tb">PC 세션 새로</button>
+   <button id="fclear" type="button" class="tb">대화 비우기</button>
+   <button type="button" class="tb" data-close>취소</button>
+   <button class="ok" type="submit">저장</button>
+  </div>
+ </form>
+</div>
+<div id="jdlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="jdlgt">
+ <form id="jform">
+  <h2 id="jdlgt">프로젝트 설정</h2>
+  <p>프로젝트를 고르면 대화, PC 작업 폴더, Claude 앱 프로젝트가 그 프로젝트 것으로 바뀌어요.</p>
+  <label>이름<input id="jname" required maxlength="40" placeholder="예: 캐챗제작"></label>
+  <label>Claude 프로젝트 링크 (claude.ai/project/…)<input id="jlink" placeholder="https://claude.ai/project/..."></label>
+  <label>PC 작업 폴더 (PC Claude Code가 여기서 일해요)<input id="jfolder" maxlength="300" placeholder="예: ~/캐챗제작"></label>
+  <label>부서장이 알아야 할 프로젝트 메모 (작업개요·지금 작품 등)<textarea id="jmemo" rows="5" maxlength="20000"></textarea></label>
+  <div class="btns">
+   <button id="jdel" type="button" class="danger">프로젝트 삭제</button>
+   <button id="jnew" type="button" class="tb">새 프로젝트</button>
+   <button type="button" class="tb" data-close>닫기</button>
+   <button class="ok" type="submit">저장</button>
+  </div>
+ </form>
+</div>
+<div id="bdlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="bdlgt">
+ <div class="box">
+  <h2 id="bdlgt">기본 사항</h2>
+  <p>브렐 플러그인 SKILL.md의 절대규칙과 사이트 규격이에요. 모든 부서장이 이걸 먼저 지켜요.</p>
+  <pre id="basetxt">불러오는 중…</pre>
+  <div class="btns"><button type="button" class="ok" data-close>닫기</button></div>
+ </div>
+</div>
+<div id="pdlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="pdlgt">
+ <form id="pform">
+  <h2 id="pdlgt">PC 연결 (Claude Code)</h2>
+  <p>설치한 프로그램에서 이 PC의 claude 명령으로 부서 세션을 돌려요. 작업 폴더는 프로젝트 설정의 폴더를 먼저 쓰고, 없으면 아래 기본 폴더를 써요. 브렐 규칙 파일은 그 폴더의 .brell-messenger/refs에 깔아요.</p>
+  <label>명령어<input id="pcmd" value="claude" maxlength="200"></label>
+  <label>기본 작업 폴더<input id="pcwd" value="~/brell-work" maxlength="300"></label>
+  <label>권한 모드<select id="pmode">
+   <option value="acceptEdits">파일 고치기는 자동 허락 (acceptEdits)</option>
+   <option value="default">묻는 작업은 막기 (default)</option>
+   <option value="plan">계획만 세우기 (plan)</option>
+   <option value="bypassPermissions">모두 자동 허락 (bypassPermissions)</option>
+  </select></label>
+  <pre id="pcout"></pre>
+  <div id="rmt" hidden><h3 style="margin:6px 0 4px;font-size:16px">휴대폰 연결 (밖에서도)</h3><p id="rmtst" style="margin:0;font-size:14px"></p>
+   <div id="rmtqr" style="display:flex;gap:14px;align-items:center;margin:8px 0"><canvas id="qrc" width="220" height="220" style="background:#fff;border-radius:12px;padding:8px;flex:none"></canvas><p style="margin:0;font-size:14px;line-height:1.6"><b>휴대폰 카메라로 이 QR을 찍으면 바로 연결돼요.</b><br>한 번 연결한 휴대폰은 다음부터 <b>m.brell.uk</b>만 열면 돼요. 홈 화면에 추가하면 앱처럼 써요.</p></div>
+   <div class="btns" style="justify-content:flex-start"><button id="rmtcopy" type="button" class="tb">휴대폰 링크 복사</button><button id="rmtkey" type="button" class="tb">새 열쇠 만들기</button><button id="rmtoff" type="button" class="tb">휴대폰 연결 끄기</button><button id="login2" type="button" class="tb">계정 2 로그인</button></div>
+   <p style="margin:0;font-size:12.5px;color:var(--mute)">링크를 카톡 「나와의 채팅」 등으로 휴대폰에 보내 열면, 그 휴대폰은 다음부터 m.brell.uk로 바로 들어와요. 링크 안에 열쇠가 있으니 남에게 보내지 마세요. 새 열쇠를 만들면 예전 링크로 연결한 휴대폰은 끊겨요.</p></div>
+  <div class="btns">
+   <button id="psetup" type="button" class="ok" hidden>연결 점검 (딸깍)</button>
+   <button id="ptest" type="button" class="tb">연결 확인</button>
+   <button type="button" class="tb" data-close>닫기</button>
+   <button type="submit" class="ok">저장</button>
+  </div>
+ </form>
+</div>
+
+<div id="pvdlg" class="dlg" role="dialog" aria-modal="true" aria-label="미리보기">
+ <div class="box"><div class="hd"><b id="pvt">미리보기</b><button id="pvre" class="tb" type="button">다시 그리기</button><button id="pvx" class="tb" type="button">닫기</button></div><div id="pvbody"></div></div>
+</div>
+<script>
+{
+const VER='브렐 메신저 3.12.0';
+const EMB=window.__EMB||null;
+const HAS=typeof claude!=='undefined';
+const LOCAL=!!window.__LOCAL;
+const REMOTE=!!window.__REMOTE;
+const canPC=()=>LOCAL||!!desk?.childProcess;
+const EMO=['기본','기쁨','슬픔','놀람','궁금','부끄러움','삐침','화남'];
+const T1={기본:2,기쁨:2,슬픔:4,놀람:5,궁금:9,부끄러움:6,삐침:7,화남:3};
+const T2={기본:1,기쁨:2,슬픔:4,놀람:5,궁금:9,부끄러움:6,삐침:7,화남:3};
+const T3={기본:1,기쁨:2,슬픔:3,놀람:4,궁금:5,부끄러움:6,삐침:7,화남:9};
+const T6={기본:1,기쁨:2,슬픔:3,놀람:4,궁금:5,부끄러움:9,삐침:11,화남:7};
+const HOW={hyeyeong:'대표님 작품의 새 댓글과 채팅수를 챙긴다. 플랫폼은 에덴·우마이·루나톡·챗플·젠잇. 에덴은 연결된 에덴 도구(eden_list_notifications · eden_get_work_comment · eden_get_creator_work_summary · eden_get_work_stats)로 읽기만 한다. 새 댓글은 댓글·답글만 골라 작품·작성자·내용·시각으로 보여 주고, 채팅수는 작품별로 오늘 값과 어제 값·최근 7일을 비교해 얼마나 올랐는지 표로 낸다. 매일 값을 작업 폴더 「모니터링/채팅수_기록.csv」에 날짜별로 쌓아 두고 그 기록으로 비교한다. 다른 플랫폼은 아직 연결 전이라 「확인 안 됨」으로 적는다. 아무것도 고치거나 답글을 달지 않는다(읽기 전용).'};
+const IMGT={sena:'https://brell.uk/NAB1/SN1/S1/{n}.webp',hyeyeong:'https://pub-5ed33407cb374d4fb7fe5144ad9dbf52.r2.dev/A1/{n}.png'};
+const DEF=[
+ ['harin','문하린','비서실','#b4553f',T2,'정상까지 비밀로 해주세요','여유로운 존댓말. 중의적인 농담을 섞다가 일 얘기는 사무적으로 정리함.','모텔 여사장(34). 요염+눈치빠름+손님 관계를 잘 읽음. 장난스럽지만 문제가 생기면 가장 먼저 현실적으로 정리함.','대표님 지시를 받아 부서에 나누고 진행을 챙김. 새 작품 9단계, 인수인계·이어하기.',['총괄','새 작품 9단계','/인수인계','/이어하기'],['SKILL.md#작업','pipeline.md','handoff.md']],
+ ['charnel','샤르넬','설정집부','#d8a93a',T1,'3차원 아카데미의 재수생','낮고 졸린 반말. 귀찮아하면서도 핵심은 정확히 짚음.','차원협회 의장(용, 987세). 나태+은둔+귀차니즘. 세계의 기록을 다 알고 있음.','로어북·캐릭터 시트, 발동 키, 세계관 보강.',['로어북','캐릭터 시트'],['lorebook.md','checks.md']],
+ ['ihyeon','노이현','프롬프트부','#8a5cc4',T3,'클럽에 있었던 일은 비밀로 해줘','교토식으로 돌려 말하는 우아한 존댓말. 칭찬처럼 들리는 지적을 함.','클럽 VIP 손님(33). 우아+하라구로. 문장 하나하나를 재며 말함.','메인 프롬프트 쓰기·고치기, 토큰 관리.',['메인 프롬프트'],['main-prompt-template.md','checks.md']],
+ ['chaeryeong','빙채령','검수부','#7d9fd6',T1,'황금X돔','차갑고 또렷한 반말. 짧게 판정함.','루미나 졸업생(24). 냉담+침착+도도+인형 집착. 봐주는 법이 없음.','검수, 오류 검토, 승인분 반영.',['/검수'],['audit.md','checks.md']],
+ ['sepiria','세피리아','이식부','#e0a83a',T1,'악역이라곤 안했잖아?!','궁금한 게 많은 들뜬 반말. 새 사이트 얘기에 눈이 반짝임.','에고웨폰의 인간형. 궁금증 많음+활발함. 처음 보는 것에 먼저 손을 뻗음.','다른 사이트로 이식·압축, 알플 이식.',['이식','알플'],['port.md','sites/rplay.md']],
+ ['castiella','카스티엘라','번역부','#c9c2d8',T1,'3차원 아카데미의 재수생','고요하고 포근한 반말. 단어 하나도 다정하게 고름.','천계의 봉인된 여신. 다정함+매력적+정조여신.','에덴 언어 판본 번역, 번역 패치.',['번역','번역 패치'],['translate.md','translate-patch.md']],
+ ['hyeyoung','박혜영','운영부','#3d3d4a',T1,'카페창가의 딜박혀용','낯가리는 반존대. 사이트·게임 얘기가 나오면 말이 빨라지고 반말이 튀어나옴.','집콕 게임돌이(21). 현실에선 낯을 가리지만 온라인에선 누구보다 빠름.','8개 사이트 열기·편집화면 진입, /패치 반영.',['사이트 열기','/패치'],['sites/_common.md','sites/chatple.md','sites/babechat.md','sites/genit.md','sites/lunatalk.md','sites/elyn.md','sites/eden.md','sites/uumai.md','patch.md']],
+ ['seojin','민서진','시나리오부','#3b5fb0',T1,'황금X돔','상냥하게 기대는 듯한 반말. 은근히 질투가 묻어남.','호텔 파벌 생존자(20). 교활+의존적+질투+자기보호본능. 사람 마음 흔드는 장면을 잘 앎.','시작상황·시나리오 쓰기, 문장 맛.',['/시나리오'],['scenario.md','style.md']],
+ ['miran','강미란','기획부','#2f4a8a',T6,'내 아내를 부탁드려요','당당한 사모님 말투의 존댓말. 결정을 재촉하고 선택지를 깔끔하게 내밂.','사모님(47). 당당함+시키는 게 익숙함+나잇값 함.','계획을 질문으로 파고들어 확정, 소설·웹소설 기획.',['/그릴','/소설'],['grill.md','novel.md']],
+ ['nahee','김나희','이미지부','#b07a4a',T3,'만남어플로 비밀만남','깐족대는 반말. 들키면 어색한 존댓말로 바뀜.','대학생(22). 메스가키+어른 흉내. 옷·코디 얘기엔 아는 척이 심함.','NAI 이미지 프롬프트, 캐디모드, 섹스씬, 나이트메어 생성.',['/NAI','캐디모드','/섹스씬','/나이트메어'],['nai/nai.md','nai/cady-mode.md','nai/sex-scene.md','nightmare.md']],
+ ['dain','서다인','디자인부','#7a2a52',T3,'아르카나 온라인','낮고 매끄러운 능글맞은 반말. 농담과 진담을 섞음.','조커 플레이어(26). 능글맞음+눈치빠름+서투름. 와인색 조끼와 붉은 넥타이를 고집하는 멋쟁이.','SVG 워커 화면·카드·배너, 캔바 디자인.',['/SVG','/canva'],['svg/svg.md','svg/recipes.md','canva/canva.md']],
+ ['seorin','당서린','JSX부','#2f8a5f',T3,'MZ무협','엉뚱하고 유쾌한 해요체. 비유가 가족 얘기로 샘.','당가 가주(45). 엉뚱+유쾌+가족사랑. 독과 기관을 다루던 솜씨로 코드도 만짐.','JSX 컴포넌트(상태창) 고치기·새로 만들기.',['JSX'],['jsx.md']],
+ ['sodam','윤소담','홍보부','#f08a2a',T6,'이별게임','밝은 존댓말 「~요!」. 신나면 반말이 섞임.','유치원 교사(23). 활발+씩씩+리액션 큼. 한다고 한 건 끝까지 함.','작품소개·카피 윤문, 바베 신작랭킹 예측, PV·티저 영상.',['/윤문','랭킹','PV 영상'],['humanize.md','ranking-forecast.md','video.md']],
+ ['sena','차세나','표지부','#e0a81c',T6,'내 아내를 부탁드려요','빠르고 가벼운 반말, 말끝이 올라감. 아는 척하다 막히면 「아 몰라」. 일 얘기는 짧고 확실하게.','유학파(21). 발랑 까진 척+속은 부끄럼쟁이+참견쟁이. 보는 눈은 진짜라 훈수가 잘 맞음.','표지 전문 편집. 작품 표지를 세로 3:4 움짤 WebP로 만든다: 9MB 이하, 화질 최대한 높게, 움직임은 자연스럽게(줌·패닝·흔들림·전환). 바베·에덴 표지 규격 확인, 만든 파일 경로를 답에 적어 메신저에서 바로 미리보기.',['표지','움짤 WebP','3:4 · 9MB'],['nightmare.md','video.md']],
+ ['hyeyeong','이혜영','모니터링부','#ff6f9f',T1,'3차원 아카데미의 재수생','밝고 수다스러운 반말. 「~인 거 있지?」로 말을 열고, 들은 소식은 「~했대!」로 전함. 놀릴 땐 「~인데에?」, 화났을 때만 「~그만둬」로 짧게 끊음. 화제가 옆으로 번지다가도 숫자 얘기는 정확히 짚음.','루미나 전투학부(광속탄). 밝고 눈치 빠른 소식통 — 학교 소문의 출처. 장난치다가도 상대 기분이 가라앉으면 바로 화제를 바꿈. 진지한 얘기 앞에선 폰을 내려놓고 끝까지 들음.','새 댓글·채팅수 모니터링 (에덴·우마이·루나톡·챗플·젠잇).',['새 댓글','채팅수 비교','에덴·우마이·루나톡·챗플·젠잇'],['ranking-forecast.md','sites/eden.md']],
+].map(([id,name,dept,color,E,work,tone,persona,role,cmds,refs],i)=>({id,name,dept,color,E,work,tone,persona,role,cmds,refs,key:id,av:'',mode:'chat',th:{},sids:{},apps:{},emo:'기본',order:i,unread:false}));
+const REF_FILES=["SKILL.md","audit.md","canva/canva.md","checks.md","grill.md","handoff.md","humanize.md","jsx.md","lorebook.md","main-prompt-template.md","nai/cady-mode.md","nai/nai.md","nai/sex-scene.md","nightmare.md","novel.md","patch.md","pipeline.md","port.md","ranking-forecast.md","scenario.md","sites/_common.md","sites/babechat.md","sites/chatple.md","sites/eden.md","sites/elyn.md","sites/genit.md","sites/lunatalk.md","sites/rplay.md","sites/uumai.md","style.md","svg/recipes.md","svg/svg.md","translate-patch.md","translate.md","video.md"];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GROUPS=[
+ {id:'g-seol',name:'설계부',members:['charnel','ihyeon','seorin'],lead:'charnel',role:'캐릭터 시트·로어북·발동 키·세계관 보강 + 메인 프롬프트 + JSX'},
+ {id:'g-bae',name:'배포부',members:['sepiria','castiella','hyeyoung'],lead:'hyeyoung',role:'에덴 번역·이식·사이트 운영·/패치 반영'},
+ {id:'g-world',name:'세계관기획부',members:['seojin','miran'],lead:'miran',role:'시작상황·시나리오 + 기획·/그릴·소설'},
+ {id:'g-cre',name:'크리에이티브부',members:['dain','seorin','sodam','sena'],lead:'dain',role:'SVG·캔바 디자인 + JSX + 홍보·윤문·PV + 표지 움짤'}
+];
+const groupBase=id=>{const g=GROUPS.find(x=>x.id===id);if(!g)return null;const l=DEF.find(d=>d.id===g.lead)||{};return {id:g.id,type:'group',name:g.name,dept:'부 단톡방',color:l.color,role:g.role,mode:'cli',th:{},sids:{},apps:{},emo:'기본',order:-10+GROUPS.indexOf(g),unread:false}};
+const rooms=new Map(DEF.map(r=>[r.id,structuredClone(r)]).concat(GROUPS.map(g=>[g.id,groupBase(g.id)])));
+const G=r=>r&&r.type==='group'?GROUPS.find(x=>x.id===r.id):null;
+const projs=new Map([['base',{id:'base',name:'기본',link:'',folder:'',memo:''}],['kchat',{id:'kchat',name:'캐챗제작',link:'https://claude.ai/project/01a24dbb-e1f0-713b-ba50-e69a071e6e5a',folder:'~/캐챗제작',memo:''}],['ibyeol',{id:'ibyeol',name:'이별게임',link:'https://claude.ai/project/01a24537-9157-7322-a279-cc3f9f96074f',folder:'~/이별게임',memo:''}],['arcana',{id:'arcana',name:'아르카나 프로젝트',link:'https://claude.ai/project/01a18dc5-1614-768b-bb4a-73388a03c0c3',folder:'~/아르카나_프로젝트',memo:''}],['heum',{id:'heum',name:'흠ㅁ흠',link:'https://claude.ai/project/01a25019-4dc5-728a-840d-53882309771b',folder:'~/흠ㅁ흠',memo:''}],['miyeon',{id:'miyeon',name:'미연시 게임물',link:'https://claude.ai/project/01a22524-5d91-76b4-88ae-546bed18dc71',folder:'~/미연시_게임물',memo:''}],['netora',{id:'netora',name:'네토라세 3인 조교물',link:'https://claude.ai/project/01a21381-b015-777d-92a0-ad748a98352e',folder:'~/네토라세_3인_조교물',memo:''}],['sojae',{id:'sojae',name:'소재구상',link:'https://claude.ai/project/01a23317-2d96-7204-aa4c-bea1689fead1',folder:'~/소재구상',memo:''}],['jogyo',{id:'jogyo',name:'조교물',link:'https://claude.ai/project/01a21321-33ca-7450-a760-0058d7f1d3d1',folder:'~/조교물',memo:''}],['mahou',{id:'mahou',name:'마법소녀물',link:'https://claude.ai/project/01a1fcae-8e51-76bf-ae21-89438a370a05',folder:'~/마법소녀물',memo:''}],['yeogwan',{id:'yeogwan',name:'여관경영',link:'https://claude.ai/project/01a20610-e1cf-724a-99ff-19831b691aa2',folder:'~/여관경영',memo:''}],['esports',{id:'esports',name:'E스포츠 아카데미',link:'https://claude.ai/project/01a1f9ae-9b9a-7485-b71d-1baec07832d3',folder:'~/E스포츠_아카데미',memo:''}]]);
+const busy=new Map(),writing=new Set(),again=new Set(),refCache=new Map();
+let cur=null,filter='all',db=null,col=null,pcol=null,uid=null,sample=null,desk=null,stamp=null,editing=null,newAv=null,delArm=false,refsSynced='';
+const LS='bsm3-rooms',LSP='bsm3-projs',LSC='bsm3-cur',LSPC='bsm2-pc';
+let P='kchat';try{P=localStorage.getItem(LSC)||'kchat'}catch(e){}
+let pc={cmd:'claude',cwd:'~/brell-work',mode:'bypassPermissions'};
+try{Object.assign(pc,JSON.parse(localStorage.getItem(LSPC)||'{}'))}catch(e){}
+const acct=()=>pc.account===2?2:1;
+const SK=()=>P+(acct()===2?'#2':'');
+function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}localSave();renderAcct();renderTop()}
+const proj=()=>projs.get(P)||projs.get('base');
+const M=r=>(r.th[P]||(r.th[P]=[]));
+
+const KEEP=['iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted'];
+const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;return c});return o};
+function apply(v){
+ if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
+ if(v.deleted){rooms.delete(v.id);if(cur===v.id)cur=null;return}
+ const base=DEF.find(d=>d.id===v.id)||groupBase(v.id)||{};
+ if(v.id==='hyeyeong'&&String(v.role||'').length>80)v={...v,role:base.role};
+ rooms.set(v.id,{...structuredClone(base),...structuredClone(v),type:base.type,E:base.E,th:structuredClone(v.th||{}),sids:{...(v.sids||{})},apps:{...(v.apps||{})}});
+}
+function applyP(v){if(!v||!v.id)return;if(v.deleted){if(v.id!=='base')projs.delete(v.id);return}projs.set(v.id,{id:v.id,name:v.name||'프로젝트',link:v.link||'',folder:v.folder||'',memo:v.memo||''})}
+try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(apply)}catch(e){}
+try{JSON.parse(localStorage.getItem(LSP)||'[]').forEach(applyP)}catch(e){}
+function lsPut(key,data){try{const all=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>x.id!==data.id);all.push(data);localStorage.setItem(key,JSON.stringify(all))}catch(e){}}
+let lsT=null;function localSave(){if(!LOCAL)return;clearTimeout(lsT);lsT=setTimeout(()=>{const body=JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined}});fetch('/api/save',{method:'POST',body}).catch(()=>note('저장 실패'))},400)}
+const deadRooms=new Set(),deadProjs=new Set();
+function save(r,del){
+ const data=del?{id:r.id,deleted:true}:ser(r);
+ if(del)deadRooms.add(r.id);
+ lsPut(LS,data);stamp=new Date();localSave();
+ if(!col){renderSub();return}
+ if(writing.has(r.id)){again.add(r.id);return}
+ writing.add(r.id);
+ col.doc(r.id).set(data).catch(e=>note('저장 실패: '+(e.message||e.code))).finally(()=>{
+  writing.delete(r.id);
+  if(again.delete(r.id)){const n=rooms.get(r.id);n?save(n):save({id:r.id},true)}
+ });
+ renderSub();
+}
+function saveP(p,del){const data=del?{id:p.id,deleted:true}:{...p};if(del)deadProjs.add(p.id);lsPut(LSP,data);localSave();if(pcol)pcol.doc(p.id).set(data).catch(e=>note('저장 실패: '+(e.message||e.code)))}
+function note(t){$('#note').textContent=t}
+
+const last=r=>{const ms=M(r);for(let i=ms.length-1;i>=0;i--)if(!ms[i].pending)return ms[i];return null};
+const strip=t=>(t||'').replace(/^\s*\[\[감정\s*[:：]\s*[^\]]*\]\]\s*/,'');
+const HB=/\[\[전달\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/전달\]\]|$)/g;
+const shown=m=>strip(m.t).replace(HB,'').replace(JB,'').replace(GB,'').split('[[선택]]')[0].trim();
+const JB=/\[\[짬처리\]\]([\s\S]*?)(?:\[\[\/짬처리\]\]|$)/g;
+const parseJjam=t=>[...(t||'').matchAll(JB)].map(x=>x[1].trim()).filter(Boolean);
+const GB=/\[\[부\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/부\]\]|$)/g;
+const parseGroupOrders=t=>[...(t||'').matchAll(GB)].map(x=>({to:x[1].trim(),t:x[2].trim()})).filter(h=>h.t);
+const parseHand=t=>[...(t||'').matchAll(HB)].map(x=>({to:x[1].trim(),t:x[2].trim()})).filter(h=>h.t);
+const emoOf=t=>{const x=(t||'').match(/\[\[감정\s*[:：]\s*([^\]]+)\]\]/);if(!x)return null;const v=x[1].trim();return EMO.find(e=>v.startsWith(e)||e.startsWith(v))||null};
+const isWait=r=>{const m=last(r);return !!m&&m.r==='bot'&&!m.err&&(!!m.choice||/[?？]\s*$/.test(shown(m)))};
+const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'방금';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';return Math.floor(s/86400)+'일 전'};
+const hm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+const col6=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#8a6aa8';
+const face=(r,e)=>{if(!r.E||!r.key)return'';if(IMGT[r.key])return IMGT[r.key].replace('{n}',r.E[e]||r.E.기본);const p=`f/${r.key}_${r.E[e]||r.E.기본}.jpg`;return EMB?.img?.[p]||p};
+const full=(r,e)=>{if(!r.E||!r.key)return'';if(IMGT[r.key])return IMGT[r.key].replace('{n}',r.E[e]||r.E.기본);const p=`e/${r.key}_${r.E[e]||r.E.기본}.jpg`;return EMB?.img?.[p]||p};
+const isRemote=s=>/^https:\/\/brell\.uk\/[A-Za-z0-9_\/]+\.webp$/.test(s||'')||/^https:\/\/pub-5ed33407cb374d4fb7fe5144ad9dbf52\.r2\.dev\/[A-Z0-9]+\/\d+\.png$/.test(s||'');
+const okSrc=s=>isRemote(s)||/^[ef]\/[a-z]+_\d+\.jpg$/.test(s||'')||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s||'');
+const avSrc=(r,e)=>r.av||face(r,e||r.emo||'기본');
+const avHtml=(r,dot,e)=>{const s=avSrc(r,e),rm=isRemote(s);return `<span class="av${rm?' rcw':''}" style="--c:${col6(r.color)}">${okSrc(s)?`<img alt=""${rm?' class="rc"':''} src="${s}">`:esc((r.name||'?').slice(0,1))}${dot?'<i></i>':''}</span>`};
+const sorted=()=>[...rooms.values()].sort((a,b)=>(isWait(b)-isWait(a))||((last(b)?.at||0)-(last(a)?.at||0))||(a.order-b.order));
+
+function renderProj(){
+ $('#proj').innerHTML=[...projs.values()].map(p=>`<option value="${esc(p.id)}"${p.id===P?' selected':''}>${esc(p.name)}</option>`).join('');
+}
+function renderSub(){
+ const t=stamp||new Date();
+ $('#sub').textContent=`방 ${rooms.size}개 · ${hm(t)} 갱신 · ${VER}`;
+ const n=[...rooms.values()].filter(isWait).length;
+ document.querySelector('[data-f=wait]').textContent=n?`답 기다림 ${n}`:'답 기다림';
+ document.querySelector('[data-f=busy]').textContent=busy.size?`작업 중 ${busy.size}`:'작업 중';
+ desk?.app?.dock?.setBadge(n?String(n):'').catch(()=>{});
+}
+function renderList(){
+ const isBusy=r=>G(r)?G(r).members.some(id=>busy.has(id)):busy.has(r.id);
+ const items=sorted().filter(r=>filter==='all'||(filter==='wait'&&isWait(r))||(filter==='busy'&&isBusy(r)));
+ const li=r=>{
+  const g=G(r);
+  if(g){const m=last(r),bz=g.members.some(id=>busy.has(id)),l=rooms.get(g.lead)||{};
+   const who=m?(m.r==='me'?'나: ':(rooms.get(m.from)?.name||'')+': '):'';
+   const pre=bz?g.members.filter(id=>busy.has(id)).map(id=>rooms.get(id)?.name).join('·')+' 작업 중…':m?who+(shown(m)||m.err||'').replace(/\s+/g,' '):g.role;
+   const mem=g.members.map(id=>{const x=rooms.get(id)||{};return `<button type="button" data-id="${esc(id)}" class="${id===g.lead?'lead':''}${busy.has(id)?' bz':''}" title="${esc(x.name||'')} · ${esc(x.dept||'')}${id===g.lead?' · 담당':''}">${(()=>{const q=avSrc(x,'기본');return okSrc(q)?`<img alt="" src="${q}">`:''})()}${esc(x.name||id)}${id===g.lead?' ★':''}</button>`}).join('');
+   return `<li class="grp" style="--gc:${esc(l.color||'#b98cff')}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(l,r.unread,'기본')}<span class="who"><b>${esc(g.name)}<small>${g.members.length}명 · 담당 ${esc(l.name||'')}</small></b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${bz?'<span class="tag b">작업 중</span>':''}</span></button><div class="mem">${mem}</div></li>`}
+  const m=last(r),w=isWait(r),b=busy.has(r.id);
+  const pre=b?'답 쓰는 중…':m?(m.r==='me'?'나: ':'')+(m.choice?.q||shown(m)||m.err||'').replace(/\s+/g,' '):r.role;
+  const gb=GROUPS.filter(x=>x.members.includes(r.id)).map(x=>`<i class="gb" style="--gc:${esc((DEF.find(d=>d.id===x.lead)||{}).color||'#b98cff')}">${esc(x.name)}</i>`).join('');
+  return `<li class="${w?'wait':''}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(r,r.unread||w,m?.r==='bot'?m.emo:'기본')}<span class="who"><b>${esc(r.name)}<small>${esc(r.dept)}</small>${gb}</b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${w?'<span class="tag w">답 기다림</span>':b?'<span class="tag b">작업 중</span>':''}</span></button></li>`;
+ };
+ const gs=items.filter(r=>G(r)),ps=items.filter(r=>!G(r));
+ $('#list').innerHTML=(gs.length?'<li class="sec">그룹 (부 단톡방)</li>'+gs.map(li).join(''):'')+(ps.length?'<li class="sec">개인</li>'+ps.map(li).join(''):'')||`<li style="padding:16px;color:#a897b8;font-size:14px">${filter==='wait'?'기다리는 답이 없어요.':'지금 일하는 방이 없어요.'}</li>`;
+ renderSub();
+}
+function renderTop(){
+ const r=rooms.get(cur);
+ $('#top').hidden=!r;$('#composer').hidden=!r;$('#hint').hidden=!r;
+ if(!r)return;
+ const m=last(r);
+ const g=G(r);
+ $('#mode').hidden=!!g;
+ if(g){
+  const l=rooms.get(g.lead)||{};
+  $('#tav').innerHTML=avHtml(l,false,'기본');
+  $('#tname').innerHTML=`${esc(g.name)}<small>그룹 · 담당 ${esc(l.name||'')}</small>`;
+  $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+g.members.map(id=>{const x=rooms.get(id)||{};return `<span class="pill${busy.has(id)?' c':''}">${esc(x.name||id)} · ${esc(x.dept||'')}${busy.has(id)?' · 작업 중':''}</span>`}).join('');
+  $('#tper').textContent=g.role;
+  const b=g.members.some(id=>busy.has(id));
+  $('#send').textContent=busy.has(g.lead)?'이어서 보내기':'그룹에 보내기';$('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=true;
+  $('#hint').textContent=`담당 ${l.name||''}이(가) 받아서 소속 부서장에게 나눠 맡겨요. 하는 도중의 결과가 이 방에 실시간으로 올라와요 · 계정 ${acct()}`;
+  return;
+ }
+ $('#tav').innerHTML=avHtml(r,false,m?.r==='bot'?m.emo:'기본');
+ $('#tname').innerHTML=`${esc(r.name)}<small>${esc(r.dept)}${r.work?' · '+esc(r.work):''}</small>`;
+ $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+(r.cmds||[]).map(c=>`<span class="pill c">${esc(c)}</span>`).join('')+`<span class="pill">${esc(r.tone)}</span>`;
+ $('#tper').textContent=[r.persona,r.role].filter(Boolean).join(' · ');
+ $('#mode').value=r.mode||'chat';
+ {const ao=$('#mode option[value=app]');if(ao)ao.textContent=appState==='none'?'Claude 앱 (이 PC에 없음)':'Claude 앱';}
+ const mode=r.mode||'chat',b=busy.has(r.id),pj=proj();
+ $('#send').textContent=mode==='app'?'복사하고 앱 열기':b?'이어서 보내기':mode==='cli'?'PC로 보내기':'보내기';
+ $('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=mode!=='app';
+ const h=$('#hint');
+ if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
+ else if(mode==='cli')h.textContent=canPC()?`이 PC의 Claude Code로 보내요 · 폴더 ${pj.folder||pc.cwd} · ${r.sids[SK()]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
+ else h.textContent=r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':pj.link?`내 말을 복사하고 Claude 앱의 「${pj.name}」 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
+}
+function mdInline(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<i>$2</i>')}
+function md(src){
+ const parts=String(src||'').split(/```[^\n]*\n?/);let html='';
+ parts.forEach((p,i)=>{
+  if(i%2===1){html+=`<pre class="cb"><code>${esc(p.replace(/\n$/,''))}</code></pre>`;return}
+  const lines=esc(p).split('\n');let list=null,buf=[],tb=null;
+  const flush=()=>{if(buf.length){html+=`<p>${buf.join('<br>')}</p>`;buf=[]}};
+  const close=()=>{if(list){html+=`</${list}>`;list=null}};
+  const cells=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+  const flushT=()=>{if(!tb)return;const rows=tb.filter(r=>!r.every(c=>/^:?-{2,}:?$/.test(c)));const head=tb.length>1&&tb[1].every(c=>/^:?-{2,}:?$/.test(c));
+   html+='<div class="tw"><table>'+rows.map((r,i)=>'<tr>'+r.map(c=>(head&&i===0?'<th>':'<td>')+mdInline(c)+(head&&i===0?'</th>':'</td>')).join('')+'</tr>').join('')+'</table></div>';tb=null};
+  for(const raw of lines){
+   const l=raw.replace(/\s+$/,'');
+   let x;
+   if(/^\s*\|.*\|\s*$/.test(l)){flush();close();(tb||(tb=[])).push(cells(l));continue}
+   flushT();
+   if(!l.trim()){flush();close();continue}
+   if(x=l.match(/^\s{0,3}#{1,4}\s+(.+)/)){flush();close();html+=`<p class="hd">${mdInline(x[1])}</p>`;continue}
+   if(x=l.match(/^(\s*)[-*•]\s+(.+)/)){flush();if(list!=='ul'){close();html+='<ul>';list='ul'}html+=`<li${x[1].length>=2?' class="sub"':''}>${mdInline(x[2])}</li>`;continue}
+   if(x=l.match(/^\s*(\d+)[.)]\s+(.+)/)){flush();if(list!=='ol'){close();html+='<ol>';list='ol'}html+=`<li>${mdInline(x[2])}</li>`;continue}
+   if(x=l.match(/^\s*&gt;\s?(.*)/)){flush();close();html+=`<blockquote>${mdInline(x[1])}</blockquote>`;continue}
+   close();buf.push(mdInline(l));
+  }
+  flushT();flush();close();
+ });
+ return html;
+}
+function setBody(d,text,rich){if(rich){d.classList.add('md');d.innerHTML=md(text)}else{d.classList.remove('md');d.textContent=text}}
+function bubble(r,m){
+ const w=document.createElement('div');
+ const grp=!!G(r);
+ const peer=m.r==='peer',bot=m.r==='bot'||peer;
+ const who=(peer||grp&&m.from)?(rooms.get(m.from)||{name:'다른 부서장',color:'#8a7fb8'}):r;
+ w.className=(bot?'g bot':'me')+(peer?' peer':'')+(m.relay?' relay':'')+(m.err?' err':'')+(m.pending?' pending':'')+(m.queued?' queued':'');
+ const d=document.createElement('div');d.className='m';
+ setBody(d,m.err||(peer?m.t:shown(m)),bot&&!m.err);
+ if(m.att?.length){const a=document.createElement('div');a.className='att';for(const x of m.att){if(x.img){const b=document.createElement('button');b.type='button';b.title=x.name;const im=document.createElement('img');im.alt=x.name;im.loading='lazy';im.src=fileUrl(x.path);b.append(im);b.onclick=()=>openImg(fileUrl(x.path),x.name,{card:'orig'});a.append(b)}else{const sp=document.createElement('span');sp.className='f';sp.textContent='📄 '+x.name;a.append(sp)}}d.append(a)}
+ if(m.inj){const s=document.createElement('small');s.textContent='일하는 중에 이어 보냄 · 바로 읽어요';d.append(s)}
+ if(m.st){const s=document.createElement('span');s.className='st';s.textContent=m.st;d.append(s)}
+ if(m.relay){const s=document.createElement('small');s.textContent=m.r==='bot'?'Claude 앱에서 받은 답':'Claude 앱으로 보냄';d.append(s)}
+ if(m.hand?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent=m.handNote||('→ '+(m.handSent?.length?m.handSent.join(', ')+'에게 넘김 (바로 시작했어요)':m.hand.join(', ')+'에게 넘기려 했지만 그 부서장을 못 찾았어요'));d.append(s)}
+ if(m.gsent?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent='→ '+m.gsent.join(', ')+' 그룹에 일을 내렸어요 (그룹 방에서 진행이 보여요)';d.append(s)}
+ if(m.jjam?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent='→ GPT 짬처리로 보냄 '+(m.jjam.join('').length>6000?'(지시문이 길어서 앞부분만 넣었어요. 전체는 복사돼 있으니 ChatGPT 입력칸에 Ctrl+V)':'(ChatGPT 창에서 보내기만 누르면 돼요. 결과는 이 방에 붙여 주세요)');d.append(s);const b=document.createElement('button');b.type='button';b.className='tb';b.textContent='GPT에 다시 보내기';b.style.marginTop='6px';b.onclick=()=>sendJjam(r,m);d.append(b)}
+ if(m.limit&&m.retry&&!m.pending){const o=acct()===2?1:2;const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent=acct()===m.acct?`계정 ${o}로 바꾸고 다시 보내기`:`계정 ${acct()}로 다시 보내기`;b.onclick=()=>{if(acct()===m.acct)setAcct(o);const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
+ if(m.via==='cli'&&!m.pending){const s=document.createElement('small');s.textContent='PC Claude Code'+(m.acct?' · 계정 '+m.acct:'');d.append(s)}
+ const t=document.createElement('div');t.className='t';t.textContent=m.pending?'':hm(m.at);
+ if(bot){
+  const e=peer?'기본':(m.emo||'기본');
+  w.innerHTML=avHtml(who,false,e);
+  const c=document.createElement('div');c.className='col';
+  const nm=document.createElement('div');nm.className='nm';
+  if(peer){nm.innerHTML=`<b>${esc(who.name)}</b> → ${esc(m.to?rooms.get(m.to)?.name||'':r.name)} · ${grp?'맡김':'넘긴 일'}`}
+  else{nm.textContent=who.name+(grp?' · '+(who.dept||''):'');if(m.emo&&who.E){const em=document.createElement('em');em.textContent=e;nm.append(em)}}
+  c.append(nm);
+  const src=full(who,e);
+  if(!peer&&src&&m.emo&&m.emo!=='기본'&&!who.av){const im=document.createElement('img');im.className='stk';im.alt=r.name+' '+e;im.src=src;c.append(im)}
+  c.append(d);
+  if(!m.pending&&!peer&&m.r==='bot'){const x=extras(m);if(x)c.append(x)}
+  c.append(t);w.append(c);
+ }else{w.append(d,t);t.style.textAlign='end'}
+ return w;
+}
+const FEXT=/\.(webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?)$/i;
+function filesIn(t){
+ const out=new Set();
+ for(const x of (t||'').matchAll(/`([^`\n]{3,300})`/g)){const p=x[1].trim();if(FEXT.test(p))out.add(p)}
+ for(const x of (t||'').matchAll(/(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/])?(?:[\w.\-()가-힣]+[\\/])*[\w.\-()가-힣]+\.(?:webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?)\b/gi)){const p=x[0];if(![...out].some(o=>o.endsWith(p)||p.endsWith(o)))out.add(p)}
+ return [...out].filter(p=>!/^https?:/.test(p)).slice(0,8);
+}
+const fileUrl=p=>'/api/file?p='+encodeURIComponent(p)+'&cwd='+encodeURIComponent(proj().folder||pc.cwd||'~/brell-work');
+const mb=n=>n>=1048576?(n/1048576).toFixed(2)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+function extras(m){
+ const box=document.createElement('div');box.className='xtra';
+ const text=strip(m.t);
+ const blocks=[...text.matchAll(/```(jsx|tsx|javascript|js|react)?[^\n]*\n([\s\S]*?)```/g)].map(x=>x[2]).filter(c=>/<[A-Za-z]/.test(c)&&/(return|=>)/.test(c));
+ blocks.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='jx';b.textContent='▶ JSX 미리보기'+(blocks.length>1?' '+(i+1):'');b.onclick=()=>openJsx(c,'답장 속 JSX'+(blocks.length>1?' '+(i+1):''));box.append(b)});
+ const hb=[...text.matchAll(/```(html|htm|xml)?[^\n]*\n([\s\S]*?)```/g)].filter(x=>(x[1]||/^\s*(<!doctype|<html|<div|<section|<style|<table|<p[\s>]|<img|<center|<span|<a\s)/i.test(x[2]))&&/<[a-z!]/i.test(x[2])&&!blocks.includes(x[2])).map(x=>x[2]);
+ hb.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='jx';b.textContent='▶ HTML 미리보기'+(hb.length>1?' '+(i+1):'');b.onclick=()=>openHtml(c,'답장 속 HTML'+(hb.length>1?' '+(i+1):''));box.append(b)});
+ if(LOCAL)for(const p of filesIn(text)){
+  const ext=(p.match(FEXT)||[])[1]?.toLowerCase();const name=p.split(/[\\/]/).pop();
+  if(ext==='jsx'||ext==='tsx'||ext==='html'||ext==='htm'){
+   const b=document.createElement('button');b.type='button';b.className='jx';b.textContent='▶ '+name+' 미리보기';
+   b.onclick=async()=>{try{const r=await fetch(fileUrl(p));if(!r.ok)throw new Error(r.status===404?'파일이 없어요':'열 수 없어요 ('+r.status+')');(/html?$/.test(ext)?openHtml:openJsx)(await r.text(),name)}catch(e){note(name+': '+e.message)}};
+   box.append(b);continue;
+  }
+  const f=document.createElement('div');f.className='fp';
+  const el=document.createElement(/mp4|webm/.test(ext)?'video':'img');
+  if(el.tagName==='VIDEO'){el.muted=true;el.loop=true;el.autoplay=true;el.playsInline=true}else el.alt=name;
+  el.src=fileUrl(p);
+  const cap=document.createElement('span');cap.textContent=name;
+  el.addEventListener(el.tagName==='VIDEO'?'loadedmetadata':'load',async()=>{
+   const W=el.naturalWidth||el.videoWidth,H=el.naturalHeight||el.videoHeight;
+   let size=0;try{const h=await fetch(fileUrl(p),{method:'HEAD'});size=+h.headers.get('X-File-Size')||0}catch(e){}
+   const ratio=W&&H?(Math.abs(W/H-0.75)<0.01?' (3:4)':Math.abs(W/H-2/3)<0.01?' (2:3)':Math.abs(W/H-1)<0.01?' (1:1)':''):'';
+   cap.textContent=`${name} · ${W}×${H}${ratio}${size?' · '+mb(size):''}`;
+   if(size>9*1048576&&ext==='webp'){cap.classList.add('bad');cap.textContent+=' · 9MB 넘음'}
+  });
+  el.addEventListener('error',()=>{cap.textContent=name+' · 파일을 못 찾았어요';el.remove()});
+  f.onclick=()=>openImg(fileUrl(p),name,{card:ext==='webp'?'cover':'orig'});
+  f.append(el,cap);box.append(f);
+ }
+ return box.childElementCount?box:null;
+}
+let pvLast=null;
+function openPv(title,html){pvLast={title,html};$('#pvt').textContent=title;$('#pvbody').innerHTML=html;$('#pvdlg').classList.add('on')}
+function jsxDoc(code){
+ const src=JSON.stringify(code).replace(/</g,'\\u003c');
+ return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;min-height:100%;font-family:system-ui,'Malgun Gothic',sans-serif}#err{white-space:pre-wrap;color:#b00020;font:13px/1.5 monospace;padding:14px}#err:empty{display:none}</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"><\/script>
+</head><body><div id="root"></div><div id="err"></div><script>
+(function(){
+ var show=function(e){document.getElementById('err').textContent='미리보기 오류: '+((e&&e.message)||e)};
+ window.onerror=function(m){show(m)};
+ try{
+  if(!window.React||!window.Babel)throw new Error('React·Babel을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+  var code=${src},name=null;
+  code=code.replace(/^\\s*import\\s[^\\n]*$/gm,'');
+  code=code.replace(/export\\s+default\\s+function\\s+([A-Za-z_$][\\w$]*)/,function(m,n){name=n;return 'function '+n});
+  code=code.replace(/export\\s+default\\s+class\\s+([A-Za-z_$][\\w$]*)/,function(m,n){name=n;return 'class '+n});
+  code=code.replace(/export\\s+default\\s+([A-Za-z_$][\\w$]*)\\s*;?\\s*$/m,function(m,n){name=n;return ''});
+  if(/export\\s+default\\s+/.test(code)){code=code.replace(/export\\s+default\\s+/,'const __Default__=');name='__Default__'}
+  code=code.replace(/^(\\s*)export\\s+/gm,'$1');
+  if(!name){var all=[].slice.call(code.matchAll(/(?:function|const|let|var|class)\\s+([A-Z][\\w$]*)/g));if(all.length)name=all[all.length-1][1]}
+  if(!name)throw new Error('그릴 컴포넌트를 못 찾았어요. export default 또는 대문자로 시작하는 컴포넌트가 필요해요.');
+  var out=Babel.transform(code,{presets:[['react',{runtime:'classic'}],['typescript',{isTSX:true,allExtensions:true}]],filename:'c.tsx'}).code;
+  var H=['useState','useEffect','useRef','useMemo','useCallback','useReducer','useContext','useLayoutEffect','Fragment','createContext'];
+  var C=Function.apply(null,['React'].concat(H).concat([out+'\\n;return '+name+';'])).apply(null,[React].concat(H.map(function(k){return React[k]})));
+  ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(C));
+ }catch(e){show(e)}
+})();
+<\/script></body></html>`;
+}
+// ---------- 미리보기 칸 (채팅창 옆) ----------
+const dk={items:[],cur:null,seq:0};
+const FRAMES=[['full','칸 전체'],['pc','PC 1024'],['eden','설명란 720'],['m','휴대폰 390']];
+const FRW={full:'100%',pc:'1024px',eden:'720px',m:'390px'};
+const CARDS=[['orig','원본'],['cover','표지 3:4'],['cover23','표지 2:3'],['list','목록 작게']];
+function htmlDoc(code){return /<html[\s>]|<!doctype/i.test(code)?code:`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui,'Malgun Gothic',sans-serif}</style></head><body>${code}</body></html>`}
+function openDock(it){
+ const same=dk.items.find(x=>x.kind===it.kind&&x.title===it.title&&(x.code===it.code&&x.src===it.src));
+ if(same)dk.cur=same.id;else{it.id=++dk.seq;it.frame=it.frame||(it.kind==='html'?'eden':'full');it.card=it.card||'cover';it.bg=it.bg||'mid';dk.items.push(it);if(dk.items.length>8){const o=dk.items.shift();if(o.blob)URL.revokeObjectURL(o.src)}dk.cur=it.id}
+ $('#app').classList.add('dk');renderDock();
+}
+const openJsx=(code,title)=>openDock({kind:'jsx',title:title||'JSX 미리보기',code});
+const openHtml=(code,title)=>openDock({kind:'html',title:title||'HTML 미리보기',code});
+const openImg=(src,title,o={})=>openDock({kind:'img',title,src,...o});
+function closeDock(){$('#app').classList.remove('dk','dkbig')}
+function dkSeg(key,opts,val){return `<span class="seg" data-key="${key}">${opts.map(([k,l])=>`<button type="button" data-v="${k}" class="${k===val?'on':''}">${l}</button>`).join('')}</span>`}
+async function imgInfo(it){
+ try{const r=await fetch(it.src);const b=await r.blob();it.size=b.size;
+  if(window.ImageDecoder&&/image\/(webp|gif|png)/.test(b.type||'image/webp')){const d=new ImageDecoder({data:b.stream(),type:b.type||'image/webp'});await d.tracks.ready;const t=d.tracks.selectedTrack;it.frames=t?.frameCount||1;it.anim=!!t?.animated;
+   if(it.anim&&it.frames>1){let ms=0;for(let i=0;i<Math.min(it.frames,600);i++){const f=await d.decode({frameIndex:i});ms+=(f.image.duration||0)/1000;f.image.close()}it.ms=ms}d.close()}
+ }catch(e){}
+ if(dk.cur===it.id)renderDockOpt();
+}
+function renderDockOpt(){
+ const it=dk.items.find(x=>x.id===dk.cur);const o=$('#dkopt');if(!it||it.kind==='ctx'||it.kind==='paste'||it.kind==='mon'){o.innerHTML='';return}
+ if(it.kind==='img'){
+  const W=it.w,H=it.h,ratio=W&&H?(Math.abs(W/H-.75)<.01?'3:4':Math.abs(W/H-2/3)<.01?'2:3':Math.abs(W/H-1)<.01?'1:1':(W/H).toFixed(3)):'';
+  const isWebp=/\.webp($|\?)|image\/webp/i.test(it.title+' '+(it.type||''));
+  const bad=isWebp&&it.size>9*1048576;
+  const parts=[W&&H?`${W}×${H}${ratio?' ('+ratio+')':''}`:'',it.size?mb(it.size):'',it.anim?`움짤 ${it.frames}프레임${it.ms?' · '+(it.ms/1000).toFixed(1)+'초':''}`:it.frames===1?'정지 이미지':'',bad?'9MB 넘음':''].filter(Boolean).join(' · ');
+  o.innerHTML=dkSeg('card',CARDS,it.card)+dkSeg('bg',[['light','밝게'],['mid','기본'],['dark','어둡게']],it.bg)+`<span class="inf${bad?' bad':''}">${esc(parts)}</span>`;
+ }else{
+  o.innerHTML=dkSeg('frame',FRAMES,it.frame)+(it.kind==='html'?'<button type="button" class="tb" data-act="src">코드 보기</button>':'')+`<span class="inf">${it.kind==='jsx'?'JSX':'HTML'}</span>`;
+ }
+}
+function renderDock(){
+ const it=dk.items.find(x=>x.id===dk.cur);
+ $('#dktabs').innerHTML=dk.items.map(x=>`<button type="button" role="tab" data-id="${x.id}" aria-current="${x.id===dk.cur}" title="${esc(x.title)}"><span>${x.kind==='jsx'?'⚛':x.kind==='html'?'🌐':x.kind==='ctx'?'📁':x.kind==='mon'?'🔔':x.kind==='paste'?'✎':'🖼'} ${esc(x.title)}</span><i data-close="${x.id}" title="닫기">✕</i></button>`).join('');
+ const b=$('#dkbody');b.className='';b.replaceChildren();
+ if(!it){b.innerHTML='<p style="color:var(--mute);align-self:center">답장 속 JSX·HTML·움짤의 「미리보기」를 누르거나, 위 「＋ 열기」로 붙여넣으세요.</p>';renderDockOpt();return}
+ if(it.kind==='ctx'){renderCtx(b,it);renderDockOpt();return}
+ if(it.kind==='mon'){renderMon(b);renderDockOpt();return}
+ if(it.kind==='paste'){
+  b.innerHTML=`<div id="dkpaste"><b>${it.pk==='jsx'?'JSX':'HTML'} 코드를 붙여넣으세요</b><textarea spellcheck="false" placeholder="${it.pk==='jsx'?'export default function App(){ return <div>…</div> }':'<div>작품소개 HTML…</div>'}"></textarea><div><button type="button" class="tb" id="dkgo">▶ 미리보기</button></div></div>`;
+  $('#dkgo').onclick=()=>{const c=$('#dkpaste textarea').value;if(!c.trim())return;dk.items=dk.items.filter(x=>x!==it);(it.pk==='jsx'?openJsx:openHtml)(c,(it.pk==='jsx'?'붙여넣은 JSX':'붙여넣은 HTML'))};
+  renderDockOpt();return}
+ if(it.kind==='img'){
+  b.classList.add(it.bg);
+  const vid=/\.(mp4|webm)($|\?)/i.test(it.title)||/^video/.test(it.type||'');
+  const el=document.createElement(vid?'video':'img');if(vid){el.muted=true;el.loop=true;el.autoplay=true;el.playsInline=true;el.controls=true}el.src=it.src;el.alt=it.title;
+  el.addEventListener(vid?'loadedmetadata':'load',()=>{it.w=el.naturalWidth||el.videoWidth;it.h=el.naturalHeight||el.videoHeight;renderDockOpt()},{once:true});
+  const cv=document.createElement('div');cv.className='cv';const card=document.createElement('div');card.className='card';
+  const sz={orig:null,cover:[300,400],cover23:[300,450],list:[120,160]}[it.card];
+  if(sz){card.style.width=sz[0]+'px';card.style.height=sz[1]+'px'}else{card.style.background='transparent';card.style.boxShadow='none';el.style.maxWidth='100%';el.style.objectFit='contain';el.style.height='auto'}
+  card.append(el);const cap=document.createElement('small');cap.textContent=sz?`${sz[0]}×${sz[1]} 카드에 맞춰 보기 (잘리는 부분 확인용)`:'원본 크기';cv.append(card,cap);b.append(cv);
+  if(it.size==null)imgInfo(it);renderDockOpt();return}
+ const fr=document.createElement('div');fr.className='fr';
+ const f=document.createElement('iframe');f.title=it.title;f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');f.style.width=FRW[it.frame];f.style.maxWidth='none';
+ if(it.showSrc){const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:0;width:100%;background:var(--card);padding:12px;border-radius:12px;overflow:auto';pre.textContent=it.code;b.append(pre);renderDockOpt();return}
+ f.srcdoc=it.kind==='jsx'?jsxDoc(it.code):htmlDoc(it.code);fr.append(f);b.append(fr);renderDockOpt();
+}
+$('#dktabs').addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){const id=+c.dataset.close;const o=dk.items.find(x=>x.id===id);if(o?.blob)URL.revokeObjectURL(o.src);dk.items=dk.items.filter(x=>x.id!==id);if(dk.cur===id)dk.cur=dk.items.at(-1)?.id??null;if(!dk.items.length)closeDock();else renderDock();return}
+ const b=e.target.closest('button[data-id]');if(b){dk.cur=+b.dataset.id;renderDock()}});
+$('#dkopt').addEventListener('click',e=>{const it=dk.items.find(x=>x.id===dk.cur);if(!it)return;const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.act==='src'){it.showSrc=!it.showSrc;renderDock();return}
+ const seg=b.closest('.seg');if(seg){it[seg.dataset.key]=b.dataset.v;renderDock()}});
+// ---------- 컨텍스트 창 ----------
+const ctxApi=(q='')=>'/api/ctx?folder='+encodeURIComponent(proj().folder||pc.cwd||'~/brell-work')+q;
+function openCtx(){if(LOCAL&&!REMOTE&&projUuid(proj()))claudeSync(true).then(()=>{const c=dk.items.find(x=>x.kind==='ctx');if(c&&dk.cur===c.id&&!c.draft)renderDock()}).catch(e=>note('Claude 연동: '+e.message));const ex=dk.items.find(x=>x.kind==='ctx');if(ex){dk.cur=ex.id;ex.proj=P;$('#app').classList.add('dk');renderDock();return}
+ openDock({kind:'ctx',title:'컨텍스트 · '+proj().name,proj:P})}
+async function renderCtx(b,it){
+ if(it.proj!==P){it.proj=P;it.sel=null;it.title='컨텍스트 · '+proj().name;$('#dktabs').querySelector(`[data-id="${it.id}"] span`)?.replaceChildren('📁 '+it.title)}
+ if(!LOCAL){b.innerHTML='<p>설치한 프로그램(또는 휴대폰 연결)에서만 쓸 수 있어요.</p>';return}
+ let j={files:[],dir:''};try{j=await fetch(ctxApi()).then(r=>r.json())}catch(e){}
+ it.files=j.files||[];
+ const box=document.createElement('div');box.id='ctx';
+ box.innerHTML=`<div class="cl"><div class="st">「${esc(proj().name)}」 · ${esc(j.dir||'')}<br>부서장은 일하기 전에 여기 파일 목록을 보고 관련 파일을 읽어요.${projUuid(proj())?'<br>「⇅ Claude와 맞추기」: 메신저가 (🔔 「로그인 관리」에서 한 번 로그인한) Claude 프로젝트 파일을 받아 오고, 여기서 고친 파일은 Claude 프로젝트에 올려요. 창을 열 때와 부서장이 일을 마칠 때 저절로도 맞춰요. ':''}</div>
+  <div class="row"><button type="button" class="tb" data-a="sync" style="border-color:var(--rose);font-weight:700" ${projUuid(proj())?'':'disabled title="프로젝트 설정에 Claude 프로젝트 링크가 없어요"'}>⇅ Claude와 맞추기</button><button type="button" class="tb" data-a="new">＋ 새 파일</button><button type="button" class="tb" data-a="up">파일 넣기</button><button type="button" class="tb" data-a="ext">Claude 로그인</button></div>
+  <ul>${it.files.map(f=>`<li><button type="button" data-n="${esc(f.name)}" aria-current="${f.name===it.sel}">${esc(f.name)}<small>${mb(f.size)} · ${new Date(f.mtime*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></button></li>`).join('')||'<li class="st">아직 파일이 없어요. 「＋ 새 파일」이나 「파일 넣기」, 또는 파일을 여기로 끌어다 놓으세요.</li>'}</ul></div>
+  <div class="ce">${it.sel?`<div class="hd2"><b>${esc(it.sel)}</b><span class="st" id="ctxst"></span><button type="button" class="tb" data-a="ren">이름 바꾸기</button><button type="button" class="tb" data-a="del">지우기</button></div><textarea spellcheck="false" id="ctxta" placeholder="불러오는 중…"></textarea><div class="row"><button type="button" class="tb" data-a="save" style="border-color:var(--rose)">저장 (Ctrl+S)</button><button type="button" class="tb" data-a="revert">되돌리기</button></div>`:'<p class="st" style="align-self:center;text-align:center">왼쪽에서 파일을 고르면 여기서 보고 고칠 수 있어요.</p>'}</div>
+  <input type="file" multiple hidden accept=".md,.txt,.json,.html,.htm,.jsx,.tsx,.csv,.yaml,.yml">`;
+ b.replaceChildren(box);
+ const ta=box.querySelector('#ctxta'),st=()=>box.querySelector('#ctxst');
+ if(ta){try{const r=await fetch(ctxApi('&name='+encodeURIComponent(it.sel)));if(!r.ok)throw 0;it.orig=await r.text()}catch(e){it.orig=''}
+  ta.value=it.draft??it.orig;ta.placeholder='';const dirty=()=>{it.draft=ta.value;st().textContent=ta.value!==it.orig?'● 저장 안 됨':''};dirty();ta.oninput=dirty;
+  ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();box.querySelector('[data-a=save]').click()}}}
+ const post=async q=>{const r=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:proj().folder||pc.cwd||'~/brell-work',...q})});if(!r.ok)throw new Error(await r.text());};
+ const up=async files=>{let n=0;for(const f of files){try{if(!/\.(md|txt|json|html?|jsx|tsx|csv|ya?ml)$/i.test(f.name)){note(f.name+': .md .txt .json .html .jsx .csv만 넣을 수 있어요');continue}await post({name:f.name.replace(/[\\/:*?"<>|]/g,'_'),text:await f.text()});n++}catch(e){note(f.name+': '+e.message)}}if(n){note(`컨텍스트 파일 ${n}개를 넣었어요.`);renderDock()}};
+ box.querySelector('input[type=file]').onchange=e=>{up([...e.target.files]);e.target.value=''};
+ box.ondragover=e=>{e.preventDefault();box.classList.add('drop')};box.ondragleave=()=>box.classList.remove('drop');
+ box.ondrop=e=>{e.preventDefault();box.classList.remove('drop');up([...e.dataTransfer.files])};
+ box.onclick=async e=>{const f=e.target.closest('button[data-n]');if(f){if(it.sel&&it.draft!=null&&it.draft!==it.orig&&!confirm('저장하지 않은 내용이 있어요. 버리고 다른 파일을 열까요?'))return;it.sel=f.dataset.n;it.draft=null;renderDock();return}
+  const a=e.target.closest('button[data-a]')?.dataset.a;if(!a)return;
+  try{
+   if(a==='ext'){const r=await fetch('/api/mon/login?site=claude',{method:'POST'});note(r.ok?'메신저 전용 창에 claude.ai를 열었어요. 거기서 한 번 로그인하고 창을 닫으면, 그다음부터 「⇅ Claude와 맞추기」가 그 로그인으로 돌아요.':'메신저 창 연결 포트가 안 열려 있어요. 메신저를 껐다 켜 주세요.');return}
+   if(a==='sync'){const bt=box.querySelector('[data-a=sync]');bt.disabled=true;bt.textContent='맞추는 중…';try{await claudeSync(false)}finally{renderDock()}return}
+   if(a==='new'){let n=prompt('새 파일 이름 (.md로 끝나면 좋아요)','작업개요.md');if(!n)return;n=n.trim();if(!/\.[a-z]+$/i.test(n))n+='.md';await post({name:n,text:''});it.sel=n;it.draft=null;renderDock()}
+   else if(a==='up')box.querySelector('input[type=file]').click();
+   else if(a==='save'){await post({name:it.sel,text:ta.value});it.orig=ta.value;it.draft=null;note(it.sel+' 저장했어요. 이전 판은 「.이전 판」 폴더에 남겨요.');renderDock()}
+   else if(a==='revert'){it.draft=null;renderDock()}
+   else if(a==='del'){if(!confirm(it.sel+' 파일을 지울까요? (「.지운 파일」 폴더로 옮겨져요)'))return;await post({name:it.sel,remove:true});it.sel=null;it.draft=null;renderDock()}
+   else if(a==='ren'){const n=prompt('새 이름',it.sel);if(!n||n===it.sel)return;await post({name:it.sel,rename:n.trim()});it.sel=n.trim();renderDock()}
+  }catch(err){note('컨텍스트: '+err.message)}};
+}
+// ---------- Claude 프로젝트 연동 ----------
+// 메신저 창(Edge)에 로그인된 claude.ai 탭 안에서 프로젝트 파일을 읽고 쓴다. 로그인 정보는 꺼내지 않는다.
+const projUuid=p=>(String(p?.link||'').match(/project\/([0-9a-f-]{36})/)||[])[1];
+const SYK='bsm-ctxsync-';
+function syncMap(pid){try{return JSON.parse(localStorage.getItem(SYK+pid)||'{}')}catch(e){return {}}}
+function setSyncMap(pid,m){try{localStorage.setItem(SYK+pid,JSON.stringify(m))}catch(e){}}
+const ctxName=n=>String(n||'').split('/').pop().replace(/[\\/:*?"<>|]/g,'_');
+async function ctxPost(q){const r=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:proj().folder||pc.cwd||'~/brell-work',...q})});if(!r.ok)throw new Error(await r.text())}
+async function ctxGet(n){const r=await fetch(ctxApi('&name='+encodeURIComponent(n)));return r.ok?r.text():null}
+async function claudeSync(silent){
+ const p=proj(),pid=projUuid(p);
+ if(!pid){if(!silent)note('이 프로젝트에 Claude 프로젝트 링크가 없어요. 「프로젝트 설정」에 claude.ai/project/… 링크를 넣어 주세요.');return}
+ if(!LOCAL||REMOTE){if(!silent)note('Claude 연동은 PC 메신저에서만 돼요.');return}
+ const q=await fetch('/api/sync/req',{method:'POST',body:JSON.stringify({pid,folder:p.folder||pc.cwd||'~/brell-work',name:p.name})}).then(r=>r.json());
+ if(!q.ext){window.__extMissing=true;if(!silent)note('Chrome에 「브렐 연동」이 아직 안 켜져 있어요. Chrome만 켜 두면 돼요.');}
+ for(let k=0;k<(q.ext?90:40);k++){await new Promise(r=>setTimeout(r,1500));
+  const s=await fetch('/api/sync/status?id='+q.id).then(r=>r.json()).catch(()=>({}));window.__extMissing=!s.ext;
+  const jb=s.job;if(jb&&(jb.state==='done'||jb.state==='fail')){if(jb.state==='fail')throw new Error(jb.msg);if(!silent||!/받아 옴 0개 · 올림 0개/.test(jb.msg))note(jb.msg);return jb.msg}}
+ throw new Error('Chrome 「브렐 연동」 응답이 없어요. Chrome이 켜져 있는지 봐 주세요.');
+}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)+':'+s.length}
+$('#ctxbtn').onclick=openCtx;
+$('#dkx').onclick=closeDock;
+// 🔔 알림 — 확장이 5분마다 읽어 온 작품별 채팅수와 새 댓글 (Claude 안 거침)
+const PLAT={eden:'에덴',uumai:'우마이',luna:'루나톡',chatple:'챗플',genit:'젠잇'};
+let monSt=null;
+const fmtN=n=>n==null?'—':Number(n).toLocaleString('ko-KR');
+const fmtD=n=>n==null?'<span class="mu">—</span>':`<span class="${n>0?'up':n<0?'dn':'mu'}">${n>0?'+':''}${Number(n).toLocaleString('ko-KR')}</span>`;
+async function loadMon(){
+ try{const r=await fetch('/api/mon/state',{cache:'no-store'});if(!r.ok)return;monSt=await r.json();
+  const bd=$('#monb .bd');bd.hidden=!monSt.unread;bd.textContent=monSt.unread>99?'99+':monSt.unread;
+  const it=dk.items.find(x=>x.id===dk.cur);if(it&&it.kind==='mon'&&$('#app').classList.contains('dk')&&!$('#mon')?.contains(document.activeElement))renderMon($('#dkbody'));
+ }catch(e){}
+}
+function openMon(){const ex=dk.items.find(x=>x.kind==='mon');if(ex){dk.cur=ex.id;$('#app').classList.add('dk');renderDock()}else openDock({kind:'mon',title:'알림'});loadMon()}
+function renderMon(b){
+ const s=monSt;b.className='';
+ if(!s){b.innerHTML='<p style="color:var(--mute)">불러오는 중…</p>';return}
+ const rows=s.rows||[],cm=s.cmts||[];
+ const sum=k=>rows.reduce((a,r)=>a+(r[k]||0),0),has=k=>rows.some(r=>r[k]!=null);
+ const byP={};for(const r of rows)(byP[r.plat]=byP[r.plat]||[]).push(r);
+ const ago=t=>{if(!t)return '아직 안 읽음';const m=Math.round((Date.now()/1000-t)/60);return m<1?'방금':m<60?m+'분 전':Math.round(m/60)+'시간 전'};
+ const unread=cm.filter(c=>!c.read),old=cm.filter(c=>c.read).slice(0,30);
+ const card=c=>`<div class="cm${c.read?'':' new'}" data-k="${esc(c.key)}"><div class="m"><span class="pl ${esc(c.plat)}">${esc(PLAT[c.plat]||c.plat)}</span><b>${esc(c.work)}</b><span>· ${esc(c.author)}</span><span>· ${esc(c.time)}</span><span class="sp"></span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">사이트에서 열기</a>`:''}${c.read?'':'<button type="button" class="tb" data-rd>읽음</button>'}</div><div class="t">${esc(c.text)}</div></div>`;
+ const tbl=Object.keys(PLAT).filter(p=>byP[p]).map(p=>`<h4><span class="pl ${p}">${PLAT[p]}</span> 합계 ${fmtN(byP[p].reduce((a,r)=>a+r.now,0))} · 오늘 ${fmtD(byP[p].reduce((a,r)=>a+(r.today||0),0))}</h4><table><tr><th>작품</th><th>지금</th><th>오늘</th><th>어제</th><th>7일</th></tr>${byP[p].map(r=>`<tr><td>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}${r.approx?' <small class="mu">(사이트 표시가 반올림)</small>':''}</td><td>${fmtN(r.now)}</td><td>${fmtD(r.today)}${r.since?'<br><small class="mu">'+r.since+'</small>':''}</td><td>${fmtD(r.yday)}</td><td>${fmtD(r.week)}</td></tr>`).join('')}</table>`).join('');
+ const st=Object.keys(PLAT).map(p=>`<span><span class="pl ${p}">${PLAT[p]}</span> ${ago((s.last||{})[p])}${(s.err||{})[p]?` <span class="er">${esc(s.err[p])}</span>`:''}</span>`).join(' ');
+ b.innerHTML=`<div id="mon"><div class="mh"><b>🔔 새 댓글 · 채팅수</b><span class="mu">5분마다 메신저가 직접 확인${s.running?' · <b>지금 읽는 중…</b>':''}</span><span class="sp"></span><button type="button" class="tb" id="monnow">지금 확인</button><button type="button" class="tb" id="monall"${unread.length?'':' disabled'}>모두 읽음</button></div>
+ <div class="sum"><div><small>전체 채팅수 (작품 ${rows.length}개)</small><strong>${fmtN(sum('now'))}</strong></div><div><small>오늘 늘어난 수</small><strong>${fmtD(has('today')?sum('today'):null)}</strong></div><div><small>어제 늘어난 수</small><strong>${fmtD(has('yday')?sum('yday'):null)}</strong></div><div><small>7일 동안</small><strong>${fmtD(has('week')?sum('week'):null)}</strong></div><div><small>새 댓글</small><strong>${unread.length}</strong></div></div>
+ <div class="mu" style="font-size:12px;display:flex;flex-wrap:wrap;gap:10px">${st}</div>
+ <div class="lg"><b>로그인 관리</b> <small class="mu">메신저 안에서 한 번만 로그인해 두면 계속 유지돼요 (나이트메어처럼). 대표님 Chrome과는 따로예요.</small><div>${[['claude','Claude'],...Object.entries(PLAT)].map(([k,n])=>`<button type="button" class="tb${(s.login||{})[k]?' need':''}" data-lg="${k}">${n}${(s.login||{})[k]?' · 로그인 필요':''}</button>`).join('')}</div></div>
+ <section><h4>새 댓글 ${unread.length}</h4>${unread.map(card).join('')||'<p class="mu">새 댓글이 없어요.</p>'}</section>
+ <section><h4>작품별 채팅수</h4>${tbl||'<p class="mu">아직 읽은 값이 없어요. 「지금 확인」을 누르거나 5분 기다려 주세요.</p>'}</section>
+ ${old.length?`<details><summary>지난 댓글 ${old.length}</summary>${old.map(card).join('')}</details>`:''}</div>`;
+ $('#monnow').onclick=async e=>{e.target.disabled=true;e.target.textContent='확인 중…';try{await fetch('/api/mon/refresh',{method:'POST'})}catch(x){}for(const t of [5e3,3e4,6e4,12e4,2e5])setTimeout(loadMon,t)};
+ b.querySelectorAll('[data-lg]').forEach(x=>x.onclick=async()=>{x.disabled=true;const r=await fetch('/api/mon/login?site='+x.dataset.lg,{method:'POST'});x.disabled=false;x.textContent=r.ok?(x.textContent.split(' ·')[0]+' · 열었어요 — 로그인 후 창을 닫으세요'):'메신저 창이 꺼져 있어요'});
+ $('#monall').onclick=async()=>{await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({all:true})});loadMon()};
+ b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=async()=>{const k=x.closest('.cm').dataset.k;await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({keys:[k]})});loadMon()});
+}
+$('#monb').onclick=openMon;
+loadMon();setInterval(loadMon,60000);
+$('#dkopen').onclick=()=>{if($('#app').classList.contains('dk'))closeDock();else{$('#app').classList.add('dk');renderDock()}};
+$('#dkre').onclick=()=>renderDock();
+$('#dkbigb').onclick=()=>$('#app').classList.toggle('dkbig');
+$('#dkadd').onclick=e=>{e.stopPropagation();$('#dkmenu').hidden=!$('#dkmenu').hidden};
+document.addEventListener('click',e=>{if(!e.target.closest('#dkmenu,#dkadd'))$('#dkmenu').hidden=true});
+$('#dkmenu').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;$('#dkmenu').hidden=true;
+ if(b.dataset.k==='file'){$('#dkfile').click();return}
+ dk.items.push({id:++dk.seq,kind:'paste',pk:b.dataset.k,title:b.dataset.k==='jsx'?'JSX 붙여넣기':'HTML 붙여넣기'});dk.cur=dk.seq;$('#app').classList.add('dk');renderDock();setTimeout(()=>$('#dkpaste textarea')?.focus(),50)});
+$('#dkfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(/\.(jsx|tsx)$/i.test(f.name))return openJsx(await f.text(),f.name);
+ if(/\.html?$/i.test(f.name))return openHtml(await f.text(),f.name);
+ openImg(URL.createObjectURL(f),f.name,{blob:true,type:f.type,size:f.size,card:/\.webp$/i.test(f.name)?'cover':'orig'})};
+{let dw=0;try{dw=+localStorage.getItem('bsm-dkw')||0}catch(e){}if(dw)document.documentElement.style.setProperty('--dkw',dw+'px');
+ const g=$('#dkgrip');g.addEventListener('pointerdown',e=>{e.preventDefault();g.setPointerCapture(e.pointerId);g.classList.add('on');
+  const mv=ev=>{const w=Math.max(320,Math.min(innerWidth-350-320,innerWidth-ev.clientX));document.documentElement.style.setProperty('--dkw',w+'px');dw=w};
+  const up=()=>{g.classList.remove('on');g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);try{localStorage.setItem('bsm-dkw',dw)}catch(e){}};
+  g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up)})}
+function renderMsgs(){
+ const box=$('#msgs'),r=rooms.get(cur);
+ box.replaceChildren();
+ if(!r){box.innerHTML='<div id="empty"><b>방을 골라 주세요</b>왼쪽에서 부서장을 누르면 대화가 열려요.</div>';$('#pick').hidden=true;return}
+ const ms=M(r);
+ if(!ms.length){
+  const e=document.createElement('div');e.id='empty';
+  e.innerHTML=`${avHtml(r,false,'기쁨')}<b>${esc(r.name)} · ${esc(r.dept)}</b>`;
+  const p=document.createElement('div');p.textContent=`「${proj().name}」 프로젝트 대화예요. ${r.role}`;e.append(p);box.append(e);
+ }
+ ms.forEach(m=>box.append(bubble(r,m)));
+ box.scrollTop=box.scrollHeight;
+ renderPick(r);
+}
+function renderPick(r){
+ const p=$('#pick'),m=last(r);
+ if(!m||m.r!=='bot'||!m.choice||m.pickClosed||busy.has(r.id)){p.hidden=true;return}
+ const c=m.choice;
+ p.classList.toggle('mini',!m.pickOpen);
+ p.innerHTML=`<button type="button" class="pkx" aria-label="닫기">✕</button><button type="button" class="pko">💡 고를 것 있음 · 추천 ${esc(c.rec||'-')} <span>${m.pickOpen?'접기 ▴':'펼치기 ▾'}</span></button><p class="k">지금 고를 것</p><h2>${esc(c.q||'어떻게 할까요?')}</h2>`+c.opts.map(o=>`<button type="button" data-k="${esc(o.k)}" class="${o.k===c.rec?'rec':''}"><b>${esc(o.k)}</b><span>${esc(o.t)}</span>${o.k===c.rec?'<em>추천</em>':''}</button>`).join('')+(c.why?`<p id="why">추천: ${esc(c.rec)}. ${esc(c.why)}</p>`:'');
+ p.hidden=false;
+}
+function renderAll(){renderProj();renderList();renderTop();renderMsgs()}
+let gLiveT=0;
+function liveUpdate(r,m){
+ const lk=m._gm;
+ if(lk){lk.gm.t=m.t;lk.gm.st=m.st;if(cur===lk.gr.id){const now=Date.now();if(now-gLiveT>250){gLiveT=now;renderMsgs()}}}
+ if(cur!==r.id)return;
+ const el=$('#msgs').lastElementChild?.querySelector('.m');if(!el)return;
+ setBody(el,shown(m),true);
+ if(m.st){const s=document.createElement('span');s.className='st';s.textContent=m.st;el.append(s)}
+ $('#msgs').scrollTop=$('#msgs').scrollHeight;
+}
+
+function parseChoice(t){
+ const mm=(t||'').match(/\[\[선택\]\]([\s\S]*?)(?:\[\[\/선택\]\]|$)/);
+ if(!mm)return null;
+ const c={q:'',opts:[],rec:'',why:''};
+ for(const line of mm[1].split('\n')){
+  const l=line.trim();let x;
+  if(x=l.match(/^질문\s*[:：]\s*(.+)/))c.q=x[1];
+  else if(x=l.match(/^([A-F])\s*[:：.)]\s*(.+)/))c.opts.push({k:x[1],t:x[2]});
+  else if(x=l.match(/^추천\s*[:：]\s*([A-F])\s*(?:[|｜\-—:]\s*(.*))?/)){c.rec=x[1];c.why=x[2]||''}
+ }
+ return c.opts.length>=2?c:null;
+}
+async function ref(path){
+ if(EMB?.refs?.[path]!=null)return EMB.refs[path];
+ if(refCache.has(path))return refCache.get(path);
+ const p=fetch('refs/'+path).then(r=>{if(!r.ok)throw new Error(path);return r.text()});
+ refCache.set(path,p);p.catch(()=>refCache.delete(path));return p;
+}
+function cut(md,from,to){const a=md.indexOf(from);if(a<0)return'';const b=to?md.indexOf(to,a+from.length):-1;return md.slice(a,b<0?undefined:b).trim()}
+async function basics(){const s=await ref('SKILL.md');return cut(s,'## 절대규칙','## 사이트 열기')}
+async function deptRefs(r){
+ const out=[];let n=0;
+ for(const f of r.refs||[]){
+  let t;
+  try{t=f==='SKILL.md#작업'?cut(await ref('SKILL.md'),'## 작업별 파일'):await ref(f)}catch(e){continue}
+  if(n+t.length>48000)t=t.slice(0,Math.max(0,48000-n))+'\n…(길어서 여기까지)';
+  n+=t.length;out.push(`### 파일: ${f}\n${t}`);if(n>=48000)break;
+ }
+ return out.join('\n\n');
+}
+function teamText(r){return [...rooms.values()].filter(x=>x.id!==r.id&&!x.deleted).sort((a,b)=>a.order-b.order).map(x=>`- ${x.name}(${x.dept}): ${x.role}`).join('\n')}
+function teamNow(r){const a=[...rooms.values()].filter(x=>x.id!==r.id&&busy.has(x.id)).map(x=>`${x.name}(${x.dept}) 작업 중${x.doing?': '+x.doing:''}`);return a.length?`[지금 팀 상황] ${a.join(' / ')}`:''}
+const HAND=r=>`# 같은 팀 부서장 (모두 이 메신저에 있고, 각자 동시에 일한다)
+${teamText(r)}
+다른 부서장에게 일을 넘기거나 물어볼 게 있으면 답 끝에 아래 블록을 붙인다. 여러 명이면 블록을 여러 개 붙인다. 메신저가 그 부서장 방으로 바로 보내고, 그 부서장은 기다리지 않고 동시에 시작한다. 대표님께 "대신 전해 달라"고 하지 않는다.
+[[전달:부서장 이름]]
+할 일, 파일 경로, 지킬 것, 끝나면 누구에게 알릴지
+[[/전달]]
+그룹(부 단톡방): ${GROUPS.map(g=>`${g.name}(담당 ${rooms.get(g.lead)?.name||''} · ${g.members.map(id=>rooms.get(id)?.name).join('·')})`).join(' / ')}. 한 그룹 전체에 일을 내릴 때는 [[부:그룹 이름]] 할 일 [[/부]] 블록을 쓴다. 그 그룹 담당이 받아서 소속 부서장에게 나눠 맡기고, 진행은 그 그룹 단톡방에 실시간으로 올라온다.
+다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
+Claude가 굳이 안 해도 되는 단순 작업(JSX 단순 수정·아이콘·SVG 소품·반복 변환·초벌 번역처럼 판단이 거의 없는 일)은 GPT에 짬처리로 넘긴다. 답 끝에 아래 블록을 붙이면 메신저가 대표님 PC에서 ChatGPT를 열고 지시문을 넣어 준다. 지시문은 GPT가 이 대화를 몰라도 혼자 할 수 있게 쓴다: 목표, 원본(코드·파일 내용 그대로), 지킬 것, 돌려받을 형식. 성인 표현·단어 순화 금지 같은 브렐 규칙도 적는다. 받은 결과는 대표님이 붙여 주면 검수하고 반영한다.
+[[짬처리]]
+GPT에게 보낼 지시문 전체
+[[/짬처리]]
+다른 부서장이 넘긴 일은 「[이름(부서)이 넘긴 일]」로 들어온다. 끝나면 대표님께 짧게 보고하고, 넘긴 부서장이 결과를 알아야 하면 같은 블록으로 돌려준다.`;
+const RULES=`답 맨 앞에 지금 표정을 [[감정:X]] 하나로 붙인다. X는 ${EMO.join('/')} 중 하나.
+대표님이 고르지 않으면 일을 더 진행할 수 없을 때만, 답 맨 끝에 아래 블록을 붙인다(선택지 2~4개, 추천 하나). 「다음 할 일」 제안, 확인 질문, 진행해도 되는지 묻기에는 붙이지 않는다. 대부분의 답에는 붙이지 않는다.
+[[선택]]
+질문: (한 줄)
+A: (선택지)
+B: (선택지)
+추천: (글자) | (한 줄 이유)
+[[/선택]]`;
+async function chatPrompt(r){
+ const pj=proj();
+ const hist=M(r).filter(m=>!m.pending&&!m.err).slice(-24).map(m=>(m.r==='me'?'대표님':m.r==='peer'?(rooms.get(m.from)?.name||'다른 부서장')+'(넘긴 일)':r.name)+': '+(m.relay&&m.r==='bot'?'(Claude 앱 답) ':'')+strip(m.t)).join('\n\n');
+ return `너는 BRELL(제작자, "대표님")의 19세 이상 성인 캐릭터챗 제작팀 부서장 "${r.name}"(${r.dept})이다. 사내 메신저로 대표님과 이야기한다.
+출신 작품: ${r.work||'-'}
+말투: ${r.tone}
+성격: ${r.persona}
+맡은 일: ${r.role}${HOW[r.id]?'\n일하는 방법: '+HOW[r.id]:''}
+맡은 명령: ${(r.cmds||[]).join(', ')}
+지금 프로젝트: ${pj.name}
+
+# 브렐 기본 사항 (모든 부서 공통, 반드시 지킨다)
+${await basics()}
+
+# ${r.dept} 작업 규칙 (브렐 스킬 파일)
+${await deptRefs(r)}
+${pj.memo?`\n# 「${pj.name}」 프로젝트 메모 (대표님이 적어 둔 것)\n${pj.memo}\n`:''}
+${HAND(r)}
+${teamNow(r)}
+
+# 메신저에서 지킬 것
+- 메신저답게 짧게 쓴다. 보통 2~8문장, 필요하면 짧은 목록. 보고는 결과물 → 내가 정한 것 → 다음 할 일 1개.
+- 말투와 성격을 지키되, 브렐 기본 사항과 작업 규칙이 말투보다 먼저다.
+- 이 메신저 안에서는 파일·사이트·도구에 손댈 수 없다. 하지 않은 일을 했다고 지어내지 않는다. 할 수 있는 건 의견, 초안, 계획, 질문이다. 실제 작업이 필요하면 "PC Claude Code"나 "Claude 앱"으로 넘기자고 말한다.
+- ${RULES}
+
+# 지금까지 대화
+${hist}
+
+${r.name}로서 마지막 말(대표님 또는 넘긴 일)에 답한다. 이름표 없이 답만 쓴다.`;
+}
+function cliIntro(r){
+ const files=['.brell-messenger/refs/SKILL.md (「절대규칙」과 「공통 규칙 1. 사이트 규격」)'].concat((r.refs||[]).map(f=>'.brell-messenger/refs/'+f.replace('#작업','')));
+ const pj=proj();
+ return `[브렐 부서장 메신저 · 이 세션의 고정 설정]
+너는 BRELL(제작자, "대표님")의 19세 이상 성인 캐릭터챗 제작팀 부서장 "${r.name}"(${r.dept})이다. 지금 프로젝트는 「${pj.name}」이다.
+말투: ${r.tone}
+성격: ${r.persona}
+맡은 일: ${r.role} (맡은 명령: ${(r.cmds||[]).join(', ')})${HOW[r.id]?'\n일하는 방법: '+HOW[r.id]:''}
+일하기 전에 작업 폴더의 아래 파일을 읽고 그대로 따른다. 브렐 플러그인이 설치돼 있으면 그 스킬을 써도 된다.
+${files.map(f=>'- '+f).join('\n')}
+프로젝트 메모·컨텍스트 파일 목록: .brell-messenger/project.md (일을 시작하기 전에 먼저 읽고, 거기 적힌 컨텍스트 파일 중 관련된 것을 읽는다)\n답은 메신저에 표시되니 짧게: 결과물 → 내가 정한 것 → 다음 할 일 1개. 만든 파일은 경로를 답에 적는다(메신저가 그 파일을 바로 미리보기로 보여 준다). JSX는 \`\`\`jsx 코드 블록이나 .jsx 파일 경로로 적으면 미리보기가 된다.
+${HAND(r)}
+${RULES}`;
+}
+
+async function fullOk(ask){
+ if(!desk?.permissions)return false;
+ let s=await desk.permissions.state('full-access').catch(()=>'unavailable');
+ if(s==='prompt'&&ask){const m=await desk.permissions.request(['full-access']).catch(()=>({}));s=m['full-access']}
+ return s==='granted';
+}
+async function openUrl(u){
+ if(LOCAL){fetch('/api/open',{method:'POST',body:JSON.stringify({url:u})}).catch(()=>{});return}
+ if(await fullOk(false)){
+  try{const pl=await desk.os.platform();
+   const cp=pl==='win32'?desk.childProcess.spawn('rundll32',['url.dll,FileProtocolHandler',u]):desk.childProcess.spawn(pl==='darwin'?'open':'xdg-open',[u]);
+   cp.on('error',()=>{});return}catch(e){}
+ }
+ const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();
+}
+const linkId=(s,kind)=>{const m=(s||'').match(new RegExp('^(?:https://claude\\.ai|claude://claude\\.ai)/'+kind+'/([A-Za-z0-9-]+)'));return m?m[1]:''};
+function appUrl(r,text){
+ const c=linkId(r.apps[P],'chat');if(c)return 'claude://claude.ai/chat/'+c;
+ const p=linkId(proj().link,'project');if(p)return 'claude://claude.ai/project/'+p;
+ const intro=`[브렐 부서장 메신저] 너는 브렐 팀 ${r.dept} 부서장 ${r.name}. 말투: ${r.tone} 브렐 스킬로 ${(r.cmds||[]).join('·')} 일을 맡아. 브렐 절대규칙을 지키고, 결정할 게 있으면 끝에 A/B/C 선택지와 추천을 달아 줘.\n\n대표님: `;
+ return 'claude://cowork/new?q='+encodeURIComponent(intro+text);
+}
+const appText=(r,text)=>linkId(r.apps[P],'chat')?text:`[브렐 부서장 메신저 · ${r.dept} ${r.name}] 말투: ${r.tone} 브렐 스킬로 ${(r.cmds||[]).join('·')} 일을 맡아. 브렐 절대규칙을 지키고, 결정할 게 있으면 끝에 A/B/C 선택지와 추천을 달아 줘.\n\n대표님: ${text}`;
+
+const expand=(p,home)=>p.startsWith('~')?home+p.slice(1):p;
+async function syncRefs(cwd,sep){
+ const pj=proj(),key=cwd+'|'+pj.id+'|'+pj.memo.length;
+ if(refsSynced===key)return;
+ const root=cwd+sep+'.brell-messenger'+sep+'refs';
+ for(const f of REF_FILES){
+  const parts=f.split('/');
+  await desk.fs.mkdir([root,...parts.slice(0,-1)].join(sep),{recursive:true});
+  await desk.fs.writeFile([root,...parts].join(sep),await ref(f),'utf8');
+ }
+ await desk.fs.writeFile(cwd+sep+'.brell-messenger'+sep+'VERSION.txt',VER,'utf8');
+ await desk.fs.writeFile(cwd+sep+'.brell-messenger'+sep+'project.md',`# ${pj.name}\n\n${pj.memo||''}\n`,'utf8');
+ refsSynced=key;
+}
+function runCli(r,text,m){
+ if(LOCAL)return runCliLocal(r,text,m);
+ return new Promise(async(res,rej)=>{
+  try{
+   if(!desk?.childProcess)throw new Error('PC Claude Code는 설치한 프로그램에서만 돼요.');
+   if(!await fullOk(true))throw new Error('PC 연결에 "전체 권한"이 필요해요. 허락하지 않으면 메신저 답이나 Claude 앱으로 써 주세요.');
+   const pl=await desk.os.platform(),sep=pl==='win32'?'\\':'/';
+   const cwd=expand(proj().folder||pc.cwd||'~/brell-work',await desk.os.homedir()).replace(/[\\/]/g,sep);
+   await desk.fs.mkdir(cwd,{recursive:true});
+   m.st='브렐 규칙 파일 까는 중…';liveUpdate(r,m);
+   await syncRefs(cwd,sep);
+   m.st='Claude Code 시작 중…';liveUpdate(r,m);
+   const args=['-p','--output-format','stream-json','--verbose','--include-partial-messages','--permission-mode',pc.mode||'acceptEdits'];
+   if(r.sids[P])args.push('--resume',r.sids[P]);
+   const cp=desk.childProcess.spawn(pc.cmd||'claude',args,{cwd,shell:true});
+   busy.set(r.id,{kill:()=>cp.kill().catch(()=>{})});
+   let buf='',err='',txt='',final=null,isErr=false;
+   cp.stdout.on('data',ch=>{
+    buf+=ch;let i;
+    while((i=buf.indexOf('\n'))>=0){
+     const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
+     let ev;try{ev=JSON.parse(line)}catch(e){continue}
+     if(ev.session_id)r.sids[P]=ev.session_id;
+     if(ev.type==='stream_event'){
+      const e=ev.event||{};
+      if(e.type==='message_start'&&txt)txt+='\n\n';
+      if(e.type==='content_block_delta'&&e.delta?.type==='text_delta'){txt+=e.delta.text;m.t=txt;m.st='';liveUpdate(r,m)}
+     }else if(ev.type==='assistant'){
+      for(const c of ev.message?.content||[])if(c.type==='tool_use'){const x=c.input||{};m.st='작업: '+c.name+' '+String(x.file_path||x.path||x.command||x.pattern||x.url||'').slice(0,80);liveUpdate(r,m)}
+     }else if(ev.type==='result'){final=ev.result;isErr=!!ev.is_error}
+    }
+   });
+   cp.stderr.on('data',c=>{err+=c});
+   cp.on('error',e=>rej(e));
+   cp.on('exit',code=>{
+    if(final!=null&&!isErr)res(final);
+    else rej(new Error((final&&isErr?final:'')||err.trim().split('\n').slice(-3).join(' ')||('Claude Code가 끝났어요 (코드 '+code+')')));
+   });
+   await cp.stdin.write(text);await cp.stdin.end();
+  }catch(e){rej(e)}
+ });
+}
+async function runCliLocal(r,text,m){
+ const ac=new AbortController();busy.set(r.id,{kill:()=>ac.abort()});
+ const pj=proj();
+ m.st='Claude Code 시작 중…';liveUpdate(r,m);
+ const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({cmd:pc.cmd||'claude',cwd:pj.folder||pc.cwd||'~/brell-work',mode:pc.mode||'acceptEdits',resume:r.sids[SK()]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
+ if(!resp.ok||!resp.body)throw new Error('PC 연결 실패 ('+resp.status+')');
+ const rd=resp.body.getReader(),dec=new TextDecoder();
+ let buf='',txt='',final=null,isErr=false,exitInfo=null;const finals=[];
+ for(;;){
+  const {value,done}=await rd.read();if(done)break;
+  buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n'))>=0){
+   const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
+   let ev;try{ev=JSON.parse(line)}catch(e){continue}
+   if(ev.type==='__exit'){exitInfo=ev;continue}
+   if(ev.session_id)r.sids[SK()]=ev.session_id;
+   if(ev.type==='stream_event'){
+    const e=ev.event||{};
+    if(e.type==='message_start'&&txt)txt+='\n\n';
+    if(e.type==='content_block_delta'&&e.delta?.type==='text_delta'){txt+=e.delta.text;m.t=txt;m.st='';liveUpdate(r,m)}
+   }else if(ev.type==='assistant'){
+    for(const c of ev.message?.content||[])if(c.type==='tool_use'){const x=c.input||{};m.st='작업: '+c.name+' '+String(x.file_path||x.path||x.command||x.pattern||x.url||'').slice(0,80);liveUpdate(r,m)}
+   }else if(ev.type==='result'){final=ev.result;isErr=!!ev.is_error;if(!isErr&&final)finals.push(final)}
+  }
+ }
+ setTimeout(loadUsage,600);
+ if(final!=null&&!isErr)return finals.length>1?finals.map((f,i)=>i?String(f).replace(/\[\[감정:[^\]]*\]\]/g,'').trim():f).join('\n\n'):final;
+ const em=(final&&isErr?String(final):'')||exitInfo?.err||'Claude Code가 끝났어요';
+ const er=new Error(em);
+ if(/usage limit|limit reached|rate.?limit|hit your limit|한도|reset at|resets/i.test(em))er.limit=true;
+ throw er;
+}
+function finish(r,m){
+ m.emo=emoOf(m.t)||'기본';r.emo=m.emo;
+ m.choice=parseChoice(m.t);
+ const hs=parseHand(m.t);if(hs.length)m.hand=hs.map(h=>h.to);
+ const js=parseJjam(m.t);if(js.length)m.jjam=js;
+ const go=parseGroupOrders(m.t);if(go.length)m.gorders=go.map(x=>x.to);
+ return hs;
+}
+const findRoom=n=>{n=(n||'').replace(/[「」"'\s]/g,'');return [...rooms.values()].find(x=>x.name===n||x.dept===n||n.startsWith(x.name)||n.includes(x.name))};
+function groupLog(gid,n){const g=rooms.get(gid);if(!g)return '';return M(g).filter(x=>!x.pending&&!x.err).slice(-(n||8)).map(x=>(x.r==='me'?'대표님':(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+': '+strip(x.t).replace(HB,'').replace(GB,'').replace(/\s+/g,' ').slice(0,260)).join('\n')}
+function deliver(from,h,hop,ctx){
+ const t=findRoom(h.to);
+ if(!t||t.id===from.id||G(t))return '';
+ M(t).push({r:'peer',from:from.id,t:h.t,at:Date.now()});
+ if(cur!==t.id||document.hidden)t.unread=true;
+ save(t);
+ let body=`[${from.name}(${from.dept})이 넘긴 일]\n${h.t}`;
+ if(ctx?.g){const g=GROUPS.find(x=>x.id===ctx.g),gr=rooms.get(ctx.g);
+  M(gr).push({r:'peer',from:from.id,to:t.id,t:h.t,at:Date.now()});save(gr);
+  const lead=rooms.get(g.lead);
+  body=`[${g.name} 그룹 일 · ${from.name}이 맡김]\n${h.t}\n\n지금까지 ${g.name} 단톡방:\n${groupLog(ctx.g)}\n\n하는 도중 중요한 결과가 나오면 답에 바로 적는다(단톡방에 실시간으로 보인다). 끝나면 결과를 ${t.id===g.lead?'정리한다':`[[전달:${lead.name}]] 블록으로 ${lead.name}에게 보고한다`}.`}
+ if(busy.has(t.id))(t.q||(t.q=[])).push({body,hop,ctx});
+ else ask(t,body,hop,ctx);
+ return t.name;
+}
+function groupOrder(g,fromName,text,hop,ret){
+ const gr=rooms.get(g.id),lead=rooms.get(g.lead);
+ const body=`[${g.name} 그룹 · ${fromName} 지시]\n${text}\n\n너는 「${g.name}」 그룹 담당이다. 소속: ${g.members.map(id=>{const x=rooms.get(id);return x.name+'('+x.dept+': '+x.role+')'}).join(', ')}.\n이 일을 소속 부서장에게 나눠 맡긴다: 맡길 사람마다 [[전달:이름]] 블록을 쓴다(네 몫은 네가 직접 한다). 나눈 뒤 누가 무엇을 맡았는지 한 줄씩 적는다. 소속 부서장의 진행과 결과는 이 그룹 단톡방에 실시간으로 올라온다. 모두 끝나면 하나로 정리해서 ${ret?`[[전달:${ret}]] 블록으로 ${ret}에게`:'대표님께'} 보고한다.`;
+ const ctx={g:g.id};
+ if(busy.has(lead.id))(lead.q||(lead.q=[])).push({body,hop,ctx});
+ else ask(lead,body,hop,ctx);
+}
+async function ask(r,body,hop=0,ctx=null){
+ let mode=r.mode||'chat';
+ if(mode==='app')mode=canPC()?'cli':'chat';
+ const m={r:'bot',t:'',at:Date.now(),pending:true,...(mode==='cli'?{via:'cli'}:{})};
+ r.doing=body.replace(/\s+/g,' ').slice(0,60);
+ M(r).push(m);busy.set(r.id,{kill:()=>{}});
+ let gm=null,gr=ctx?.g?rooms.get(ctx.g):null;
+ if(gr){gm={r:'bot',from:r.id,t:'',at:Date.now(),pending:true};M(gr).push(gm);Object.defineProperty(m,'_gm',{value:{gm,gr},enumerable:false,configurable:true})}
+ renderAll();
+ let hs=[];
+ try{
+  if(mode==='cli'){
+   const now=teamNow(r);
+   const msg=(now?now+'\n\n':'')+body;
+   const fresh=!r.sids[SK()],old=!fresh&&(r.iv||{})[P]!==VER;
+   m.acct=acct();
+   m.t=await runCli(r,fresh?cliIntro(r)+'\n\n'+msg:(old?`[메신저 규칙 갱신 · ${VER}]\n${HAND(r)}\n\n`:'')+msg,m);
+   (r.iv||(r.iv={}))[P]=VER;
+  }else{
+   if(!sample)throw {code:'none'};
+   const ac=new AbortController();busy.set(r.id,{kill:()=>ac.abort()});
+   const res=await sample(await chatPrompt(r),{cache:false,signal:ac.signal,onText:({text})=>{m.t=text;liveUpdate(r,m)}});
+   m.t=res.text||m.t;
+  }
+  hs=finish(r,m);
+  if(!shown(m)&&!m.choice&&!hs.length)m.err='답이 비어 있어요.';
+ }catch(e){
+  m.err=e?.code==='none'?'이 화면에서는 메신저 답을 받을 수 없어요.':e?.code==='not_granted'?'Claude 연결을 허락해야 답을 받을 수 있어요.':e?.code==='rate_limited'?'요청이 많아요. 잠깐 쉬었다가 다시 보내 주세요.':e?.name==='AbortError'?'멈췄어요.':'답을 못 받았어요: '+(e?.message||e?.code||'알 수 없는 오류');
+  if(e?.code==='not_granted')sample=null;
+  if(e?.limit){const o=acct()===2?1:2;m.err=`계정 ${acct()} 한도가 찼어요. 계정 ${o}로 바꿔서 다시 보낼 수 있어요.`;m.limit=true;m.retry=body;note(`계정 ${acct()} 한도가 찼어요. 왼쪽 위 「계정 ${o}」로 바꿔 주세요.`)}
+  if(m.t&&e?.name==='AbortError'){m.err='';m.t+='\n(멈춤)';hs=finish(r,m)}
+ }
+ delete m.pending;delete m.st;m.at=Date.now();
+ busy.delete(r.id);r.doing='';
+ if(m.via==='cli'&&!m.err&&!busy.size&&LOCAL&&!REMOTE&&projUuid(proj())){clearTimeout(window.__csT);window.__csT=setTimeout(()=>claudeSync(true).catch(()=>{}),1500)}
+ if(cur!==r.id||document.hidden)r.unread=true;
+ if(rooms.has(r.id))save(r);
+ if(m.jjam?.length&&!m.err)sendJjam(r,m);
+ if(gm){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr)}
+ const gos=parseGroupOrders(m.t);
+ if(gos.length&&!m.err){const sentG=[];for(const o of gos){const g=GROUPS.find(x=>x.name===o.to.replace(/\s/g,'')||o.to.includes(x.name));if(g){const gr=rooms.get(g.id);M(gr).push({r:'peer',from:r.id,to:g.lead,t:o.t,at:Date.now()});save(gr);groupOrder(g,r.name,o.t,hop+1,r.name);sentG.push(g.name)}}m.gsent=sentG;save(r)}
+ if(hs.length){
+  if(hop>=7)m.handNote='넘기기가 너무 길게 이어져서 여기서 멈췄어요. 대표님이 확인해 주세요.';
+  else{const sent=hs.map(h=>deliver(r,h,hop+1,ctx)).filter(Boolean);m.handSent=sent;save(r)}
+ }
+ renderAll();
+ if(r.q?.length){
+  const items=r.q.splice(0);
+  M(r).forEach(x=>{if(x.queued)delete x.queued});
+  ask(r,items.map(x=>x.body).join('\n\n'),Math.max(...items.map(x=>x.hop||0)),items.find(x=>x.ctx)?.ctx||null);
+ }
+}
+function sendJjam(r,m){
+ const brief=m.jjam.join('\n\n---\n\n');
+ navigator.clipboard?.writeText(brief).catch(()=>{});
+ openUrl('https://chatgpt.com/?q='+encodeURIComponent(brief.slice(0,6000)));
+ m.jjamSent=true;save(r);
+ if(LOCAL)fetch('/api/usage/jjam',{method:'POST'}).then(()=>loadUsage()).catch(()=>{});
+}
+// ---------- 첨부 (스크린샷·파일) ----------
+let pend=[];
+function addAtt(files){for(const f of files){if(!f||!f.size)continue;if(f.size>40*1048576){note(f.name+': 40MB보다 큰 파일은 첨부할 수 없어요');continue}
+ const nm=f.name&&f.name!=='image.png'?f.name:'screenshot-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg'));
+ pend.push({f,nm,url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}renderAtt()}
+function renderAtt(){$('#atts').innerHTML=pend.map((a,i)=>`<div class="a">${a.url?`<img alt="" src="${a.url}">`:'📄'}<span title="${esc(a.nm)}">${esc(a.nm)}</span><button type="button" data-i="${i}" aria-label="빼기">✕</button></div>`).join('')}
+$('#atts').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const a=pend.splice(+b.dataset.i,1)[0];if(a?.url)URL.revokeObjectURL(a.url);renderAtt()});
+$('#attbtn').onclick=()=>$('#attin').click();
+$('#attin').onchange=e=>{addAtt([...e.target.files]);e.target.value=''};
+$('#text').addEventListener('paste',e=>{const fs=[...(e.clipboardData?.items||[])].filter(x=>x.kind==='file').map(x=>x.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addAtt(fs)}});
+{const ch=$('#chat');ch.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();ch.classList.add('drop')}});ch.addEventListener('dragleave',e=>{if(!ch.contains(e.relatedTarget))ch.classList.remove('drop')});ch.addEventListener('drop',e=>{if(!e.dataTransfer?.files?.length)return;e.preventDefault();ch.classList.remove('drop');addAtt([...e.dataTransfer.files])})}
+const b64of=f=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(f)});
+async function uploadAtt(){const out=[];for(const a of pend){const r=await fetch('/api/attach',{method:'POST',body:JSON.stringify({folder:proj().folder||pc.cwd||'~/brell-work',name:a.nm,b64:await b64of(a.f)})});if(!r.ok)throw new Error(a.nm+': '+await r.text());const j=await r.json();out.push({path:j.path,name:a.nm,img:!!a.url})}
+ pend.forEach(a=>a.url&&URL.revokeObjectURL(a.url));pend=[];renderAtt();return out}
+const attNote=att=>att?.length?'\n\n[대표님 첨부 '+att.length+'개 — Read 도구로 직접 열어 보고 판단한다]\n'+att.map(a=>'- '+a.path).join('\n'):'';
+async function send(text){
+ const r=rooms.get(cur);text=(text??$('#text').value).trim();
+ if(!r||(!text&&!pend.length))return;
+ let att=null;
+ if(pend.length){if(!LOCAL){note('첨부는 PC 메신저나 휴대폰 연결에서만 돼요.');return}if((r.mode||'chat')==='app'){note('Claude 앱으로 보내기에는 첨부가 안 돼요. 「PC Claude Code」로 바꿔 주세요.');return}
+  $('#send').disabled=true;try{att=await uploadAtt()}catch(e){note('첨부 실패: '+e.message);$('#send').disabled=false;return}$('#send').disabled=false;
+  if(!text)text='(첨부 확인해 줘)'}
+ return send2(r,text,att);
+}
+function send2(r,text,att){
+ const g=G(r);
+ if(g){M(r).push({r:'me',t:text,at:Date.now(),att});r.unread=false;$('#text').value='';grow();save(r);renderAll();groupOrder(g,'대표님',text+attNote(att),0,null);return}
+ const mode=r.mode||'chat';
+ if(mode==='app'){
+  navigator.clipboard?.writeText(appText(r,text)).catch(()=>{});
+  openUrl(appUrl(r,text));
+  M(r).push({r:'me',t:text,at:Date.now(),relay:true});
+ }else if(busy.has(r.id)){
+  const qm={r:'me',t:text,at:Date.now(),queued:true,att};M(r).push(qm);
+  const body='대표님(일하는 중에 이어서 보냄): '+text+attNote(att);
+  if(LOCAL&&canPC()&&(r.mode||'cli')!=='app'){
+   fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:r.id,text:body})}).then(x=>{if(x.ok){qm.queued=false;qm.inj=true;save(r);renderMsgs()}else (r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0})}).catch(()=>(r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0}));
+  }else (r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0});
+ }else M(r).push({r:'me',t:text,at:Date.now(),att});
+ r.unread=false;$('#text').value='';grow();
+ save(r);renderAll();
+ if(mode!=='app'&&!M(r).at(-1).queued)ask(r,'대표님: '+text+attNote(att));
+}
+function openRoom(id){
+ cur=id;const r=rooms.get(id);if(r&&r.unread){r.unread=false;save(r)}
+ $('#app').classList.add('in');renderAll();$('#text').focus();
+}
+function grow(){const t=$('#text');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'}
+
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)openRoom(b.dataset.id)});
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filter=b.dataset.f;document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
+$('#proj').onchange=e=>{P=e.target.value;try{localStorage.setItem(LSC,P)}catch(x){}localSave();renderAll()};
+$('#back').onclick=()=>{$('#app').classList.remove('in');cur=null;renderAll()};
+function renderAcct(){document.querySelectorAll('#acctbar button').forEach(b=>b.classList.toggle('on',+b.dataset.a===acct()))}
+$('#acctbar').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)setAcct(+b.dataset.a)});
+const kt=n=>n>=1e6?(n/1e6).toFixed(1)+'백만':n>=1e4?(n/1e4).toFixed(1)+'만':String(n||0);
+let usageData={},usageScan={};
+function tokOf(d){return d?(d.In||0)+(d.Out||0)+(d.CacheW||0):0}
+// 메신저 기록과 Claude Code 자체 기록 중 큰 값(메신저 밖에서 쓴 것까지)
+const tokDay=(day,a)=>Math.max(tokOf((usageData[day]||{})[a]),tokOf((usageScan[a]||{})[day]));
+let limData={},limNow=0,limBusy={};
+const WK=['일','월','화','수','목','금','토'];
+const limHm=d=>{const h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return (h<12?'오전 ':'오후 ')+((h%12)||12)+':'+m};
+const winLen=k=>/five_hour/.test(k)?5*3600:7*86400;
+const winName=k=>({five_hour:'5시간',seven_day:'이번 주',seven_day_opus:'이번 주 · Opus',seven_day_sonnet:'이번 주 · Sonnet'})[k]||k.replace(/_/g,' ');
+function paceOf(k,w,now){const len=winLen(k),st=w.resetsAt-len,el=Math.max(1,now-st),u=w.util;
+ const day=Math.min(7,Math.floor(el/86400)+1),rs=new Date(w.resetsAt*1000);
+ const reset=len>86400?`(${WK[rs.getDay()]}요일) ${limHm(rs)}에 초기화`:`${limHm(rs)}에 초기화`;
+ let pace='';if(u>=1)pace='한도를 모두 썼어요';else if(u>0){const ex=st+el/u;if(ex<w.resetsAt){const d=new Date(ex*1000);pace=`이 속도라면 ${len>86400?WK[rs.getDay()]+'요일':''} 초기화 전에 ${len>86400?WK[d.getDay()]+'요일 ':''}${limHm(d).replace(/:\d\d$/,'시').replace(/ (\d+)시/,' $1시')}쯤 모두 소진돼요`}else pace='이 속도면 초기화 전까지 남아요'}
+ return {pct:Math.round(u*100),reset,day:len>86400?`현재: 7일 중 ${day}일째`:'',pace,warn:u<1&&u>0&&st+el/u<w.resetsAt||u>=1,tick:Math.min(100,el/len*100)}}
+const limErr=e=>!e?'':/\uFFFD|'claude'|찾지 못|not recognized/i.test(e)?'Claude Code를 못 찾았어요 → 「PC 연결」의 「연결 점검」을 눌러 주세요':/^\s*\{|login|로그인/i.test(e)?'로그인 안 됨 → 「PC 연결」의 「연결 점검」에서 로그인':e;
+const agoS=t=>{const m=Math.round((limNow-t)/60);return m<1?'방금':m<60?m+'분 전':Math.round(m/60)+'시간 전'};
+async function loadLimits(fresh){
+ if(!LOCAL)return;
+ try{const j=await fetch('/api/limits'+(fresh?'?fresh=1&acct='+fresh:'')).then(r=>r.json());limData=j.accounts||{};limNow=j.now}catch(e){}
+}
+function limLine(a){const x=limData[a];if(!x)return `계정${a} 확인 전`;const ws=Object.entries(x.windows||{});
+ if(!ws.length)return `계정${a} ${esc(limErr(x.err)||'확인 전')}`;
+ return `계정${a} `+ws.sort((p,q)=>winLen(q[0])-winLen(p[0])||p[0].length-q[0].length).map(([k,w])=>{const p=paceOf(k,w,limNow);return `${winName(k)} <b>${p.pct}%</b>${p.warn?' ⚠':''}`}).join(' · ')}
+async function loadUsage(){
+ if(!LOCAL)return;
+ try{const j=await fetch('/api/usage').then(r=>r.json());usageData=j.days||j;usageScan=j.scan||{}}catch(e){return}
+ await loadLimits();
+ if(!limData['1']&&!limBusy[1]){limBusy[1]=1;loadLimits(1).then(()=>{limBusy[1]=0;loadUsage()})}
+ const day=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+ const since=new Date(Date.now()-6*864e5).toISOString().slice(0,10);
+ const jj=Object.entries(usageData).filter(([k])=>k>=since).reduce((s,[,v])=>s+((v.gpt||{}).Jjam||0),0);
+ const x=limData['1'],w=x&&(x.windows||{}).seven_day,p=w&&paceOf('seven_day',w,limNow);
+ const u=$('#usage');u.hidden=false;
+ u.innerHTML=`${limLine('1')}${p?'<br>'+esc(p.reset)+(p.warn?'<br>⚠ '+esc(p.pace):''):''}<br>${limLine('2')} · GPT 짬 7일 ${jj}회`;
+ if($('#pvdlg').classList.contains('on')&&pvLast&&pvLast.title==='사용량')$('#usage').onclick();
+}
+$('#usage').onclick=()=>{
+ const keys=[...new Set([...Object.keys(usageData),...Object.keys(usageScan['1']||{}),...Object.keys(usageScan['2']||{})])].sort().reverse().slice(0,7);
+ const nm=id=>rooms.get(id)?.name||id;
+ const acc=a=>{const x=limData[a]||{},ws=Object.entries(x.windows||{}).sort((p,q)=>winLen(q[0])-winLen(p[0])||p[0].length-q[0].length);
+  const body=ws.length?ws.map(([k,w])=>{const p=paceOf(k,w,limNow);return `<div style="display:grid;grid-template-columns:minmax(140px,1fr) 2fr auto;gap:6px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)">
+   <div><b>${esc(winName(k))}</b><br><small style="color:var(--mute)">${esc(p.reset)}</small></div>
+   <div><div style="position:relative;height:10px;border-radius:6px;background:#2f6fd522"><div style="height:100%;width:${Math.min(100,p.pct)}%;border-radius:6px;background:${p.pct>=90?'#d94a4a':'#2f6fd5'}"></div>${p.day?`<div style="position:absolute;top:-4px;left:${p.tick}%;width:2px;height:18px;background:var(--ink,#222)"></div>`:''}</div>${p.day?`<small style="color:var(--mute)">${p.day}</small>`:''}</div>
+   <div style="font-size:18px;font-weight:700;text-align:end">${p.pct}%</div>
+   ${p.pace?`<div style="grid-column:1/-1;font-size:14px;${p.warn?'font-weight:700':''}">${p.warn?'⚠ ':''}${esc(p.pace)}</div>`:''}</div>`}).join(''):`<p style="margin:8px 0;color:var(--mute)">${esc(limErr(x.err)||'아직 받은 값이 없어요')}</p>`;
+  return `<section style="background:var(--card,#fff1);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0;font-size:16px">계정 ${a}</h3><span style="font-size:13px;color:var(--mute)">${x.at?agoS(x.at)+'에 받은 값':''} <button type="button" data-lim="${a}" style="margin-inline-start:6px;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">${limBusy[a]?'확인 중…':'지금 다시 확인'}</button></span></div>${body}</section>`};
+ openPv('사용량',`<div style="padding:16px;width:100%;align-self:start;overflow:auto">${acc('1')}${acc('2')}
+  <table style="border-collapse:collapse;width:100%;font-size:14px;margin-top:6px">`+
+  `<tr>${['날짜','계정 1 토큰','계정 2 토큰','GPT 짬','많이 쓴 부서장'].map(h=>`<th style="text-align:start;padding:8px;border-bottom:2px solid var(--line)">${h}</th>`).join('')}</tr>`+
+  keys.map(k=>{const v=usageData[k]||{},rm={};for(const a of ['1','2'])for(const[id,n]of Object.entries((v[a]||{}).Rooms||{}))rm[id]=(rm[id]||0)+n;const top=Object.entries(rm).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,n])=>esc(nm(id))+' '+kt(n)).join(', ');
+   return `<tr>${[k,kt(tokDay(k,'1')),kt(tokDay(k,'2')),(v.gpt||{}).Jjam||0,top||'-'].map(c=>`<td style="padding:8px;border-bottom:1px solid var(--line)">${c}</td>`).join('')}</tr>`}).join('')+
+  `</table><p style="color:var(--mute);font-size:13px">% 는 Claude 요금제 한도예요. 부서장이 답할 때마다 Claude Code가 받아 오는 값이라 설정 화면의 사용량과 같아요. 「지금 다시 확인」은 아주 짧은 질문 하나(haiku)를 보내 새 값을 받아요. 토큰 표는 이 PC의 Claude Code 기록에서 센 참고값이에요.</p></div>`);
+ $('#pvbody')?.querySelectorAll?.('button[data-lim]').forEach(b=>b.onclick=async()=>{const a=+b.dataset.lim;if(limBusy[a])return;limBusy[a]=1;b.textContent='확인 중…';await loadLimits(a);limBusy[a]=0;loadUsage();$('#usage').onclick()});
+};
+$('#send').onclick=()=>send();
+{let fs=15.5;try{fs=+localStorage.getItem('bsm-fs')||15.5}catch(e){}
+ const setFs=v=>{fs=Math.min(24,Math.max(12,v));document.documentElement.style.setProperty('--fs',fs+'px');try{localStorage.setItem('bsm-fs',fs)}catch(e){}localSave()};
+ setFs(fs);
+ $('#fsz').addEventListener('click',e=>{const b=e.target.closest('button[data-fs]');if(b)setFs(fs+(+b.dataset.fs))});}
+$('#pvx').onclick=()=>$('#pvdlg').classList.remove('on');
+$('#pvre').onclick=()=>{if(!pvLast)return;if(pvLast.code)openJsx(pvLast.code,pvLast.title);else openPv(pvLast.title,pvLast.html)};
+$('#stop').onclick=()=>{busy.get(cur)?.kill()};
+$('#mode').onchange=e=>{const r=rooms.get(cur);if(!r)return;r.mode=e.target.value;save(r);renderTop()};
+$('#text').addEventListener('input',grow);
+$('#text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$('#pick').addEventListener('click',e=>{if(e.target.closest('.pko')){const r=rooms.get(cur),m=r&&last(r);if(m){m.pickOpen=!m.pickOpen;renderPick(r)}return}if(e.target.closest('.pkx')){const r=rooms.get(cur),m=r&&last(r);if(m){m.pickClosed=true;save(r)}$('#pick').hidden=true;return}const b=e.target.closest('button[data-k]');if(!b)return;send(`${b.dataset.k}로 가요. (${b.querySelector('span').textContent})`)});
+$('#logrep').onclick=()=>{
+ const r=rooms.get(cur),text=$('#text').value.trim();
+ if(!r||!text){$('#text').placeholder='Claude 앱에서 받은 답을 여기 붙여넣고 [받은 답 기록]을 누르세요';$('#text').focus();return}
+ const m={r:'bot',t:text,at:Date.now(),relay:true};finish(r,m);M(r).push(m);
+ $('#text').value='';grow();save(r);renderAll();
+};
+
+const open=id=>{$(id).classList.add('on')};
+document.querySelectorAll('.dlg').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d||e.target.hasAttribute('data-close'))d.classList.remove('on')})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.dlg.on').forEach(d=>d.classList.remove('on'))});
+
+function openDlg(r){
+ editing=r;newAv=null;delArm=false;
+ $('#dlgt').textContent=r?`${r.name} 설정`:'새 방 만들기';
+ $('#fname').value=r?.name||'';$('#fdept').value=r?.dept||'';$('#fcolor').value=col6(r?.color||'#ff5c8a');
+ $('#ftone').value=r?.tone||'';$('#fper').value=r?.persona||'';$('#frole').value=r?.role||'';$('#flink').value=r?.apps?.[P]||'';
+ $('#flinkl').firstChild.textContent=`「${proj().name}」 프로젝트의 Claude 앱 대화 링크 (있으면 그 대화로 열어요)`;
+ $('#fdel').hidden=$('#fclear').hidden=$('#fnew').hidden=!r;$('#fdel').textContent='방 삭제';$('#fclear').textContent='대화 비우기';
+ $('#fimgx').hidden=!r?.E;
+ $('#emos').innerHTML=r?.E?EMO.map(e=>`<figure><img alt="" src="${full(r,e)}"><figcaption>${e}</figcaption></figure>`).join(''):'';
+ $('#fsid').innerHTML=r?`${r.work?'출신 작품: '+esc(r.work)+'<br>':''}${r.refs?.length?'브렐 파일: '+esc(r.refs.join(', '))+'<br>':''}PC 세션(「${esc(proj().name)}」): ${r.sids?.[P]?esc(r.sids[P]):'아직 없음'}`:'';
+ $('#fimg').value='';previewAv();open('#dlg');$('#fname').focus();
+}
+function previewAv(){$('#fav').innerHTML=avHtml({...(editing||{}),name:$('#fname').value||'?',color:$('#fcolor').value,av:newAv??editing?.av??''},false,'기본')}
+$('#edit').onclick=()=>openDlg(rooms.get(cur));
+$('#add').onclick=()=>openDlg(null);
+['#fname','#fcolor'].forEach(s=>$(s).addEventListener('input',previewAv));
+$('#fimgx').onclick=()=>{newAv='';previewAv()};
+$('#fimg').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const bmp=await createImageBitmap(f);const c=document.createElement('canvas');c.width=c.height=176;const s=Math.min(bmp.width,bmp.height);c.getContext('2d').drawImage(bmp,(bmp.width-s)/2,0,s,s,0,0,176,176);newAv=c.toDataURL('image/jpeg',.85);previewAv()}catch(err){note('사진을 읽지 못했어요.')}
+});
+$('#form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const link=$('#flink').value.trim();
+ if(link&&!/^(https:\/\/claude\.ai\/|claude:\/\/)/.test(link)){$('#flink').setCustomValidity('claude.ai 링크만 넣을 수 있어요');$('#flink').reportValidity();return}
+ const v={name:$('#fname').value.trim(),dept:$('#fdept').value.trim(),color:$('#fcolor').value,tone:$('#ftone').value.trim(),persona:$('#fper').value.trim(),role:$('#frole').value.trim()};
+ let r=editing;
+ if(!r){const id='r'+Date.now().toString(36);r={id,av:'',cmds:[],refs:[],mode:'chat',th:{},sids:{},apps:{},emo:'기본',order:rooms.size,unread:false};rooms.set(id,r)}
+ Object.assign(r,v);r.apps[P]=link;if(newAv!==null)r.av=newAv;
+ save(r);$('#dlg').classList.remove('on');openRoom(r.id);
+});
+$('#flink').addEventListener('input',()=>$('#flink').setCustomValidity(''));
+$('#fnew').onclick=()=>{delete editing.sids[P];save(editing);$('#fsid').textContent='PC 세션: 다음에 보낼 때 새로 만들어요';renderTop()};
+$('#fclear').onclick=()=>{const b=$('#fclear');if(b.textContent!=='정말 비우기'){b.textContent='정말 비우기';return}editing.th[P]=[];editing.unread=false;save(editing);$('#dlg').classList.remove('on');renderAll()};
+$('#fdel').onclick=()=>{if(!delArm){delArm=true;$('#fdel').textContent='한 번 더 누르면 삭제';return}const r=editing;rooms.delete(r.id);save(r,true);if(cur===r.id){cur=null;$('#app').classList.remove('in')}$('#dlg').classList.remove('on');renderAll()};
+
+let pEdit=null,pDelArm=false;
+function openProj(p){
+ pEdit=p;pDelArm=false;
+ $('#jdlgt').textContent=p?`「${p.name}」 프로젝트 설정`:'새 프로젝트';
+ $('#jname').value=p?.name||'';$('#jlink').value=p?.link||'';$('#jfolder').value=p?.folder||'';$('#jmemo').value=p?.memo||'';
+ $('#jdel').hidden=!p||p.id==='base';$('#jdel').textContent='프로젝트 삭제';$('#jnew').hidden=!p;
+ open('#jdlg');$('#jname').focus();
+}
+$('#projbtn').onclick=()=>openProj(proj());
+$('#jnew').onclick=()=>openProj(null);
+$('#jlink').addEventListener('input',()=>$('#jlink').setCustomValidity(''));
+$('#jform').addEventListener('submit',e=>{
+ e.preventDefault();
+ const link=$('#jlink').value.trim();
+ if(link&&!linkId(link,'project')){$('#jlink').setCustomValidity('claude.ai/project/… 링크를 넣어 주세요');$('#jlink').reportValidity();return}
+ const p=pEdit||{id:'p'+Date.now().toString(36)};
+ Object.assign(p,{name:$('#jname').value.trim()||'프로젝트',link,folder:$('#jfolder').value.trim(),memo:$('#jmemo').value});
+ projs.set(p.id,p);saveP(p);P=p.id;try{localStorage.setItem(LSC,P)}catch(x){}
+ refsSynced='';$('#jdlg').classList.remove('on');renderAll();
+});
+$('#jdel').onclick=()=>{if(!pDelArm){pDelArm=true;$('#jdel').textContent='한 번 더 누르면 삭제 (대화는 남아요)';return}projs.delete(pEdit.id);saveP(pEdit,true);P='base';try{localStorage.setItem(LSC,P)}catch(x){}$('#jdlg').classList.remove('on');renderAll()};
+
+$('#basebtn').onclick=async()=>{open('#bdlg');try{$('#basetxt').textContent=await basics()}catch(e){$('#basetxt').textContent='기본 사항 파일을 못 불러왔어요.'}};
+const SETUP_ICON={run:'⏳',ok:'✅',need:'🔑',fail:'❌',none:'➖'};
+let setupBusy=false;
+async function runSetup(auto){
+ if(!LOCAL||setupBusy)return;setupBusy=true;
+ const o=$('#pcout');const lines=new Map();o.textContent='연결 점검 중…';
+ if(!auto)$('#psetup').disabled=true;
+ try{
+  const resp=await fetch('/api/setup',{method:'POST'});
+  if(!resp.ok||!resp.body)throw new Error('연결 점검을 시작하지 못했어요 ('+resp.status+')');
+  const rd=resp.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;let e;try{e=JSON.parse(line)}catch(x){continue}
+    lines.set(e.step,(SETUP_ICON[e.st]||'•')+' '+e.msg);
+    if(e.step==='app'){appState=e.st;renderTop()}
+    if(e.step==='login'&&e.st==='need')note('Claude Code 로그인이 필요해요. 열린 파란 창에서 로그인해 주세요.');
+    o.textContent=[...lines.values()].join('\n');
+    if(auto&&e.st==='need')open('#pdlg');
+   }}
+  const failed=[...lines.values()].some(t=>t.startsWith('❌'));
+  if(auto&&failed)open('#pdlg');
+  if(!failed&&![...lines.values()].some(t=>t.startsWith('🔑')))note('연결 점검 끝 · PC Claude Code 준비됐어요.');
+ }catch(e){o.textContent='연결 점검 실패: '+e.message}
+ setupBusy=false;$('#psetup').disabled=false;
+}
+let appState='',rmtLink='';
+function drawQR(text){const c=$('#qrc'),box=$('#rmtqr');if(!c)return;if(!text||!window.makeQR){box.hidden=true;return}
+ box.hidden=false;const m=window.makeQR(text),n=m.length,q=2,sz=Math.floor(c.width/(n+2*q)),off=Math.floor((c.width-sz*(n+2*q))/2)+q*sz,g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(m[r][k])g.fillRect(off+k*sz,off+r*sz,sz,sz)}
+let instEv=null;
+function setupAppInstall(){
+ try{navigator.serviceWorker?.register('/sw.js').catch(()=>{})}catch(e){}
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(standalone)return;
+ const b=$('#appinst');b.hidden=false;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+ addEventListener('appinstalled',()=>{b.hidden=true;note('앱으로 설치했어요. 홈 화면의 「부서장」 아이콘으로 여세요.')});
+ b.onclick=async()=>{if(instEv){instEv.prompt();const r=await instEv.userChoice.catch(()=>({}));instEv=null;if(r.outcome==='accepted')b.hidden=true}
+  else note(/iPhone|iPad/.test(navigator.userAgent)?'Safari 아래쪽 공유 버튼 → 「홈 화면에 추가」를 누르세요.':'Chrome 오른쪽 위 ⋮ → 「앱 설치」(또는 「홈 화면에 추가」 → 「설치」)를 누르세요.')};
+}
+async function loadRemote(post){
+ try{const j=await fetch('/api/remote',post?{method:'POST',body:JSON.stringify(post)}:{}).then(r=>r.json());
+  rmtLink=j.link||'';$('#rmt').hidden=false;drawQR(j.on?rmtLink:'');
+  $('#rmtst').textContent=j.on?`켜짐 · https://${j.host} · 터널 ${j.state==='on'?'연결됨':j.state}`:(j.host?`꺼짐 · ${j.host}`:'아직 설정 안 됨');
+ }catch(e){}
+}
+$('#rmtcopy').onclick=()=>{if(!rmtLink){note('휴대폰 연결이 아직 설정 안 됐어요.');return}navigator.clipboard?.writeText(rmtLink).then(()=>note('휴대폰 링크를 복사했어요. 휴대폰으로 보내서 여세요.')).catch(()=>prompt('이 링크를 휴대폰으로 보내세요',rmtLink))};
+$('#rmtkey').onclick=()=>loadRemote({newKey:true}).then(()=>note('새 열쇠를 만들었어요. 휴대폰 링크를 다시 보내 주세요.'));
+$('#rmtoff').onclick=()=>loadRemote({off:true}).then(()=>note('휴대폰 연결을 껐어요.'));
+$('#login2').onclick=()=>fetch('/api/login2',{method:'POST'}).then(()=>note('계정 2 로그인 창을 열었어요. 그 창에서 로그인해 주세요.')).catch(()=>{});
+$('#psetup').onclick=()=>runSetup(false);
+$('#pcbtn').onclick=()=>{if(LOCAL&&!REMOTE)loadRemote();$('#pcmd').value=pc.cmd;$('#pcwd').value=pc.cwd;$('#pmode').value=pc.mode;$('#pcout').textContent=canPC()?'':'설치한 프로그램에서만 PC 연결이 돼요.';open('#pdlg')};
+$('#pform').addEventListener('submit',e=>{e.preventDefault();pc={cmd:$('#pcmd').value.trim()||'claude',cwd:$('#pcwd').value.trim()||'~/brell-work',mode:$('#pmode').value,account:pc.account};try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}localSave();refsSynced='';$('#pdlg').classList.remove('on');renderTop()});
+$('#ptest').onclick=async()=>{
+ const o=$('#pcout');
+ if(LOCAL){o.textContent='확인 중…';try{const j=await (await fetch('/api/version',{method:'POST',body:JSON.stringify({cmd:$('#pcmd').value.trim()||'claude'})})).json();o.textContent=j.ok?'연결됨: '+j.out:'실행 실패: '+j.out}catch(e){o.textContent='실행 실패: '+e.message}return}
+ if(!desk?.childProcess){o.textContent='설치한 프로그램에서만 확인할 수 있어요.';return}
+ if(!await fullOk(true)){o.textContent='"전체 권한"을 허락해야 PC의 claude를 실행할 수 있어요.';return}
+ o.textContent='확인 중…';
+ try{const r=await desk.childProcess.exec(($('#pcmd').value.trim()||'claude')+' --version',{timeout:20000});o.textContent=r.code===0?'연결됨: '+r.stdout.trim():'실행 실패 (코드 '+r.code+'): '+(r.stderr||r.stdout).trim().slice(0,300)}catch(e){o.textContent='실행 실패: '+e.message}
+};
+
+setInterval(renderList,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur){const r=rooms.get(cur);if(r?.unread){r.unread=false;save(r);renderList()}}});
+if(!projs.has(P))P='base';
+renderAll();
+
+function icon(){
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#3a1f3d');gr.addColorStop(1,'#17121f');
+ g.fillStyle=gr;g.beginPath();g.roundRect(0,0,256,256,58);g.fill();
+ g.fillStyle='#ff5c8a';g.beginPath();g.roundRect(38,54,180,126,42);g.fill();
+ g.beginPath();g.moveTo(76,170);g.lineTo(60,216);g.lineTo(118,176);g.fill();
+ g.fillStyle='#fff';[88,128,168].forEach(x=>{g.beginPath();g.arc(x,117,13,0,7);g.fill()});
+ g.fillStyle='#b98cff';g.beginPath();g.arc(208,56,22,0,7);g.fill();
+ return c.toDataURL('image/png');
+}
+if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Code나 Claude 앱으로 받아요.');
+ const mo=$('#mode');mo.querySelector('option[value=chat]').remove();
+ fetch('/api/load').then(r=>r.json()).then(d=>{
+  // 설정은 PC 쪽 파일에 둔다 — 창(브라우저)이 바뀌어도 그대로
+  if(d.pc&&typeof d.pc==='object'){Object.assign(pc,d.pc);try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}renderAcct?.()}
+  if(d.prefs){try{if(d.prefs.fs&&!localStorage.getItem('bsm-fs')){localStorage.setItem('bsm-fs',d.prefs.fs);document.documentElement.style.setProperty('--fs',d.prefs.fs+'px')}if(d.prefs.dkw&&!localStorage.getItem('bsm-dkw')){localStorage.setItem('bsm-dkw',d.prefs.dkw);document.documentElement.style.setProperty('--dkw',d.prefs.dkw+'px')}if(d.prefs.P&&!localStorage.getItem(LSC)){P=d.prefs.P}}catch(x){}}
+  (d.projs||[]).forEach(applyP);(d.rooms||[]).forEach(apply);(d.dead||[]).forEach(id=>projs.delete(id));rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});if(!projs.has(P))P='base';renderAll()}).catch(()=>{rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});renderAll()});
+ setInterval(()=>fetch('/api/ping').catch(()=>{}),5000);fetch('/api/ping').catch(()=>{});
+ $('#psetup').hidden=REMOTE;$('#acctbar').hidden=false;renderAcct();loadUsage();setInterval(loadUsage,20000);
+ if(REMOTE){$('#pcbtn').hidden=true;setupAppInstall();note('휴대폰 연결 · 답은 PC의 Claude Code가 만들어요.')}else loadRemote();
+ // 켤 때 Claude Code가 없으면 연결 점검을 저절로 돌린다
+ fetch('/api/info').then(r=>r.json()).then(i=>{if(i.claudeFound===false)runSetup(true);if(i.claudeFound===undefined)$('#psetup').hidden=true}).catch(()=>{});
+}
+else if(!HAS){sample=null;note('파일 버전이에요. Claude 앱 방식(복사하고 앱 열기)과 받은 답 기록은 되고, 메신저 답·PC Claude Code는 claude.ai의 메신저나 설치한 프로그램에서만 돼요. 대화는 이 브라우저에만 저장돼요.');rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='app'});renderAll()}
+else{
+(async()=>{
+ const d=await claude.use('desktop').catch(()=>null);
+ if(d?.window){
+  desk=d;
+  d.window.setOptions({width:1200,height:820,minWidth:720,minHeight:540}).catch(()=>{});
+  d.app.dock.setIcon(icon()).catch(()=>{});
+  renderAll();
+ }else if(d?.install){
+  const st=await d.install.state().catch(()=>'unavailable');
+  const b=$('#install');
+  if(st==='available'||(st==='installed'&&d.install.open)){
+   b.textContent=st==='installed'?'프로그램으로 열기':'프로그램으로 설치';b.hidden=false;
+   b.onclick=()=>(st==='installed'?d.install.open():d.install.request()).catch(()=>{});
+  }
+ }
+})();
+(async()=>{sample=await claude.use('sample').catch(()=>null);renderTop()})();
+(async()=>{
+ db=await claude.use('db').catch(()=>null);const user=await claude.use('user').catch(()=>null);
+ if(!db||!user){note('이 화면에서는 이 기기에만 저장돼요.');return}
+ try{uid=await user.id()}catch(e){return}
+ if(!uid)return;
+ col=db.collection('data/users/'+uid+'/lists/rooms3');
+ pcol=db.collection('data/users/'+uid+'/lists/projs3');
+ const t=setTimeout(()=>note('저장소 연결이 늦어요. 이 기기에만 먼저 저장해요.'),10000);
+ col.onSnapshot(s=>{clearTimeout(t);s.docs.forEach(x=>apply(x.data()));stamp=new Date();renderAll()},e=>{clearTimeout(t);note('저장소를 못 읽었어요: '+(e.message||e.code))});
+ pcol.onSnapshot(s=>{s.docs.forEach(x=>applyP(x.data()));if(!projs.has(P))P='base';renderAll()},()=>{});
+})();
+}
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+mod bureau;
 mod app_data_migration;
 mod inbox_native;
 mod rell_native;
@@ -2891,6 +2892,10 @@ pub fn run() {
 
             app.handle().plugin(tauri_plugin_http::init())?;
 
+            // 부서장 메신저를 같이 켠다
+            app.manage(bureau::BureauState(std::sync::Mutex::new(None)));
+            bureau::start(app.handle());
+
             if app.get_webview_window("main").is_none() {
                 let window_config = app
                     .config()
@@ -2927,5 +2932,9 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|_app_handle, _event| {});
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Exit = event {
+                bureau::stop(app_handle);
+            }
+        });
 }

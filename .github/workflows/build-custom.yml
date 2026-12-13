@@ -63,6 +63,19 @@ jobs:
       - name: Native tests (inbox, folders)
         run: cargo test --manifest-path src-tauri/Cargo.toml _native
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+
+      # 부서장 메신저(bureau/)를 만들어 설치 파일에 같이 넣는다
+      - name: Build Bureau messenger
+        shell: bash
+        run: |
+          mkdir -p src-tauri/resources
+          cd bureau
+          GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o ../src-tauri/resources/BrellMessenger.exe .
+
       - name: Build installer
         run: npm run tauri:build:local
 

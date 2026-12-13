@@ -1,0 +1,76 @@
+// 부서장 메신저 칸: 나이트메어 왼쪽에 펼쳐지는 칸. 같이 켜진 메신저(127.0.0.1:47321)를 그대로 보여 준다.
+import { useEffect, useRef, useState } from 'react'
+import { ExternalLink, RotateCw, X } from 'lucide-react'
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
+
+export const BUREAU_URL = 'http://127.0.0.1:47321/'
+const WIDTH_KEY = 'bureau.panelWidth'
+
+export function BureauPanel({ onClose }: { onClose: () => void }) {
+    const [width, setWidth] = useState(() => Number(localStorage.getItem(WIDTH_KEY)) || 520)
+    const [alive, setAlive] = useState<boolean | null>(null)
+    const [key, setKey] = useState(0)
+    const dragging = useRef(false)
+
+    // 메신저 서버가 뜰 때까지 기다린다 (나이트메어와 같이 켜지는 데 몇 초 걸린다)
+    useEffect(() => {
+        let stop = false
+        const check = async () => {
+            for (let i = 0; i < 40 && !stop; i++) {
+                try {
+                    await fetch(BUREAU_URL + 'api/ping', { cache: 'no-store' })
+                    if (!stop) setAlive(true)
+                    return
+                } catch {
+                    await new Promise(r => setTimeout(r, 750))
+                }
+            }
+            if (!stop) setAlive(false)
+        }
+        void check()
+        return () => { stop = true }
+    }, [key])
+
+    const startResize = (e: React.MouseEvent) => {
+        e.preventDefault()
+        dragging.current = true
+        const x0 = e.clientX, w0 = width
+        const move = (ev: MouseEvent) => {
+            if (!dragging.current) return
+            const w = Math.min(Math.max(w0 + ev.clientX - x0, 360), Math.round(window.innerWidth * 0.8))
+            setWidth(w)
+            localStorage.setItem(WIDTH_KEY, String(w))
+        }
+        const up = () => { dragging.current = false; window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+        window.addEventListener('mousemove', move)
+        window.addEventListener('mouseup', up)
+    }
+
+    const popOut = async () => {
+        const existing = await WebviewWindow.getByLabel('bureau')
+        if (existing) { await existing.setFocus(); return }
+        new WebviewWindow('bureau', { url: BUREAU_URL, title: '부서장 메신저', width: 1200, height: 820 })
+        onClose()
+    }
+
+    return (
+        <aside className="layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg" style={{ width }}>
+            <div className="h-10 flex items-center gap-1 px-3 border-b border-border/50">
+                <span className="text-sm font-semibold flex-1">부서장</span>
+                <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="다시 불러오기" onClick={() => setKey(k => k + 1)}><RotateCw className="h-4 w-4" /></button>
+                <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="따로 창으로 열기" onClick={() => { void popOut() }}><ExternalLink className="h-4 w-4" /></button>
+                <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="닫기" onClick={onClose}><X className="h-4 w-4" /></button>
+            </div>
+            <div className="flex-1 min-h-0 relative">
+                {alive ? (
+                    <iframe key={key} src={BUREAU_URL} title="부서장 메신저" className="absolute inset-0 h-full w-full border-0 bg-background" allow="clipboard-read; clipboard-write" />
+                ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
+                        {alive === null ? '부서장 메신저를 켜는 중…' : '부서장 메신저가 아직 안 켜졌어요. 잠시 뒤 ↻ 를 눌러 주세요.'}
+                    </div>
+                )}
+            </div>
+            <div className="absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30" onMouseDown={startResize} />
+        </aside>
+    )
+}

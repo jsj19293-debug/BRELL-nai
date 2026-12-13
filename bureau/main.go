@@ -1,0 +1,537 @@
+package main
+
+import (
+	"bufio"
+	"embed"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"io/fs"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed web
+var webFS embed.FS
+
+const addr = "127.0.0.1:47321"
+const version = "브렐 메신저 3.12.0"
+
+var (
+	lastPing = time.Now()
+	pinged   = false
+	mu       sync.Mutex
+	refsMu   sync.Mutex
+	running  int
+)
+
+// 화면 파일 덮어쓰기 폴더: 여기 있는 파일이 프로그램 안 파일보다 먼저 쓰인다(프로그램을 다시 받지 않고 화면만 갈아 끼우기).
+func webDir() string { return filepath.Join(dataDir(), "web") }
+
+func readWeb(rel string) ([]byte, error) {
+	rel = filepath.FromSlash(strings.TrimPrefix(rel, "/"))
+	if b, err := os.ReadFile(filepath.Join(webDir(), rel)); err == nil {
+		return b, nil
+	}
+	return webFS.ReadFile("web/" + filepath.ToSlash(rel))
+}
+
+// claude 명령을 못 찾으면 공식 설치 위치를 쓴다.
+func claudeCmd(c string) string {
+	if c != "" && c != "claude" {
+		return c
+	}
+	if _, err := exec.LookPath("claude"); err == nil {
+		return "claude"
+	}
+	h, _ := os.UserHomeDir()
+	for _, p := range []string{filepath.Join(h, ".local", "bin", "claude.exe"), filepath.Join(h, ".local", "bin", "claude")} {
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return "claude"
+}
+
+func dataDir() string {
+	d, err := os.UserConfigDir()
+	if err != nil {
+		d = "."
+	}
+	p := filepath.Join(d, "BrellMessenger")
+	os.MkdirAll(p, 0o755)
+	return p
+}
+
+func expand(p string) string {
+	if strings.HasPrefix(p, "~") {
+		h, _ := os.UserHomeDir()
+		p = h + p[1:]
+	}
+	return filepath.Clean(filepath.FromSlash(strings.ReplaceAll(p, "\\", "/")))
+}
+
+func syncRefs(cwd, projName, memo string) error {
+	refsMu.Lock()
+	defer refsMu.Unlock()
+	root := filepath.Join(cwd, ".brell-messenger")
+	err := fs.WalkDir(webFS, "web/refs", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel := strings.TrimPrefix(p, "web/")
+		dst := filepath.Join(root, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(dst), 0o755)
+		b, _ := webFS.ReadFile(p)
+		return os.WriteFile(dst, b, 0o644)
+	})
+	if err != nil {
+		return err
+	}
+	os.WriteFile(filepath.Join(root, "VERSION.txt"), []byte(version), 0o644)
+	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n"+memo+"\n"+ctxIndex(cwd)), 0o644)
+}
+
+type cliReq struct {
+	Cmd     string `json:"cmd"`
+	Cwd     string `json:"cwd"`
+	Mode    string `json:"mode"`
+	Resume  string `json:"resume"`
+	Prompt  string `json:"prompt"`
+	Account int    `json:"account"`
+	Room    string `json:"room"`
+	Project struct {
+		Name string `json:"name"`
+		Memo string `json:"memo"`
+	} `json:"project"`
+}
+
+func safeTok(s string) bool {
+	for _, c := range s {
+		if !(c == '-' || c == '_' || c == '.' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+			return false
+		}
+	}
+	return s != ""
+}
+
+func handleCLI(w http.ResponseWriter, r *http.Request) {
+	var q cliReq
+	if err := json.NewDecoder(r.Body).Decode(&q); err != nil {
+		http.Error(w, "bad request", 400)
+		return
+	}
+	if isRemote(r) {
+		q.Cmd = ""
+		if q.Mode == "bypassPermissions" {
+			q.Mode = "acceptEdits"
+		}
+	}
+	q.Cmd = claudeCmd(q.Cmd)
+	if !safeTok(q.Mode) {
+		q.Mode = "acceptEdits"
+	}
+	cwd := expand(q.Cwd)
+	if err := os.MkdirAll(cwd, 0o755); err != nil {
+		http.Error(w, "작업 폴더를 만들 수 없어요: "+err.Error(), 500)
+		return
+	}
+	if err := syncRefs(cwd, q.Project.Name, q.Project.Memo); err != nil {
+		http.Error(w, "브렐 파일을 깔지 못했어요: "+err.Error(), 500)
+		return
+	}
+	args := []string{"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", q.Mode}
+	if q.Resume != "" && safeTok(q.Resume) {
+		args = append(args, "--resume", q.Resume)
+	}
+	mu.Lock()
+	running++
+	mu.Unlock()
+	defer func() { mu.Lock(); running--; lastPing = time.Now(); mu.Unlock() }()
+	cmd := shellCommand(q.Cmd, args)
+	cmd.Dir = cwd
+	if d := acctDir(q.Account); d != "" {
+		os.MkdirAll(d, 0o755)
+		cmd.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+d)
+	}
+	acctName := "1"
+	if q.Account == 2 {
+		acctName = "2"
+	}
+	hide(cmd)
+	stdin, _ := cmd.StdinPipe()
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	var errBuf strings.Builder
+	cmd.Stderr = &limitWriter{b: &errBuf, n: 4000}
+	if err := cmd.Start(); err != nil {
+		http.Error(w, "Claude Code를 실행하지 못했어요: "+err.Error(), 500)
+		return
+	}
+	// 입력을 열어 두고, 일하는 중에 대표님이 더 보낸 말은 /api/cli/inject로 이어 넣는다.
+	lr := &liveRun{w: stdin}
+	lr.send(q.Prompt)
+	if q.Room != "" {
+		liveMu.Lock()
+		liveRuns[q.Room] = lr
+		liveMu.Unlock()
+		defer func() {
+			liveMu.Lock()
+			if liveRuns[q.Room] == lr {
+				delete(liveRuns, q.Room)
+			}
+			liveMu.Unlock()
+		}()
+	}
+	defer lr.close()
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-r.Context().Done():
+			killTree(cmd)
+		case <-done:
+		}
+	}()
+	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
+	fl, _ := w.(http.Flusher)
+	sc := bufio.NewScanner(stdout)
+	sc.Buffer(make([]byte, 1024*1024), 64*1024*1024)
+	for sc.Scan() {
+		lr.activity(strings.Contains(sc.Text(), `"type":"result"`))
+		if b := sc.Bytes(); len(b) > 9 && strings.Contains(string(b), `"total_cost_usd"`) {
+			recordResult(acctName, q.Room, b)
+		}
+		if b := sc.Bytes(); strings.Contains(string(b), `"rate_limit_event"`) {
+			recordLimit(acctName, b)
+		}
+		w.Write(sc.Bytes())
+		w.Write([]byte("\n"))
+		if fl != nil {
+			fl.Flush()
+		}
+	}
+	werr := cmd.Wait()
+	close(done)
+	code := 0
+	if werr != nil {
+		code = -1
+		if ee, ok := werr.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		}
+	}
+	b, _ := json.Marshal(map[string]any{"type": "__exit", "code": code, "err": strings.TrimSpace(errBuf.String())})
+	w.Write(b)
+	w.Write([]byte("\n"))
+	if fl != nil {
+		fl.Flush()
+	}
+}
+
+type limitWriter struct {
+	b *strings.Builder
+	n int
+}
+
+func (l *limitWriter) Write(p []byte) (int, error) {
+	if l.b.Len() < l.n {
+		l.b.Write(p)
+	}
+	return len(p), nil
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func handleVersion(w http.ResponseWriter, r *http.Request) {
+	var q struct{ Cmd string }
+	json.NewDecoder(r.Body).Decode(&q)
+	q.Cmd = claudeCmd(q.Cmd)
+	cmd := shellCommand(q.Cmd, []string{"--version"})
+	hide(cmd)
+	out, err := cmd.CombinedOutput()
+	json.NewEncoder(w).Encode(map[string]any{"ok": err == nil, "out": strings.TrimSpace(string(out))})
+}
+
+var fileTypes = map[string]string{
+	".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+	".mp4": "video/mp4", ".webm": "video/webm", ".svg": "image/svg+xml",
+	".jsx": "text/plain; charset=utf-8", ".tsx": "text/plain; charset=utf-8", ".js": "text/plain; charset=utf-8",
+	".html": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8",
+}
+
+// 답장에 나온 파일을 메신저에서 미리 보기. 사용자 폴더 안, 정해진 확장자만.
+func handleFile(w http.ResponseWriter, r *http.Request) {
+	p := r.URL.Query().Get("p")
+	cwd := r.URL.Query().Get("cwd")
+	if p == "" {
+		http.Error(w, "no path", 400)
+		return
+	}
+	var full string
+	if filepath.IsAbs(filepath.FromSlash(p)) || strings.HasPrefix(p, "~") || (len(p) > 1 && p[1] == ':') {
+		full = expand(p)
+	} else {
+		full = filepath.Join(expand(cwd), filepath.FromSlash(strings.ReplaceAll(p, "\\", "/")))
+	}
+	full = filepath.Clean(full)
+	h, _ := os.UserHomeDir()
+	rel, err := filepath.Rel(h, full)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		http.Error(w, "outside", 403)
+		return
+	}
+	ct, ok := fileTypes[strings.ToLower(filepath.Ext(full))]
+	if !ok {
+		http.Error(w, "type", 403)
+		return
+	}
+	st, err := os.Stat(full)
+	if err != nil || st.IsDir() {
+		http.Error(w, "not found", 404)
+		return
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-File-Size", strconvI(st.Size()))
+	w.Header().Set("X-File-Path", base64.StdEncoding.EncodeToString([]byte(full)))
+	if r.Method == "HEAD" {
+		return
+	}
+	f, err := os.Open(full)
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	defer f.Close()
+	io.Copy(w, f)
+}
+
+func strconvI(n int64) string {
+	if n == 0 {
+		return "0"
+	}
+	b := []byte{}
+	for n > 0 {
+		b = append([]byte{byte('0' + n%10)}, b...)
+		n /= 10
+	}
+	return string(b)
+}
+
+// 화면 파일 갈아 끼우기: {"path":"index.html","b64":"..."} (덮어쓰기 폴더에 저장)
+func handleWebFile(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Path   string `json:"path"`
+		B64    string `json:"b64"`
+		Append bool   `json:"append"`
+		Remove bool   `json:"remove"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<20)).Decode(&q); err != nil {
+		http.Error(w, "bad", 400)
+		return
+	}
+	for _, c := range q.Path {
+		if !(c == '/' || c == '_' || c == '-' || c == '.' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+			http.Error(w, "bad path", 400)
+			return
+		}
+	}
+	if q.Path == "" || strings.Contains(q.Path, "..") {
+		http.Error(w, "bad path", 400)
+		return
+	}
+	dst := filepath.Join(webDir(), filepath.FromSlash(q.Path))
+	if q.Remove {
+		os.Remove(dst)
+		w.WriteHeader(204)
+		return
+	}
+	b, err := base64.StdEncoding.DecodeString(q.B64)
+	if err != nil {
+		http.Error(w, "bad b64", 400)
+		return
+	}
+	os.MkdirAll(filepath.Dir(dst), 0o755)
+	flag := os.O_CREATE | os.O_WRONLY | os.O_TRUNC
+	if q.Append {
+		flag = os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	}
+	f, err := os.OpenFile(dst, flag, 0o644)
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	f.Write(b)
+	f.Close()
+	st, _ := os.Stat(dst)
+	json.NewEncoder(w).Encode(map[string]any{"ok": true, "size": st.Size()})
+}
+
+func handleOpen(w http.ResponseWriter, r *http.Request) {
+	var q struct{ URL string }
+	json.NewDecoder(r.Body).Decode(&q)
+	if strings.HasPrefix(q.URL, "claude://") || strings.HasPrefix(q.URL, "https://") {
+		openURL(q.URL)
+	}
+	w.WriteHeader(204)
+}
+
+func handleSave(w http.ResponseWriter, r *http.Request) {
+	b, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
+	if err != nil || !json.Valid(b) {
+		http.Error(w, "bad", 400)
+		return
+	}
+	p := filepath.Join(dataDir(), "data.json")
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	os.Rename(tmp, p)
+	w.WriteHeader(204)
+}
+
+func handleLoad(w http.ResponseWriter, r *http.Request) {
+	b, err := os.ReadFile(filepath.Join(dataDir(), "data.json"))
+	if err != nil {
+		b = []byte("{}")
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(b)
+}
+
+// 나이트메어 안에서 켜질 때(--embedded): 메신저 창을 따로 띄우지 않고, 나이트메어가 켜져 있는 동안 계속 돈다
+var embedded = len(os.Args) > 1 && os.Args[1] == "--embedded"
+
+func main() {
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		// 이미 켜져 있으면 창만 연다
+		if !embedded {
+			openApp("http://" + addr + "/")
+		}
+		return
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/file", handleFile)
+	mux.HandleFunc("/api/setup", handleSetup)
+	mux.HandleFunc("/api/remote", handleRemote)
+	mux.HandleFunc("/api/usage", handleUsage)
+	mux.HandleFunc("/api/usage/jjam", handleJjam)
+	mux.HandleFunc("/api/login2", handleLogin2)
+	mux.HandleFunc("/api/webfile", handleWebFile)
+	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
+		_, err := os.Stat(filepath.Join(webDir(), "index.html"))
+		json.NewEncoder(w).Encode(map[string]any{"version": version, "webOverride": err == nil, "claude": claudeCmd(""), "claudeFound": claudeFound()})
+	})
+	mux.HandleFunc("/api/cli", handleCLI)
+	mux.HandleFunc("/api/cli/inject", handleInject)
+	mux.HandleFunc("/api/version", handleVersion)
+	mux.HandleFunc("/api/limits", handleLimits)
+	mux.HandleFunc("/api/ctx", handleCtx)
+	mux.HandleFunc("/api/attach", handleAttach)
+	mux.HandleFunc("/api/cdp", handleCdp)
+	mux.HandleFunc("/api/sync/req", handleSyncReq)
+	mux.HandleFunc("/api/sync/next", handleSyncNext)
+	mux.HandleFunc("/api/sync/done", handleSyncDone)
+	mux.HandleFunc("/api/sync/status", handleSyncStatus)
+	mux.HandleFunc("/api/sync/install", handleSyncInstall)
+	mux.HandleFunc("/api/mon/push", handleMonPush)
+	mux.HandleFunc("/api/mon/state", handleMonState)
+	mux.HandleFunc("/api/mon/read", handleMonRead)
+	mux.HandleFunc("/api/mon/refresh", handleMonRefresh)
+	mux.HandleFunc("/api/mon/login", handleMonLogin)
+	go writeExt()
+	startMonLoop()
+	mux.HandleFunc("/api/open", handleOpen)
+	mux.HandleFunc("/api/save", handleSave)
+	mux.HandleFunc("/api/load", handleLoad)
+	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		lastPing, pinged = time.Now(), true
+		mu.Unlock()
+		w.WriteHeader(204)
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != addr && r.Host != "localhost:47321" && !isRemote(r) {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			b, _ := readWeb("index.html")
+			flag := "window.__LOCAL=1;"
+			if isRemote(r) {
+				flag += "window.__REMOTE=1;"
+			}
+			s := strings.Replace(string(b), "<script>\n{", "<script>"+flag+"</script>\n<script>\n{", 1)
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			io.WriteString(w, s)
+			return
+		}
+		b, err := readWeb(r.URL.Path)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		ext := strings.ToLower(filepath.Ext(r.URL.Path))
+		if ct, ok := map[string]string{".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".md": "text/markdown; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/manifest+json"}[ext]; ok {
+			w.Header().Set("Content-Type", ct)
+		}
+		w.Write(b)
+	})
+	guard := func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if isRemote(r) {
+				if !remoteGate(w, r) {
+					return
+				}
+				h.ServeHTTP(w, r)
+				return
+			}
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				o := r.Header.Get("Origin")
+				extOK := o == extOrigin && (r.URL.Path == "/api/ctx" || r.URL.Path == "/api/sync/done" || r.URL.Path == "/api/mon/push")
+				if r.Host != addr || (r.Method != "GET" && o != "" && o != "http://"+addr && !extOK) {
+					http.Error(w, "forbidden", 403)
+					return
+				}
+			}
+			h.ServeHTTP(w, r)
+		})
+	}
+	loadRemote()
+	go startTunnel()
+	go http.Serve(ln, guard(mux))
+	if !embedded {
+		openApp("http://" + addr + "/")
+	}
+	start := time.Now()
+	for {
+		time.Sleep(5 * time.Second)
+		mu.Lock()
+		p, lp, run := pinged, lastPing, running
+		mu.Unlock()
+		// 창을 닫아도 바로 꺼지지 않게: 10분 동안 창도 작업도 없을 때만 끈다
+		if remoteEnabled() || embedded {
+			continue // 휴대폰 연결이 켜져 있거나 나이트메어 안이면 계속 켜 둔다
+		}
+		if run == 0 && ((p && time.Since(lp) > 10*time.Minute) || (!p && time.Since(start) > 10*time.Minute)) {
+			return
+		}
+	}
+}

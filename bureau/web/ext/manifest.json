@@ -1,0 +1,28 @@
+{
+ "manifest_version": 3,
+ "name": "브렐 연동",
+ "version": "1.2.0",
+ "description": "브렐 부서장 메신저와 Claude 프로젝트 파일을 맞추고, 에덴·우마이·루나톡·챗플·젠잇의 작품 채팅수와 새 댓글을 메신저 🔔로 보냅니다 (이 Chrome의 로그인을 그대로 씀).",
+ "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkzXWg6Hqtbm9PP8jGUqMpRKfm8IgoLvXELwxgmRrC+Ng7cvr4SktsqMKrQHWJOttv4VH/BOuYRAoI7nFG+QBAwJtgDLnGIo8TZe5RtZBHAn5Nn9AzS2eeWCzRKQKkc2x5Q7Gtg7Q9XOtHEAe5EkBZdWtx67MgouViqZmlO/wHlMqgjAT6jV5IAyXP9PJgbrR1dZk361Mj56G6QbmnBS6wVqsarr0G5t0K9cbnGfyDtFzvHP8Ly0Hg15tNYSbvhIAElQihfA1oMw3JtXGc2nH9fnevu/CYTuNA/cGGCz1OUCXVecGDAd2DDSc9U6P2YN3pLADdFC9NhY4djxJwfsJWwIDAQAB",
+ "permissions": [
+  "alarms",
+  "storage",
+  "scripting",
+  "tabs"
+ ],
+ "host_permissions": [
+  "https://claude.ai/*",
+  "http://127.0.0.1:47321/*",
+  "https://www.eden-chat.com/*",
+  "https://lunatalk.chat/*",
+  "https://genit.ai/*",
+  "https://uumm.ai/*",
+  "https://chatple.live/*"
+ ],
+ "background": {
+  "service_worker": "sw.js"
+ },
+ "icons": {
+  "128": "icon-128.png"
+ }
+}

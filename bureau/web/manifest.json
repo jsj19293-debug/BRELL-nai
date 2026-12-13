@@ -1,0 +1,26 @@
+{
+ "name": "브렐 부서장 메신저",
+ "short_name": "부서장",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#1b1324",
+ "theme_color": "#1b1324",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ],
+ "id": "/",
+ "scope": "/",
+ "description": "브렐 부서장 메신저 (비공개)",
+ "orientation": "portrait"
+}

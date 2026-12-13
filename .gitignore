@@ -49,3 +49,6 @@ logs/
 .claude/
 docs/
 arcalive-intro.html
+
+# 부서장 메신저 빌드 결과 (CI에서 bureau/로 만든다)
+src-tauri/resources/BrellMessenger.exe

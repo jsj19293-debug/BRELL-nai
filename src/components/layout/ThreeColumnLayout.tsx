@@ -8,6 +8,7 @@ import { HistoryPanel } from './HistoryPanel'
 import { AnimatedNavBar } from './AnimatedNavBar'
 import { CustomTitleBar } from './CustomTitleBar'
 import { RemoteControl } from '@/components/RemoteControl'
+import { BureauPanel } from '@/components/bureau/BureauPanel'
 import { WorkLogButton } from '@/components/account/WorkLogDialog'
 import { AnlasDelta } from '@/components/account/AnlasDelta'
 import { SeedVaultButton } from '@/components/seed/SeedVaultDialog'
@@ -48,6 +49,7 @@ import {
     Loader2,
     UserRound,
     Bell,
+    Users,
 } from 'lucide-react'
 
 interface ThreeColumnLayoutProps {
@@ -137,6 +139,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
 
     // Preset dialog state (for shortcut support)
     const [presetDialogOpen, setPresetDialogOpen] = useState(false)
+    const [bureauOpen, setBureauOpen] = useState(() => localStorage.getItem('bureau.open') === '1')
     const [fragmentPanelOpen, setFragmentPanelOpen] = useState(false)
     const [randomCharacterDialogOpen, setRandomCharacterDialogOpen] = useState(false)
     const [accountMenuOpen, setAccountMenuOpen] = useState(false)
@@ -401,7 +404,18 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
             </button>
         </Tip>
     )
-    const accountControls = <div className="flex items-center gap-1">{accountMenu}{accountSettings}<RemoteControl /><WorkLogButton /><SeedVaultButton />{blurToggle}</div>
+    const bureauToggle = (
+        <button
+            type="button"
+            onClick={() => setBureauOpen(v => { localStorage.setItem('bureau.open', v ? '0' : '1'); return !v })}
+            className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors", bureauOpen ? "border-primary/60 bg-primary/15 text-foreground" : "border-border/60 bg-muted/30 text-foreground/70 hover:bg-muted/60 hover:text-foreground")}
+            title="부서장 메신저 칸 열기/닫기"
+        >
+            <Users className="h-4 w-4" />
+            <span>부서장</span>
+        </button>
+    )
+    const accountControls = <div className="flex items-center gap-1">{bureauToggle}{accountMenu}{accountSettings}<RemoteControl /><WorkLogButton /><SeedVaultButton />{blurToggle}</div>
 
     return (
         <div className="app-backdrop flex flex-col h-screen bg-background overflow-hidden">
@@ -410,6 +424,8 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
 
             {/* Main Layout */}
             <div className="flex flex-1 p-3 gap-3 overflow-hidden">
+                {/* 부서장 메신저 칸 (왼쪽에 펼쳐짐) */}
+                {bureauOpen && <BureauPanel onClose={() => { localStorage.setItem('bureau.open', '0'); setBureauOpen(false) }} />}
                 {/* Left Panel - Prompt Input (Fixed, Rounded Box) */}
                 <aside ref={leftPanelRef} className={cn(
                     "layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg",

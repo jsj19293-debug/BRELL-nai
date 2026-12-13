@@ -1,0 +1,106 @@
+// 메신저가 메신저 창(로그인해 둔 전용 프로필) 안에서 돌리는 읽기 함수. 화면에 나온 글만 읽는다.
+async (mode, arg) => {
+  const OWNER = ['BREll', 'BRELL', 'Brell', '브렐', 'BRELL_146046', '@BREll', '@BRELL'];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const T = () => document.body ? document.body.innerText : '';
+  const waitFor = async (re, ms) => { for (let i = 0; i < (ms || 15000) / 300; i++) { if (re.test(T())) return true; await sleep(300); } return false; };
+  const lines = t => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const num = s => { s = String(s || '').replace(/,/g, '').trim(); const m = s.match(/^([\d.]+)\s*([KkMm만천]?)$/); if (!m) return 0; return Math.round(parseFloat(m[1]) * ({ k: 1e3, K: 1e3, m: 1e6, M: 1e6, '만': 1e4, '천': 1e3 }[m[2]] || 1)); };
+  const approx = s => /[KkMm만천]$/.test(String(s || '').trim());
+  const h = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); };
+  const key = (p, w, a, t) => p + ':' + h(w + '|' + a + '|' + String(t).slice(0, 300));
+  const DRE = /^(\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{2}\.\d{2}\.\d{2}\s+\d{1,2}:\d{2}(:\d{2})?|방금\s*전|\d+\s*(초|분|시간|일|주|개월|달|년)\s*전)(\s*\(수정됨\))?$/;
+  const STOP = /^(답글|답글 달기|답글 접기|답글 \d+개|삭제|차단|고정|수정|신고|더보기|좋아요|\d+)$/;
+  const cmts = (ls, p, work, wid, url) => {
+    const out = [];
+    for (let i = 1; i < ls.length; i++) {
+      if (!DRE.test(ls[i])) continue;
+      let a = ls[i - 1]; if (/후원$/.test(a) && i > 1) a = ls[i - 2];
+      const b = [];
+      for (let j = i + 1; j < ls.length && b.length < 40; j++) { if (STOP.test(ls[j]) || DRE.test(ls[j + 1] || '')) break; b.push(ls[j]); }
+      if (OWNER.includes(a)) continue;
+      const text = b.join('\n') || '(글 없음 · 이모티콘/그림)';
+      out.push({ key: key(p, wid, a, text + '|' + ls[i].replace(/\s*\(수정됨\)/, '')), work, workId: wid, author: a, text, time: ls[i], url });
+    }
+    return out;
+  };
+  const links = re => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href))].map(u => (u.match(re) || [])[1]).filter(Boolean);
+  const needLogin = () => /로그인|Sign in|Log in|회원가입/.test(T().slice(0, 3000)) && !OWNER.some(o => T().includes(o));
+  const L = () => lines(T());
+
+  if (mode === 'luna-list') { await waitFor(/작품 \d/); return { ids: [...new Set(links(/lunatalk\.chat\/character\/detail\/(\d+)/))], login: needLogin() }; }
+  if (mode === 'luna-detail') {
+    await waitFor(/캐릭터 상세/);
+    const ls = L(), i = ls.indexOf('캐릭터 상세');
+    if (i < 0 || !OWNER.includes(ls[i + 2])) return { skip: true, login: needLogin() };
+    const k = ls.findIndex(s => /^댓글 \d+$/.test(s));
+    return { work: { id: arg.id, title: ls[i + 1], url: location.href, chats: num(ls[i + 3]), approx: approx(ls[i + 3]) }, cmts: k >= 0 ? cmts(ls.slice(k), 'luna', ls[i + 1], arg.id, location.href) : [] };
+  }
+  if (mode === 'genit-works') {
+    await waitFor(/총 메시지/);
+    const ls = L(), works = [];
+    ls.forEach((s, k) => { if (s === '총 메시지' && ls[k - 1] === '공개') works.push({ id: ls[k - 3], title: ls[k - 3], url: location.href, chats: num(ls[k + 1]) }); });
+    return { works, login: !works.length && needLogin() };
+  }
+  if (mode === 'genit-cmts') {
+    await waitFor(/최근 컨텐츠 댓글|댓글/);
+    const ls = L(), out = [], GRE = /^\d{2}\.\d{2}\.\d{2}\s+\d{1,2}:\d{2}:\d{2}$/;
+    const s0 = Math.max(0, ls.indexOf('최근 컨텐츠 댓글'));
+    for (let i = s0 + 3; i < ls.length; i++) {
+      if (!GRE.test(ls[i])) continue;
+      const a = ls[i - 1], t = ls[i - 2], w = ls[i - 3];
+      if (OWNER.includes(a) || !w) continue;
+      out.push({ key: key('genit', w, a, t + '|' + ls[i]), work: w, workId: w, author: a, text: t, time: ls[i], url: location.href });
+    }
+    return { cmts: out };
+  }
+  if (mode === 'uumai-ids') {
+    if (!(await waitFor(/발행완료/))) return { ids: {}, login: needLogin() };
+    const ls = L(), pubs = [];
+    for (let i = 0; i < ls.length; i++) if (ls[i] === '공개' && ls[i + 1] && !pubs.includes(ls[i + 1])) pubs.push(ls[i + 1]);
+    const out = {};
+    for (const t of pubs) {
+      let img; for (let k = 0; k < 30 && !img; k++) { img = [...document.querySelectorAll('img')].find(x => x.alt === t); if (!img) await sleep(300); }
+      if (!img) continue;
+      img.click();
+      for (let k = 0; k < 30 && !/\/works\//.test(location.pathname); k++) await sleep(300);
+      const m = location.pathname.match(/\/works\/([\w-]+)/); if (m) out[t] = m[1];
+      history.back();
+      for (let k = 0; k < 30 && !/\/create/.test(location.pathname); k++) await sleep(300);
+      await sleep(900);
+    }
+    return { ids: out };
+  }
+  if (mode === 'uumai-detail') {
+    await waitFor(/작품 상세/);
+    const tab = [...document.querySelectorAll('button,[role=tab],a,div,span')].filter(e => /^댓글\s*\d+$/.test((e.innerText || '').trim())).pop();
+    if (tab) { tab.click(); await sleep(2500); }
+    const ls = L(), i = ls.lastIndexOf('작품 상세');
+    if (i < 0) return { skip: true, login: needLogin() };
+    const title = ls[i + 1], k = ls.indexOf('대화', i), c = ls.findIndex((s, n) => n > i && /^댓글\s*\d+$/.test(s));
+    return { work: k > 0 ? { id: arg.id, title, url: location.href, chats: num(ls[k + 1]), approx: approx(ls[k + 1]) } : null, cmts: c > 0 ? cmts(ls.slice(c), 'uumai', title, arg.id, location.href) : [] };
+  }
+  if (mode === 'chatple-list') { await waitFor(/제작 캐릭터|로그인/); return { ids: [...new Set(links(/chatple\.live\/content\/(\d+)/))], login: !/제작 캐릭터/.test(T()) }; }
+  if (mode === 'chatple-detail') {
+    await waitFor(/댓글 \d+건/);
+    const ls = L(), a = ls.findIndex(s => OWNER.includes(s));
+    if (a < 0) return { skip: true };
+    const title = ls[a - 1], m = ls.indexOf('더보기', a), c = ls.findIndex(s => /^댓글 \d+건$/.test(s));
+    return { work: m > 0 ? { id: arg.id, title, url: location.href, chats: num(ls[m + 1]), approx: approx(ls[m + 1]) } : null, cmts: c > 0 ? cmts(ls.slice(c), 'chatple', title, arg.id, location.href) : [] };
+  }
+  if (mode === 'eden') {
+    const works = [], out = [];
+    for (const id of arg.ids) {
+      try {
+        const w = await (await fetch('/api/works/' + id, { credentials: 'include' })).json();
+        const o = w.work || w.data || w, title = o.title || o.name || id, url = location.origin + '/works/' + id;
+        if (o.chat_count) works.push({ id, title, url, chats: Number(o.chat_count) });
+        const c = await (await fetch('/api/works/' + id + '/comments', { credentials: 'include' })).json();
+        const all = []; for (const x of (c.comments || [])) { all.push(x); for (const y of (x.replies || [])) all.push(y); }
+        for (const x of all) { if (x.is_owner || x.user_id === arg.creator) continue; out.push({ key: 'eden:' + x.id, work: title, workId: id, author: x.user_name || x.user_handle || '?', text: x.content || '', time: x.created_at || '', url }); }
+      } catch (e) {}
+    }
+    return { works, cmts: out };
+  }
+  return { err: 'mode' };
+}
