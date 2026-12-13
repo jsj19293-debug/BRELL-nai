@@ -25,7 +25,7 @@ export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embed
         const check = async () => {
             for (let i = 0; i < 40 && !stop; i++) {
                 try {
-                    await fetch(BUREAU_URL + 'api/ping', { cache: 'no-store' })
+                    await fetch(BUREAU_URL + 'api/ping', { cache: 'no-store', mode: 'no-cors' }) // 나이트메어 화면과 주소가 달라 응답 내용은 못 읽지만, 켜져 있는지는 알 수 있다
                     if (!stop) setAlive(true)
                     return
                 } catch {
