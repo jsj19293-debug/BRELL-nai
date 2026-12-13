@@ -2792,6 +2792,8 @@ async fn inbox_kill_debug_browser() -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 「디버깅 포트」를 켜 두었으면 웹뷰를 만들기 전에 포트를 연다
+    bureau::apply_debug_env();
     let mut builder = tauri::Builder::default();
 
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
@@ -2825,6 +2827,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_deep_link::init())
         .invoke_handler(tauri::generate_handler![
+            bureau::bureau_debug_status,
+            bureau::bureau_set_debug,
             verify_token,
             get_anlas_balance,
             upscale_image,

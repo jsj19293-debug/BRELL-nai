@@ -33,3 +33,46 @@ pub fn stop(app: &AppHandle) {
         }
     }
 }
+
+// ── 디버깅 포트(9222): 부서장이 나이트메어를 다룰 때 쓰는 연결.
+// 「부서장」 칸의 「디버깅 포트」 버튼 한 번으로 켜고, 켠 상태는 기억해서 다음에 켤 때도 그대로 열린다.
+// 켠 상태는 %APPDATA%\BrellMessenger\nightmare-debug.on 파일로 기억한다.
+fn debug_on_flag() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("BrellMessenger").join("nightmare-debug.on"))
+}
+
+const DEBUG_ARGS: &str = "--remote-debugging-port=9222 --remote-allow-origins=*";
+
+/// 웹뷰가 만들어지기 전에 불러야 한다
+pub fn apply_debug_env() {
+    let on = debug_on_flag().map(|p| p.exists()).unwrap_or(false);
+    if !on {
+        return;
+    }
+    let cur = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").unwrap_or_default();
+    if !cur.contains("--remote-debugging-port") {
+        let v = if cur.trim().is_empty() { DEBUG_ARGS.to_string() } else { format!("{cur} {DEBUG_ARGS}") };
+        std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", v);
+    }
+}
+
+#[tauri::command]
+pub fn bureau_debug_status() -> bool {
+    std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").map(|v| v.contains("--remote-debugging-port")).unwrap_or(false)
+}
+
+/// 켜고 끄기를 기억하고 나이트메어를 다시 켠다 (포트는 앱을 켤 때만 정해진다)
+#[tauri::command]
+pub fn bureau_set_debug(app: AppHandle, on: bool) -> Result<(), String> {
+    let p = debug_on_flag().ok_or("APPDATA를 못 찾았어요")?;
+    if on {
+        if let Some(d) = p.parent() {
+            std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(&p, b"on").map_err(|e| e.to_string())?;
+    } else {
+        let _ = std::fs::remove_file(&p);
+    }
+    stop(&app);
+    app.restart();
+}

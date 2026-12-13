@@ -1,6 +1,7 @@
 // 부서장 메신저 칸: 나이트메어 왼쪽에 펼쳐지는 칸. 같이 켜진 메신저(127.0.0.1:47321)를 그대로 보여 준다.
 import { useEffect, useRef, useState } from 'react'
-import { ExternalLink, RotateCw, X } from 'lucide-react'
+import { Bug, ExternalLink, RotateCw, X } from 'lucide-react'
+import { invoke } from '@tauri-apps/api/core'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 
 export const BUREAU_URL = 'http://127.0.0.1:47321/'
@@ -11,6 +12,12 @@ export function BureauPanel({ onClose }: { onClose: () => void }) {
     const [alive, setAlive] = useState<boolean | null>(null)
     const [key, setKey] = useState(0)
     const dragging = useRef(false)
+    const [debugOn, setDebugOn] = useState(false)
+    useEffect(() => { invoke<boolean>('bureau_debug_status').then(setDebugOn).catch(() => {}) }, [])
+    const toggleDebug = async () => {
+        const next = !debugOn
+        await invoke('bureau_set_debug', { on: next })
+    }
 
     // 메신저 서버가 뜰 때까지 기다린다 (나이트메어와 같이 켜지는 데 몇 초 걸린다)
     useEffect(() => {
@@ -57,6 +64,7 @@ export function BureauPanel({ onClose }: { onClose: () => void }) {
         <aside className="layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg" style={{ width }}>
             <div className="h-10 flex items-center gap-1 px-3 border-b border-border/50">
                 <span className="text-sm font-semibold flex-1">부서장</span>
+                <button type="button" className={"flex items-center gap-1 rounded-md px-2 py-1 text-xs " + (debugOn ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "hover:bg-muted/60 text-muted-foreground")} title={debugOn ? '디버깅 포트 켜짐 (9222) — 누르면 끔' : '디버깅 포트 켜기 — 부서장이 나이트메어를 다룰 수 있게'} onClick={() => { void toggleDebug() }}><Bug className="h-3.5 w-3.5" />{debugOn ? '포트 켜짐' : '디버깅 포트'}</button>
                 <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="다시 불러오기" onClick={() => setKey(k => k + 1)}><RotateCw className="h-4 w-4" /></button>
                 <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="따로 창으로 열기" onClick={() => { void popOut() }}><ExternalLink className="h-4 w-4" /></button>
                 <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="닫기" onClick={onClose}><X className="h-4 w-4" /></button>
