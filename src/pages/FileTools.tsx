@@ -156,7 +156,7 @@ async function cropBottomRow(dataUrl: string): Promise<string> {
 
 // ───────────────────────── 메타데이터 제거 ─────────────────────────
 
-function StripTab() {
+export function StripTab() {
     const { t } = useTranslation()
     const [paths, setPaths] = useState<string[]>([])
     /** 폴더로 골랐으면 그 폴더 (하위 폴더 구조를 그대로 옮기는 기준) */
