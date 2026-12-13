@@ -12,6 +12,13 @@ pub fn start(app: &AppHandle) {
     if !exe.exists() {
         return;
     }
+    // 따로 깔려 있던 옛 메신저가 떠 있으면 끈다 (같은 포트를 잡고 있어서 새 메신저가 못 켜진다)
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill").args(["/F", "/IM", "BrellMessenger.exe"]).creation_flags(0x0800_0000).status();
+        std::thread::sleep(std::time::Duration::from_millis(800));
+    }
     let mut cmd = Command::new(exe);
     cmd.arg("--embedded");
     #[cfg(windows)]

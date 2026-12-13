@@ -25,6 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+html.docked *,html.docked *::before,html.docked *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .av{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:19px;color:#fff;position:relative;background:var(--c);box-shadow:0 0 0 2.5px var(--c)}
 .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:#fff}
@@ -429,7 +430,9 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 </div>
 <script>
 {
-const VER='브렐 메신저 3.12.1';
+// 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
+const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
+const VER='브렐 메신저 3.12.2';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -901,7 +904,7 @@ function renderMon(b){
  armed=0;b.textContent='전체 리셋';for(const r of rooms.values()){r.th={};r.sids={};r.unread=false;save(r)}
  try{renderList()}catch(x){}try{if(typeof renderRoom==='function')renderRoom()}catch(x){}note('모든 방의 대화 기록과 세션을 비웠어요. 다음 대화부터 새로 시작해요.')}}
 $('#monb').onclick=openMon;
-loadMon();setInterval(loadMon,60000);
+loadMon();setInterval(()=>{if(!document.hidden)loadMon()},DOCKED?300000:60000);
 $('#dkopen').onclick=()=>{if($('#app').classList.contains('dk'))closeDock();else{$('#app').classList.add('dk');renderDock()}};
 $('#dkre').onclick=()=>renderDock();
 $('#dkbigb').onclick=()=>$('#app').classList.toggle('dkbig');
@@ -1509,7 +1512,7 @@ $('#ptest').onclick=async()=>{
  try{const r=await desk.childProcess.exec(($('#pcmd').value.trim()||'claude')+' --version',{timeout:20000});o.textContent=r.code===0?'연결됨: '+r.stdout.trim():'실행 실패 (코드 '+r.code+'): '+(r.stderr||r.stdout).trim().slice(0,300)}catch(e){o.textContent='실행 실패: '+e.message}
 };
 
-setInterval(renderList,30000);
+setInterval(()=>{if(!document.hidden)renderList()},DOCKED?120000:30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur){const r=rooms.get(cur);if(r?.unread){r.unread=false;save(r);renderList()}}});
 if(!projs.has(P))P='base';
 renderAll();
@@ -1531,8 +1534,8 @@ if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Co
   if(d.pc&&typeof d.pc==='object'){Object.assign(pc,d.pc);try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}renderAcct?.()}
   if(d.prefs){try{if(d.prefs.fs&&!localStorage.getItem('bsm-fs')){localStorage.setItem('bsm-fs',d.prefs.fs);document.documentElement.style.setProperty('--fs',d.prefs.fs+'px')}if(d.prefs.dkw&&!localStorage.getItem('bsm-dkw')){localStorage.setItem('bsm-dkw',d.prefs.dkw);document.documentElement.style.setProperty('--dkw',d.prefs.dkw+'px')}if(d.prefs.P&&!localStorage.getItem(LSC)){P=d.prefs.P}}catch(x){}}
   (d.projs||[]).forEach(applyP);(d.rooms||[]).forEach(apply);(d.dead||[]).forEach(id=>projs.delete(id));rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});if(!projs.has(P))P='base';renderAll()}).catch(()=>{rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});renderAll()});
- setInterval(()=>fetch('/api/ping').catch(()=>{}),5000);fetch('/api/ping').catch(()=>{});
- $('#psetup').hidden=REMOTE;$('#acctbar').hidden=false;renderAcct();loadUsage();setInterval(loadUsage,20000);
+ setInterval(()=>fetch('/api/ping').catch(()=>{}),DOCKED?15000:5000);fetch('/api/ping').catch(()=>{});
+ $('#psetup').hidden=REMOTE;$('#acctbar').hidden=false;renderAcct();loadUsage();setInterval(()=>{if(!document.hidden)loadUsage()},DOCKED?120000:20000);
  if(REMOTE){$('#pcbtn').hidden=true;setupAppInstall();note('휴대폰 연결 · 답은 PC의 Claude Code가 만들어요.')}else loadRemote();
  // 켤 때 Claude Code가 없으면 연결 점검을 저절로 돌린다
  fetch('/api/info').then(r=>r.json()).then(i=>{if(i.claudeFound===false)runSetup(true);if(i.claudeFound===undefined)$('#psetup').hidden=true}).catch(()=>{});

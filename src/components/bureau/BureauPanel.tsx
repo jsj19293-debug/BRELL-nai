@@ -10,6 +10,18 @@ const WIDTH_KEY = 'bureau.panelWidth'
 export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embedded?: boolean }) {
     const [width, setWidth] = useState(() => Number(localStorage.getItem(WIDTH_KEY)) || 520)
     const [alive, setAlive] = useState<boolean | null>(null)
+    // 메신저 화면은 한 곳에만 띄운다: 왼쪽 「부서장」 칸이 열려 있으면 프롬프트 칸 쪽은 비워 둔다 (렉 줄이기)
+    const [mainOpen, setMainOpen] = useState(() => !!(window as any).__bureauMain)
+    useEffect(() => {
+        if (!embedded) {
+            (window as any).__bureauMain = true
+            window.dispatchEvent(new Event('bureau-main'))
+            return () => { (window as any).__bureauMain = false; window.dispatchEvent(new Event('bureau-main')) }
+        }
+        const on = () => setMainOpen(!!(window as any).__bureauMain)
+        window.addEventListener('bureau-main', on)
+        return () => window.removeEventListener('bureau-main', on)
+    }, [embedded])
     const [key, setKey] = useState(0)
     const dragging = useRef(false)
     const [debugOn, setDebugOn] = useState(false)
@@ -70,7 +82,9 @@ export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embed
                 {onClose && <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="닫기" onClick={onClose}><X className="h-4 w-4" /></button>}
             </div>
             <div className="flex-1 min-h-0 relative">
-                {alive ? (
+                {embedded && mainOpen ? (
+                    <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">왼쪽 「부서장」 칸에 열려 있어요.</div>
+                ) : alive ? (
                     <iframe key={key} src={BUREAU_URL} title="부서장 메신저" className="absolute inset-0 h-full w-full border-0 bg-background" allow="clipboard-read; clipboard-write" />
                 ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">

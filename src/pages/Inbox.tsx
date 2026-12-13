@@ -2,7 +2,6 @@
 // 댓글·답글·좋아요·팔로우를 한 화면에서 보고, 댓글에는 바로 답글을 단다.
 // 화면 구성은 NAIS3-Custom(seotk0319, GPL-3.0)의 inbox-view를 NAIS2-Forge 디자인에 맞춰 옮겼다.
 import { useEffect, useRef, useState } from 'react'
-import { BureauStats } from '@/components/bureau/BureauStats'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { openUrl } from '@tauri-apps/plugin-opener'
@@ -534,7 +533,6 @@ export default function Inbox() {
                         <Settings2 className="h-3.5 w-3.5" /> {t('inbox.connections', '연결 관리')}
                     </button>
                 </header>
-                <BureauStats />
 
                 {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">{error}</div>}
                 {!!broken.length && (
