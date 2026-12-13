@@ -60,9 +60,6 @@ jobs:
           npm run check:shortcuts
           npm run check:installer-continuity
 
-      - name: Native tests (inbox, folders)
-        run: cargo test --manifest-path src-tauri/Cargo.toml _native
-
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24'
@@ -75,6 +72,9 @@ jobs:
           mkdir -p src-tauri/resources
           cd bureau
           GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o ../src-tauri/resources/BrellMessenger.exe .
+
+      - name: Native tests (inbox, folders)
+        run: cargo test --manifest-path src-tauri/Cargo.toml _native
 
       - name: Build installer
         run: npm run tauri:build:local
