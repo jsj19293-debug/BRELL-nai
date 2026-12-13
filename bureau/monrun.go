@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"sync"
@@ -89,6 +90,13 @@ func monRun() {
 	defer func() { monRunMu.Lock(); monRunning = false; monRunMu.Unlock() }()
 
 	cc, err := cdpDial()
+	if err != nil && launchMonChrome(false, "about:blank") == nil {
+		// 나이트메어 안이면 메신저 창이 없다 → 같은 프로필 Chrome을 보이지 않게 띄워 읽는다
+		for i := 0; i < 20 && err != nil; i++ {
+			time.Sleep(500 * time.Millisecond)
+			cc, err = cdpDial()
+		}
+	}
 	if err != nil {
 		for _, pl := range []string{"eden", "luna", "genit", "uumai", "chatple"} {
 			monApply(pl, nil, nil, "메신저 창이 꺼져 있어서 못 읽었어요")
@@ -237,8 +245,21 @@ func handleMonLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cc, err := cdpDial()
+	if err == nil {
+		// 보이지 않게 떠 있는 Chrome이면 닫고, 보이는 창으로 다시 띄운다
+		if v, e := cc.call("", "Browser.getVersion", nil, 5*time.Second); e == nil && strings.Contains(string(v), "Headless") {
+			cc.call("", "Browser.close", nil, 5*time.Second)
+			cc.Close()
+			time.Sleep(1500 * time.Millisecond)
+			err = errors.New("headless")
+		}
+	}
 	if err != nil {
-		http.Error(w, err.Error(), 502)
+		if e := launchMonChrome(true, u); e != nil {
+			http.Error(w, "Chrome을 못 찾았어요", 502)
+			return
+		}
+		w.Write([]byte(`{"ok":true}`))
 		return
 	}
 	defer cc.Close()

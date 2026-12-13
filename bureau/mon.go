@@ -270,3 +270,16 @@ func handleMonRefresh(w http.ResponseWriter, r *http.Request) {
 	go monRun()
 	json.NewEncoder(w).Encode(map[string]any{"ok": true, "ext": true})
 }
+
+// 🔔 전체 리셋: 쌓인 댓글 기록과 채팅수 기록을 비운다 (다음 확인부터 새로 쌓는다)
+func handleMonReset(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "bad", 400)
+		return
+	}
+	monMu.Lock()
+	defer monMu.Unlock()
+	mon = &monData{Works: map[string]*monWork{}, Init: map[string]bool{}, Last: map[string]int64{}, Err: map[string]string{}}
+	monSave()
+	io.WriteString(w, `{"ok":true}`)
+}

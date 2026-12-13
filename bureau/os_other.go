@@ -2,7 +2,10 @@
 
 package main
 
-import "os/exec"
+import (
+	"os"
+	"os/exec"
+)
 
 func hide(c *exec.Cmd)                                  {}
 func shellCommand(name string, args []string) *exec.Cmd { return exec.Command(name, args...) }
@@ -16,3 +19,5 @@ func openApp(u string) { openURL(u) }
 
 func openFolder(p string) { exec.Command("xdg-open", p).Start() }
 func openChromeExt()      {}
+
+func launchMonChrome(visible bool, u string) error { return os.ErrNotExist }

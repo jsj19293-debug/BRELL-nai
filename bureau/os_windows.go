@@ -76,3 +76,25 @@ func openChromeExt() {
 		}
 	}
 }
+
+// 🔔·Claude 맞추기용 메신저 전용 Chrome (메신저 창과 같은 프로필, 포트 9223).
+// 나이트메어 안(--embedded)에서는 메신저 창이 없으니, 읽을 때는 보이지 않게(headless) 띄우고
+// 로그인할 때는 보이는 창으로 띄운다.
+func launchMonChrome(visible bool, u string) error {
+	prof := filepath.Join(dataDir(), "window") + "-chrome"
+	for _, env := range []string{"ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"} {
+		if b := os.Getenv(env); b != "" {
+			p := filepath.Join(b, "Google", "Chrome", "Application", "chrome.exe")
+			if _, err := os.Stat(p); err != nil {
+				continue
+			}
+			args := []string{"--user-data-dir=" + prof, "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=9223", "--remote-allow-origins=*"}
+			if !visible {
+				args = append(args, "--headless=new")
+			}
+			args = append(args, u)
+			return exec.Command(p, args...).Start()
+		}
+	}
+	return os.ErrNotExist
+}

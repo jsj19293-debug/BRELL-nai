@@ -21,7 +21,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.12.0"
+const version = "브렐 메신저 3.12.1"
 
 var (
 	lastPing = time.Now()
@@ -455,6 +455,7 @@ func main() {
 	mux.HandleFunc("/api/mon/read", handleMonRead)
 	mux.HandleFunc("/api/mon/refresh", handleMonRefresh)
 	mux.HandleFunc("/api/mon/login", handleMonLogin)
+	mux.HandleFunc("/api/mon/reset", handleMonReset)
 	go writeExt()
 	startMonLoop()
 	mux.HandleFunc("/api/open", handleOpen)
@@ -505,6 +506,17 @@ func main() {
 			}
 			if strings.HasPrefix(r.URL.Path, "/api/") {
 				o := r.Header.Get("Origin")
+				// 나이트메어 「알림 모아보기」가 채팅수·우마이/챗플 댓글을 읽고 로그인 창을 연다
+				if strings.HasPrefix(r.URL.Path, "/api/mon/") && (o == "http://tauri.localhost" || o == "https://tauri.localhost" || o == "tauri://localhost") {
+					w.Header().Set("Access-Control-Allow-Origin", o)
+					w.Header().Set("Access-Control-Allow-Headers", "content-type")
+					if r.Method == "OPTIONS" {
+						w.WriteHeader(204)
+						return
+					}
+					h.ServeHTTP(w, r)
+					return
+				}
 				extOK := o == extOrigin && (r.URL.Path == "/api/ctx" || r.URL.Path == "/api/sync/done" || r.URL.Path == "/api/mon/push")
 				if r.Host != addr || (r.Method != "GET" && o != "" && o != "http://"+addr && !extOK) {
 					http.Error(w, "forbidden", 403)

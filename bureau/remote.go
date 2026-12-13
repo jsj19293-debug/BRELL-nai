@@ -137,7 +137,7 @@ func remoteEnabled() bool {
 var remoteAllowed = map[string]bool{
 	"/api/load": true, "/api/save": true, "/api/cli": true, "/api/file": true,
 	"/api/ping": true, "/api/usage": true, "/api/usage/jjam": true, "/api/limits": true, "/api/ctx": true, "/api/attach": true, "/api/cli/inject": true,
-	"/api/mon/state": true, "/api/mon/read": true, "/api/mon/refresh": true, "/api/mon/login": true,
+	"/api/mon/state": true, "/api/mon/read": true, "/api/mon/refresh": true, "/api/mon/login": true, "/api/mon/reset": true,
 }
 
 var remotePublic = map[string]bool{"/manifest.json": true, "/icon-192.png": true, "/icon-512.png": true, "/sw.js": true}

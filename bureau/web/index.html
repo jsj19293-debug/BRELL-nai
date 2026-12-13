@@ -145,7 +145,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
  </div>
  <ul id="list"></ul>
  <footer>
-  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button></div>
+  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
   <button id="install" type="button" hidden>프로그램으로 설치</button>
   <p id="note">부서장은 내 작품 11개에서 고른 여성 캐릭터예요. 답마다 표정이 바뀌어요.</p>
  </footer>
@@ -429,7 +429,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 </div>
 <script>
 {
-const VER='브렐 메신저 3.12.0';
+const VER='브렐 메신저 3.12.1';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -896,6 +896,10 @@ function renderMon(b){
  $('#monall').onclick=async()=>{await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({all:true})});loadMon()};
  b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=async()=>{const k=x.closest('.cm').dataset.k;await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({keys:[k]})});loadMon()});
 }
+// 전체 리셋: 방마다 쌓인 대화 기록과 Claude 세션(이어 쓰기)을 비운다. 쌓인 기록을 매번 다시 읽느라 드는 토큰을 없앤다.
+{let armed=0;$('#resetall').onclick=e=>{const b=e.currentTarget;if(Date.now()-armed>4000){armed=Date.now();b.textContent='정말 리셋? 한 번 더';setTimeout(()=>{b.textContent='전체 리셋'},4000);return}
+ armed=0;b.textContent='전체 리셋';for(const r of rooms.values()){r.th={};r.sids={};r.unread=false;save(r)}
+ try{renderList()}catch(x){}try{if(typeof renderRoom==='function')renderRoom()}catch(x){}note('모든 방의 대화 기록과 세션을 비웠어요. 다음 대화부터 새로 시작해요.')}}
 $('#monb').onclick=openMon;
 loadMon();setInterval(loadMon,60000);
 $('#dkopen').onclick=()=>{if($('#app').classList.contains('dk'))closeDock();else{$('#app').classList.add('dk');renderDock()}};
