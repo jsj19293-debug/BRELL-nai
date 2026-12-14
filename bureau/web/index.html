@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.2';
+const VER='브렐 메신저 3.13.3';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -488,7 +488,7 @@ function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stri
 const proj=()=>projs.get(P)||projs.get('base');
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
-const KEEP=['iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted'];
+const KEEP=['iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;return c});return o};
 function apply(v){
  if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
@@ -1110,6 +1110,16 @@ ${hist}
 
 ${r.name}로서 마지막 말(대표님 또는 넘긴 일)에 답한다. 이름표 없이 답만 쓴다.`;
 }
+// 세션이 새로 시작될 때(다른 컴퓨터로 옮김 · 세션 기록 없음) 이 방의 지난 대화를 같이 넘겨 기억이 끊기지 않게 한다
+function pastTalk(r,cur,cap=40000){
+ const all=M(r).filter(x=>x!==cur&&x.t&&!x.pending),i=all.length-1;
+ const past=all.slice(0,i>=0&&all[i].r==='me'?i:all.length); // 마지막 내 말은 지금 보내는 말이라 뺀다
+ if(!past.length)return '';
+ const who=x=>x.r==='me'?'대표님':x.r==='peer'?'다른 부서장 알림':r.name;
+ const out=[];let n=0;
+ for(let k=past.length-1;k>=0&&out.length<60;k--){let t=String(past[k].t).replace(/\[\[감정:[^\]]*\]\]\n?/g,'');if(t.length>3000)t=t.slice(0,3000)+' …(줄임)';if(n+t.length>cap)break;n+=t.length;out.unshift(who(past[k])+': '+t)}
+ return '\n\n[이 방의 지난 대화 — 너와 대표님이 이미 나눈 대화다. 이 내용을 기억하고 있는 것으로 이어서 일한다. "기록이 없다"고 말하지 않는다.]\n'+out.join('\n\n')+'\n[지난 대화 끝]';
+}
 function cliIntro(r){
  const files=['.brell-messenger/refs/SKILL.md (「절대규칙」과 「공통 규칙 1. 사이트 규격」)'].concat((r.refs||[]).map(f=>'.brell-messenger/refs/'+f.replace('#작업','')));
  const pj=proj();
@@ -1289,10 +1299,10 @@ async function ask(r,body,hop=0,ctx=null){
   if(mode==='cli'){
    const now=teamNow(r);
    const msg=(now?now+'\n\n':'')+body;
-   const fresh=!r.sids[SK()],old=!fresh&&(r.iv||{})[P]!==VER;
+   const fresh=!r.sids[SK()],old=!fresh&&(r.iv||{})[P]!==VER,gap=!fresh&&!(r.rc||{})[r.sids[SK()]]; // gap: 이 세션이 이 방의 지난 대화를 아직 못 받았다(다른 컴퓨터에서 새로 시작된 세션)
    m.acct=acct();
-   m.t=await runCli(r,fresh?cliIntro(r)+'\n\n'+msg:(old?`[메신저 규칙 갱신 · ${VER}]\n${HAND(r)}\n\n`:'')+msg,m);
-   (r.iv||(r.iv={}))[P]=VER;
+   m.t=await runCli(r,fresh?cliIntro(r)+pastTalk(r,m)+'\n\n'+msg:(old?`[메신저 규칙 갱신 · ${VER}]\n${HAND(r)}\n\n`:'')+(gap?pastTalk(r,m,20000).trim()+'\n\n':'')+msg,m);
+   (r.iv||(r.iv={}))[P]=VER;if(r.sids[SK()])(r.rc||(r.rc={}))[r.sids[SK()]]=1;
   }else{
    if(!sample)throw {code:'none'};
    const ac=new AbortController();busy.set(r.id,{kill:()=>ac.abort()});
