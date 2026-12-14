@@ -146,7 +146,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
  </div>
  <ul id="list"></ul>
  <footer>
-  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 대화·프로젝트·보고함을 파일 하나로 저장해요. 컴퓨터를 바꿀 때 이 파일을 들고 가세요">대화 저장하기</button><button id="bkload" type="button" title="저장해 둔 파일에서 대화를 불러와요">대화 불러오기</button><input id="bkfile" type="file" accept=".zip,.json,application/zip,application/json" hidden><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
+  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 대화·프로젝트·보고함을 파일 하나로 저장해요. 컴퓨터를 바꿀 때 이 파일을 들고 가세요">대화 저장하기</button><button id="bkload" type="button" title="저장해 둔 파일에서 대화를 불러와요">대화 불러오기</button><button id="r2btn" type="button" title="Cloudflare R2에 파일·폴더·zip을 크기 제한 없이 바로 올려요">☁ R2 올리기</button><input id="bkfile" type="file" accept=".zip,.json,application/zip,application/json" hidden><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
   <button id="install" type="button" hidden>프로그램으로 설치</button>
   <p id="note">부서장은 내 작품 11개에서 고른 여성 캐릭터예요. 답마다 표정이 바뀌어요.</p>
  </footer>
@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.16';
+const VER='브렐 메신저 3.14.0';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -781,7 +781,7 @@ async function imgInfo(it){
  if(dk.cur===it.id)renderDockOpt();
 }
 function renderDockOpt(){
- const it=dk.items.find(x=>x.id===dk.cur);const o=$('#dkopt');if(!it||it.kind==='ctx'||it.kind==='paste'||it.kind==='mon'||it.kind==='rep'){o.innerHTML='';return}
+ const it=dk.items.find(x=>x.id===dk.cur);const o=$('#dkopt');if(!it||it.kind==='ctx'||it.kind==='paste'||it.kind==='mon'||it.kind==='rep'||it.kind==='r2'){o.innerHTML='';return}
  if(it.kind==='img'){
   const W=it.w,H=it.h,ratio=W&&H?(Math.abs(W/H-.75)<.01?'3:4':Math.abs(W/H-2/3)<.01?'2:3':Math.abs(W/H-1)<.01?'1:1':(W/H).toFixed(3)):'';
   const isWebp=/\.webp($|\?)|image\/webp/i.test(it.title+' '+(it.type||''));
@@ -794,12 +794,13 @@ function renderDockOpt(){
 }
 function renderDock(){
  const it=dk.items.find(x=>x.id===dk.cur);
- $('#dktabs').innerHTML=dk.items.map(x=>`<button type="button" role="tab" data-id="${x.id}" aria-current="${x.id===dk.cur}" title="${esc(x.title)}"><span>${x.kind==='jsx'?'⚛':x.kind==='html'?'🌐':x.kind==='ctx'?'📁':x.kind==='mon'?'🔔':x.kind==='rep'?'📥':x.kind==='paste'?'✎':'🖼'} ${esc(x.title)}</span><i data-close="${x.id}" title="닫기">✕</i></button>`).join('');
+ $('#dktabs').innerHTML=dk.items.map(x=>`<button type="button" role="tab" data-id="${x.id}" aria-current="${x.id===dk.cur}" title="${esc(x.title)}"><span>${x.kind==='jsx'?'⚛':x.kind==='html'?'🌐':x.kind==='ctx'?'📁':x.kind==='mon'?'🔔':x.kind==='r2'?'☁':x.kind==='rep'?'📥':x.kind==='paste'?'✎':'🖼'} ${esc(x.title)}</span><i data-close="${x.id}" title="닫기">✕</i></button>`).join('');
  const b=$('#dkbody');b.className='';b.replaceChildren();
  if(!it){b.innerHTML='<p style="color:var(--mute);align-self:center">답장 속 JSX·HTML·움짤의 「미리보기」를 누르거나, 위 「＋ 열기」로 붙여넣으세요.</p>';renderDockOpt();return}
  if(it.kind==='ctx'){renderCtx(b,it);renderDockOpt();return}
  if(it.kind==='mon'){renderMon(b);renderDockOpt();return}
  if(it.kind==='rep'){renderRep(b);renderDockOpt();return}
+ if(it.kind==='r2'){renderR2(b);renderDockOpt();return}
  if(it.kind==='paste'){
   b.innerHTML=`<div id="dkpaste"><b>${it.pk==='jsx'?'JSX':'HTML'} 코드를 붙여넣으세요</b><textarea spellcheck="false" placeholder="${it.pk==='jsx'?'export default function App(){ return <div>…</div> }':'<div>작품소개 HTML…</div>'}"></textarea><div><button type="button" class="tb" id="dkgo">▶ 미리보기</button></div></div>`;
   $('#dkgo').onclick=()=>{const c=$('#dkpaste textarea').value;if(!c.trim())return;dk.items=dk.items.filter(x=>x!==it);(it.pk==='jsx'?openJsx:openHtml)(c,(it.pk==='jsx'?'붙여넣은 JSX':'붙여넣은 HTML'))};
@@ -975,6 +976,50 @@ function renderRep(b){
  b.querySelectorAll('[data-ha]').forEach(x=>x.onclick=()=>{const r=by(x),h=rooms.get('harin'),f=rooms.get(r.from);if(!h||!f)return;r.read=true;saveReps();deliver(f,{to:h.name,t:'[보고서 전문]\n'+r.t},0);renderDock()});
 }
 $('#repb').onclick=openRep;renderRepBadge();
+// ☁ R2 올리기 — 이 컴퓨터에서 Cloudflare R2로 바로 올린다 (크기 제한 없음, 동시에 8개)
+const r2S={cfg:null,log:'',files:[],busy:false,prefix:localStorage.getItem('bsm-r2prefix')||''};
+function openR2(){const ex=dk.items.find(x=>x.kind==='r2');if(ex){dk.cur=ex.id;$('#app').classList.add('dk');renderDock()}else openDock({kind:'r2',title:'R2 올리기'});fetch('/api/r2/config').then(r=>r.json()).then(c=>{r2S.cfg=c;const it=dk.items.find(x=>x.id===dk.cur);if(it&&it.kind==='r2')renderDock()}).catch(()=>{})}
+async function r2Send(file){
+ if(r2S.busy)return;const c=r2S.cfg;if(!c||!c.hasKey){note('먼저 아래 설정에 R2 열쇠를 넣고 「설정 저장」을 눌러 주세요.');return}
+ r2S.busy=true;r2S.files=[];r2S.log=file.name+' 보내는 중… ('+mb(file.size)+')';renderDock();
+ try{
+  const r=await fetch('/api/r2/upload?name='+encodeURIComponent(file.name)+'&prefix='+encodeURIComponent(r2S.prefix),{method:'POST',body:file});
+  if(!r.ok)throw new Error(await r.text());
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(!l.trim())continue;const ev=JSON.parse(l);
+    if(ev.start)r2S.log=`파일 ${ev.start}개 · ${mb(ev.bytes)} 올리는 중…`;
+    else if(ev.n)r2S.log=`${ev.n} / ${ev.of} 올림${ev.err?' · 실패: '+ev.key+' ('+ev.err+')':''}`;
+    else if(ev.done){r2S.files=ev.files||[];r2S.log=`끝 — 올림 ${ev.ok}개${ev.fail?' · 실패 '+ev.fail+'개':''}`}
+    const el=document.querySelector('#r2log');if(el)el.textContent=r2S.log}}
+ }catch(e){r2S.log='실패: '+e.message}
+ r2S.busy=false;renderDock();
+}
+function renderR2(b){
+ b.className='';const c=r2S.cfg||{};
+ b.innerHTML=`<div id="mon"><div class="mh"><b>☁ R2 올리기</b><span class="mu">이 컴퓨터에서 Cloudflare로 바로 올려요 · 크기 제한 없음</span></div>
+ <section><h4>올릴 위치 (버킷 「${esc(c.bucket||'')}」 안 폴더)</h4><div class="rp"><textarea rows="1" id="r2prefix" placeholder="예: M12/  (비우면 맨 위)">${esc(r2S.prefix)}</textarea></div>
+ <div id="r2drop" style="margin:10px 0;padding:26px;border:2px dashed var(--rose);border-radius:14px;text-align:center;cursor:pointer">${r2S.busy?'올리는 중…':'여기에 zip · 파일을 끌어다 놓거나 눌러서 고르세요<br><small class="mu">zip은 풀어서 안의 파일들을 올려요 (알집 alz · egg는 안 돼요)</small>'}</div><input type="file" id="r2file" multiple hidden>
+ <p id="r2log" class="mu">${esc(r2S.log)}</p>
+ ${r2S.files.length?`<div class="row" style="margin:6px 0"><button type="button" class="tb" id="r2copy">주소 전체 복사 (${r2S.files.filter(f=>!f.err).length}개)</button></div><div style="max-height:320px;overflow:auto;font-size:12px">${r2S.files.map(f=>`<div style="padding:2px 0${f.err?';color:#e5484d':''}">${f.err?'✕ '+esc(f.key)+' — '+esc(f.err):`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a> <span class="mu">${mb(f.size)}</span>`}</div>`).join('')}</div>`:''}</section>
+ <details${c.hasKey?'':' open'}><summary>설정 ${c.hasKey?'· 열쇠 들어 있음':'· 열쇠를 넣어 주세요'}</summary>
+ <p class="mu" style="font-size:12px">Cloudflare → R2 → 「API 토큰 관리」에서 「개체 읽기 및 쓰기」 토큰을 만들면 나오는 <b>액세스 키 ID</b>와 <b>비밀 액세스 키</b>를 여기에 붙여 넣어요. 이 컴퓨터에만 저장돼요.</p>
+ <div class="rp" style="flex-direction:column;gap:6px;align-items:stretch">
+ <input id="r2k" placeholder="액세스 키 ID (Access Key ID)" autocomplete="off" style="padding:8px;border-radius:8px;border:1px solid var(--line)">
+ <input id="r2s" type="password" placeholder="비밀 액세스 키 (Secret Access Key)" autocomplete="off" style="padding:8px;border-radius:8px;border:1px solid var(--line)">
+ <input id="r2b" placeholder="버킷" value="${esc(c.bucket||'')}" style="padding:8px;border-radius:8px;border:1px solid var(--line)">
+ <input id="r2p" placeholder="공개 주소 (예: https://brell.uk)" value="${esc(c.public||'')}" style="padding:8px;border-radius:8px;border:1px solid var(--line)">
+ <button type="button" class="tb" id="r2save">설정 저장</button></div></details></div>`;
+ const pf=$('#r2prefix');pf.oninput=()=>{r2S.prefix=pf.value.trim();try{localStorage.setItem('bsm-r2prefix',r2S.prefix)}catch(x){}};
+ const dz=$('#r2drop'),fi=$('#r2file');
+ const go=async fs=>{for(const f of fs){if(f&&f.size)await r2Send(f)}};
+ dz.onclick=()=>{if(!r2S.busy)fi.click()};fi.onchange=e=>{const fs=[...e.target.files];e.target.value='';go(fs)};
+ dz.ondragover=e=>{e.preventDefault();e.stopPropagation()};dz.ondrop=e=>{e.preventDefault();e.stopPropagation();go([...(e.dataTransfer?.files||[])])};
+ const cp=$('#r2copy');if(cp)cp.onclick=()=>{navigator.clipboard.writeText(r2S.files.filter(f=>!f.err).map(f=>f.url).join('\n'));cp.textContent='복사했어요'};
+ $('#r2save').onclick=async()=>{const q={key:$('#r2k').value,secret:$('#r2s').value,bucket:$('#r2b').value,public:$('#r2p').value};const r=await fetch('/api/r2/config',{method:'POST',body:JSON.stringify(q)});if(r.ok){r2S.cfg=await r.json();note(r2S.cfg.hasKey?'R2 설정을 저장했어요.':'저장했어요. 열쇠 두 칸을 모두 넣어야 올릴 수 있어요.');renderDock()}else note('저장 실패: '+await r.text())};
+}
+$('#r2btn').onclick=openR2;
+
 loadMon();setInterval(()=>{if(!document.hidden)loadMon()},DOCKED?300000:60000);
 $('#dkopen').onclick=()=>{if($('#app').classList.contains('dk'))closeDock();else{$('#app').classList.add('dk');renderDock()}};
 $('#dkre').onclick=()=>renderDock();
@@ -1067,6 +1112,7 @@ ${teamText(r)}
 [[/전달]]
 그룹(부 단톡방): ${GROUPS.map(g=>`${g.name}(담당 ${rooms.get(g.lead)?.name||''} · ${g.members.map(id=>rooms.get(id)?.name).join('·')})`).join(' / ')}. 한 그룹 전체에 일을 내릴 때는 [[부:그룹 이름]] 할 일 [[/부]] 블록을 쓴다. 그 그룹 담당이 받아서 소속 부서장에게 나눠 맡기고, 진행은 그 그룹 단톡방에 실시간으로 올라온다.
 다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
+Cloudflare R2(brell.uk)에 파일을 올릴 때는 파일을 읽어서 나르지 않는다. 메신저가 이 PC에서 바로 올린다(크기 제한 없음): PowerShell로 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47321/api/r2/upload -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{paths=@('올릴 파일·폴더·zip의 전체 경로');prefix='M12/'}|ConvertTo-Json))) 를 실행한다. zip은 풀어서 안의 파일들을 올리고, 폴더는 통째로 올린다. 응답 마지막 줄의 files에 올라간 주소(url)가 있다. 실패한 파일(err)이 있으면 그대로 보고한다.
 사이트에 로그인이 필요한 일(에덴·우마이·루나톡·젠잇·챗플 댓글에 답글 달기, 작품 화면에서 누르기 등)은 대표님께 로그인해 달라고 하지 않는다. Chrome 도구(mcp__claude-in-chrome__…)로 대표님 Chrome에 새 탭을 열어 직접 한다. 대표님 Chrome은 이미 로그인돼 있다. 메신저 전용 로그인 창을 띄우지 않는다. 답글은 하나 달 때마다 그 화면에서 실제로 달렸는지 확인하고, 같은 댓글에 두 번 달지 않는다. Chrome 도구가 안 보이면 그 사실만 한 줄로 알린다.
 나이트메어(이미지 앱)를 디버깅 포트 9222로 다룰 때, 프롬프트 칸이 접혀 있거나 캐릭터 패널이 닫혀 있어서 값이 안 들어가면 대표님께 열어 달라고 하지 않는다. 화면 대신 Runtime.evaluate로 window.__nm 을 쓴다(화면이 닫혀 있어도 된다): __nm.gen.getState()의 setBasePrompt·setAdditionalPrompt·setDetailPrompt·setNegativePrompt·generate(), __nm.chars.getState()의 characters·addCharacter({name,prompt,negative,enabled})·updateCharacter(id,{prompt,negative,enabled})·removeCharacter(id). 캐릭터 프롬프트에서 의상은 외형 뒤에 줄을 바꿔 「#의상프롬」 한 줄을 넣고 그 아래에 적는다. 빌려 쓴 칸은 끝에 원래대로 되돌린다.
 Claude가 굳이 안 해도 되는 단순 작업(JSX 단순 수정·아이콘·SVG 소품·반복 변환·초벌 번역처럼 판단이 거의 없는 일)은 GPT에 짬처리로 넘긴다. 답 끝에 아래 블록을 붙이면 메신저가 대표님 PC에서 ChatGPT를 열고 지시문을 넣어 준다. 지시문은 GPT가 이 대화를 몰라도 혼자 할 수 있게 쓴다: 목표, 원본(코드·파일 내용 그대로), 지킬 것, 돌려받을 형식. 성인 표현·단어 순화 금지 같은 브렐 규칙도 적는다. 받은 결과는 대표님이 붙여 주면 검수하고 반영한다.
