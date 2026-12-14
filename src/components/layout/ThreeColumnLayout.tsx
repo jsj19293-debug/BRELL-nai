@@ -407,20 +407,13 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     )
     const accountControls = <div className="flex items-center gap-1">{bureauToggle}{accountMenu}{accountSettings}<RemoteControl /><WorkLogButton /><SeedVaultButton />{blurToggle}</div>
 
-    return (
-        <div className="app-backdrop flex flex-col h-screen bg-background overflow-hidden">
-            {/* Custom Title Bar - Only show on Windows (Mac uses native decorations) */}
-            {!isMac && <CustomTitleBar leading={accountControls} navigation={<AnimatedNavBar items={navItems} />} />}
-
-            {/* Main Layout */}
-            <div className="flex flex-1 p-3 gap-3 overflow-hidden">
-                {/* 부서장 메신저 칸 (왼쪽에 펼쳐짐) */}
-                {bureauOpen && <BureauPanel onClose={() => { localStorage.setItem('bureau.open', '0'); setBureauOpen(false) }} />}
-                {/* Left Panel - Prompt Input (Fixed, Rounded Box) */}
+    const docked = bureauOpen
+    const leftAside = (
                 <aside ref={leftPanelRef} className={cn(
+                    docked ? "relative min-w-0 flex-none flex flex-col max-h-[65%] overflow-y-auto border-t border-border/50" :
                     "layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg",
                     (!leftSidebarVisible || fullWidthPage) && "hidden"
-                )} style={{ width: leftSidebarWidth }}>
+                )} style={{ width: docked ? '100%' : leftSidebarWidth }}>
                     {/* Header - Preset Title & Anlas Display */}
                     <div className="h-14 min-w-0 flex items-center justify-between gap-2 px-4">
                         {/* Preset Title + Dialog Trigger */}
@@ -479,8 +472,20 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
 
                     {/* Prompt Panel */}
                     <PromptPanel />
-                    <div className="absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30" onMouseDown={(event) => startPanelResize('left', event)} />
+                    {!docked && <div className="absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30" onMouseDown={(event) => startPanelResize('left', event)} />}
                 </aside>
+    )
+
+    return (
+        <div className="app-backdrop flex flex-col h-screen bg-background overflow-hidden">
+            {/* Custom Title Bar - Only show on Windows (Mac uses native decorations) */}
+            {!isMac && <CustomTitleBar leading={accountControls} navigation={<AnimatedNavBar items={navItems} />} />}
+
+            {/* Main Layout */}
+            <div className="flex flex-1 p-3 gap-3 overflow-hidden">
+                {/* 부서장 메신저 칸 (왼쪽에 펼쳐짐) */}
+                {/* 부서장 왼쪽 풀창이 켜지면 가운데 프롬프트 창은 없애고, 그 안의 줄·버튼은 부서장 아래에 붙인다 */}
+                {bureauOpen ? <BureauPanel footer={leftAside} onClose={() => { localStorage.setItem('bureau.open', '0'); setBureauOpen(false) }} /> : leftAside}
 
                 {/* Center Panel - Page Content (Rounded Box) */}
                 <div className="layout-surface flex-1 flex flex-col min-w-0 bg-card/30 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg">

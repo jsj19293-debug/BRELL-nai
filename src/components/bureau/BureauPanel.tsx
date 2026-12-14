@@ -1,5 +1,5 @@
 // 부서장 메신저 칸: 나이트메어 왼쪽에 펼쳐지는 칸. 같이 켜진 메신저(127.0.0.1:47321)를 그대로 보여 준다.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bug, ExternalLink, RotateCw, X } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
@@ -19,7 +19,7 @@ export function useBureauMain(): boolean {
     return open
 }
 
-export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embedded?: boolean }) {
+export function BureauPanel({ onClose, embedded, footer }: { onClose?: () => void; embedded?: boolean; footer?: ReactNode }) {
     const [width, setWidth] = useState(() => Number(localStorage.getItem(WIDTH_KEY)) || 520)
     const [alive, setAlive] = useState<boolean | null>(null)
     // 메신저 화면은 한 곳에만 띄운다: 왼쪽 「부서장」 칸이 열려 있으면 프롬프트 칸 쪽은 비워 둔다 (렉 줄이기)
@@ -105,6 +105,7 @@ export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embed
                     </div>
                 )}
             </div>
+            {footer}
             {!embedded && <div className="absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30" onMouseDown={startResize} />}
         </aside>
     )

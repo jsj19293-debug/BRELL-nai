@@ -507,14 +507,14 @@ export function PromptPanel() {
     // 접힌 프롬프트 줄과 아래 버튼들을 위로 붙여서 바로 누를 수 있게 한다 (지우는 것 없음)
     const bureauMain = useBureauMain()
     const allCollapsed = basePromptCollapsed && additionalPromptCollapsed && detailPromptCollapsed && negativePromptCollapsed
-    const compact = bureauMain && allCollapsed && !characterPanelOpen // 캐릭터 칸이 펼쳐지면 원래 높이로
+    const compact = bureauMain // 부서장 아래에 붙은 상태: 높이를 내용만큼만 쓴다
     return (
-        <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden p-2">
+        <div className={cn("min-w-0 flex flex-col p-2", compact ? "flex-none" : "flex-1 h-full overflow-hidden")}>
             {/* Source Image Panel (I2I/Inpaint Mode) */}
             <SourceImagePanel />
 
             {/* Prompt Inputs Area (Flex Grow, No Scroll on Container) - relative 컨테이너 */}
-            <div className={cn("flex flex-col min-h-0 gap-2 mb-2 relative", compact ? "flex-none" : "flex-1")}>
+            <div className={cn("flex flex-col min-h-0 gap-2 mb-2 relative", compact ? (characterPanelOpen ? "flex-none h-[420px]" : "flex-none") : "flex-1")}>
                 {/* Character Prompt Panel (Accordion Style) - 프롬프트 영역 위에 오버레이 */}
                 <CharacterPromptPanel
                     open={characterPanelOpen}
@@ -528,7 +528,7 @@ export function PromptPanel() {
                 {/* Base Prompt - Collapsible */}
                 <div style={{ order: basePromptCollapsed ? 10 : 0 }} className={cn(
                     "flex flex-col transition-all duration-200 overflow-hidden",
-                    basePromptCollapsed ? "flex-none h-[28px]" : "min-h-0 basis-[30%] flex-1"
+                    basePromptCollapsed ? "flex-none h-[28px]" : (compact ? "flex-none h-[170px]" : "min-h-0 basis-[30%] flex-1")
                 )}>
                     <button
                         type="button"
@@ -564,7 +564,7 @@ export function PromptPanel() {
                 {/* Additional Prompt - Collapsible */}
                 <div style={{ order: additionalPromptCollapsed ? 10 : 0 }} className={cn(
                     "flex flex-col transition-all duration-200 overflow-hidden",
-                    additionalPromptCollapsed ? "flex-none h-[28px]" : "min-h-0 basis-[25%] flex-1"
+                    additionalPromptCollapsed ? "flex-none h-[28px]" : (compact ? "flex-none h-[170px]" : (compact ? "flex-none h-[170px]" : "min-h-0 basis-[25%] flex-1"))
                 )}>
                     <button
                         type="button"
@@ -630,7 +630,7 @@ export function PromptPanel() {
                 {/* Negative Prompt - 20% (collapsible, collapses downward) */}
                 <div style={{ order: negativePromptCollapsed ? 10 : 0 }} className={cn(
                     "flex flex-col transition-all duration-200 overflow-hidden",
-                    negativePromptCollapsed ? "flex-none h-[28px]" : "min-h-0 basis-[20%] flex-1"
+                    negativePromptCollapsed ? "flex-none h-[28px]" : (compact ? "flex-none h-[170px]" : "min-h-0 basis-[20%] flex-1")
                 )}>
                     <button
                         type="button"
