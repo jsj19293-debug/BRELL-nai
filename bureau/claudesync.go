@@ -83,11 +83,14 @@ func csBase(n string) string {
 }
 
 func csClaude(pid, org string, ops []map[string]string) (string, []csDoc, error) {
-	cc, err := cdpDial()
+	cc, launched, err := monChrome()
 	if err != nil {
-		return "", nil, errors.New("메신저 창이 꺼져 있어요")
+		return "", nil, err
 	}
 	defer cc.Close()
+	if launched {
+		defer cc.call("", "Browser.close", nil, 5*time.Second)
+	}
 	p, err := cdpNewPage(cc, "about:blank", false)
 	if err != nil {
 		return "", nil, err

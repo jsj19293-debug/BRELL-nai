@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.1';
+const VER='브렐 메신저 3.13.2';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -850,7 +850,7 @@ async function renderCtx(b,it){
   const a=e.target.closest('button[data-a]')?.dataset.a;if(!a)return;
   try{
    if(a==='ext'){const r=await fetch('/api/mon/login?site=claude',{method:'POST'});note(r.ok?'메신저 전용 창에 claude.ai를 열었어요. 거기서 한 번 로그인하고 창을 닫으면, 그다음부터 「⇅ Claude와 맞추기」가 그 로그인으로 돌아요.':'메신저 창 연결 포트가 안 열려 있어요. 메신저를 껐다 켜 주세요.');return}
-   if(a==='sync'){const bt=box.querySelector('[data-a=sync]');bt.disabled=true;bt.textContent='맞추는 중…';try{await claudeSync(false)}finally{renderDock()}return}
+   if(a==='sync'){const bt=box.querySelector('[data-a=sync]');bt.disabled=true;bt.textContent='맞추는 중…';try{await claudeSync(false)}catch(e){if(/로그인이 아직/.test(e.message)){await fetch('/api/mon/login?site=claude',{method:'POST'}).catch(()=>{});note('Claude 로그인 창을 열었어요. 거기서 로그인하고 창을 닫은 뒤 「⇅ Claude와 맞추기」를 한 번 더 눌러 주세요.');return}throw e}finally{renderDock()}return}
    if(a==='new'){let n=prompt('새 파일 이름 (.md로 끝나면 좋아요)','작업개요.md');if(!n)return;n=n.trim();if(!/\.[a-z]+$/i.test(n))n+='.md';await post({name:n,text:''});it.sel=n;it.draft=null;renderDock()}
    else if(a==='up')box.querySelector('input[type=file]').click();
    else if(a==='save'){await post({name:it.sel,text:ta.value});it.orig=ta.value;it.draft=null;note(it.sel+' 저장했어요. 이전 판은 「.이전 판」 폴더에 남겨요.');renderDock()}
