@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.6';
+const VER='브렐 메신저 3.13.7';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -951,16 +951,18 @@ $('#bkfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
  armed=0;b.textContent='전체 리셋';for(const r of rooms.values()){r.th={};r.sids={};r.unread=false;save(r)}
  try{renderList()}catch(x){}try{if(typeof renderRoom==='function')renderRoom()}catch(x){}note('모든 방의 대화 기록과 세션을 비웠어요. 다음 대화부터 새로 시작해요.')}}
 $('#monb').onclick=openMon;
-function openRep(){const ex=dk.items.find(x=>x.kind==='rep');if(ex){dk.cur=ex.id;$('#app').classList.add('dk');renderDock()}else openDock({kind:'rep',title:'보고함'})}
+const repSeen=new Set(); // 이번에 보고함을 열어서 본 보고서 — 본 순간 읽음으로 바뀌고, 다음에 열 때는 목록에서 빠진다
+function openRep(){repSeen.clear();const ex=dk.items.find(x=>x.kind==='rep');if(ex){dk.cur=ex.id;$('#app').classList.add('dk');renderDock()}else openDock({kind:'rep',title:'보고함'})}
 function renderRep(b){
  b.className='';
- const all=[...REPS].reverse(),un=all.filter(x=>!x.read).length,list=window.__repAll?all:all.filter(x=>!x.read); // 기본은 안 읽은 것만 보인다
+ const all=[...REPS].reverse(),un=all.filter(x=>!x.read||repSeen.has(x.id)).length,list=window.__repAll?all:all.filter(x=>!x.read||repSeen.has(x.id));
+ {const nw=all.filter(x=>!x.read);if(nw.length&&!document.hidden&&$('#app').classList.contains('dk')){nw.forEach(x=>{repSeen.add(x.id);x.read=true});saveReps()}} // 기본은 안 읽은 것만 보인다
  const tm=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
- b.innerHTML=`<div id="mon"><div class="mh"><b>📥 보고함</b><span class="mu">안 읽은 것 ${un}건 · 전체 ${all.length}건</span><span class="sp"></span><button type="button" class="tb" id="reptog">${window.__repAll?'안 읽은 것만 보기':'읽은 것도 보기'}</button><button type="button" class="tb" id="repall"${un?'':' disabled'}>모두 읽음</button><button type="button" class="tb" id="repclr"${all.length>un?'':' disabled'}>읽은 것 지우기</button></div>
- ${list.map(x=>`<div class="cm${x.read?'':' new'}" data-id="${x.id}"><div class="m"><b>${esc(x.name||'')}</b><span>${esc(x.dept||'')}</span><span>· ${tm(x.at)}</span><span class="sp"></span><button type="button" class="tb" data-cp>복사</button><button type="button" class="tb" data-ha>문하린에게 넘기기</button>${x.read?'':'<button type="button" class="tb" data-rd>읽음</button>'}<button type="button" class="tb" data-del>지우기</button></div><div class="t">${esc(x.t)}</div></div>`).join('')||`<p class="mu">${all.length?'안 읽은 보고서가 없어요.':'아직 보고서가 없어요. 부서장이 일을 끝내면 여기에 모여요.'}</p>`}</div>`;
+ b.innerHTML=`<div id="mon"><div class="mh"><b>📥 보고함</b><span class="mu">새로 온 것 ${un}건 · 전체 ${all.length}건 (본 보고서는 저절로 읽음이 돼요)</span><span class="sp"></span><button type="button" class="tb" id="reptog">${window.__repAll?'안 읽은 것만 보기':'읽은 것도 보기'}</button><button type="button" class="tb" id="repall"${un?'':' disabled'}>모두 읽음</button><button type="button" class="tb" id="repclr"${all.length>un?'':' disabled'}>읽은 것 지우기</button></div>
+ ${list.map(x=>`<div class="cm${repSeen.has(x.id)?' new':''}" data-id="${x.id}"><div class="m"><b>${esc(x.name||'')}</b><span>${esc(x.dept||'')}</span><span>· ${tm(x.at)}</span><span class="sp"></span><button type="button" class="tb" data-cp>복사</button><button type="button" class="tb" data-ha>문하린에게 넘기기</button><button type="button" class="tb" data-del>지우기</button></div><div class="t">${esc(x.t)}</div></div>`).join('')||`<p class="mu">${all.length?'안 읽은 보고서가 없어요.':'아직 보고서가 없어요. 부서장이 일을 끝내면 여기에 모여요.'}</p>`}</div>`;
  const by=el=>REPS.find(x=>x.id===el.closest('.cm').dataset.id);
  $('#reptog').onclick=()=>{window.__repAll=!window.__repAll;renderDock()};
- $('#repall').onclick=()=>{REPS.forEach(x=>x.read=true);saveReps();renderDock()};
+ $('#repall').onclick=()=>{REPS.forEach(x=>x.read=true);repSeen.clear();saveReps();renderDock()};
  $('#repclr').onclick=()=>{REPS=REPS.filter(x=>!x.read);saveReps();renderDock()};
  b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=()=>{by(x).read=true;saveReps();renderDock()});
  b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const r=by(x);REPS=REPS.filter(y=>y!==r);saveReps();renderDock()});
