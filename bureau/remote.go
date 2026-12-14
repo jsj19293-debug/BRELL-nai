@@ -387,14 +387,25 @@ func handleLogin2(w http.ResponseWriter, r *http.Request) {
 		open = "$c=@(\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\",\"$env:LOCALAPPDATA\\Google\\Chrome\\Application\\chrome.exe\") | ?{Test-Path $_} | Select-Object -First 1; " +
 			"if($c){Start-Process -FilePath $c -ArgumentList @('--user-data-dir=\"" + prof + "\"','--no-first-run','--no-default-browser-check','--new-window',('\"'+$u+'\"'))}else{Start-Process msedge -ArgumentList @('--inprivate',('\"'+$u+'\"'))}"
 	}
-	ps += "Write-Host '" + label + " 로그인: 로그인용 브라우저 창이 따로 열려요. 거기서 " + label + "(으)로 쓸 계정으로 로그인하고 승인하세요. 브라우저에 코드가 나오면 여기에 붙여 넣고 Enter.' -ForegroundColor Yellow; " +
-		"$done=$false; & '" + bin + "' auth login 2>&1 | ForEach-Object { $l=\"$_\"; Write-Host $l; if(-not $done -and $l -match '(https://\\S+)'){ $done=$true; $u=$Matches[1]; " +
-		// 코드를 붙여 넣지 않아도 되게: 로그인 프로그램이 이 컴퓨터에서 기다리는 포트를 찾아, 승인하면 그쪽으로 바로 돌아오는 주소로 연다
-		"try{ $ids=@($PID); for($i=0;$i -lt 4;$i++){ $ids+=@(Get-CimInstance Win32_Process | ?{$ids -contains $_.ParentProcessId} | %{$_.ProcessId}); $ids=$ids | Select-Object -Unique }; " +
-		"$port=(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ?{$ids -contains $_.OwningProcess -and $_.OwningProcess -ne $PID} | Select-Object -First 1).LocalPort; " +
-		"if($port){ $u=$u -replace 'redirect_uri=[^&]+',('redirect_uri='+[uri]::EscapeDataString('http://localhost:'+$port+'/callback')); Write-Host '승인만 하면 이 창이 저절로 넘어가요. 코드는 안 넣어도 돼요.' -ForegroundColor Yellow } }catch{}; " +
-		"try{ " + open + " }catch{ Write-Host '브라우저를 못 열었어요. 위 주소를 복사해 브라우저에 붙여 넣어 주세요.' -ForegroundColor Red } } }; " +
-		"Write-Host '--- 로그인 상태 ---' -ForegroundColor Yellow; & '" + bin + "' auth status; Write-Host '위에 loggedIn 이 true 면 끝났어요. 이 창은 닫아도 돼요.' -ForegroundColor Yellow"
+	// 검은 창에 코드를 붙여 넣는 게 잘 안 돼서: 브라우저에서 「코드 복사」만 누르면 이 창이 복사된 코드를 받아 로그인 프로그램에 직접 넣는다.
+	ps += `Write-Host '` + label + ` 로그인: 로그인용 브라우저 창이 열려요. 거기서 ` + label + `(으)로 쓸 계정으로 로그인하고 승인한 뒤, 「코드 복사」 버튼만 누르세요. 여기에 붙여 넣을 필요 없어요.' -ForegroundColor Yellow
+$psi=New-Object Diagnostics.ProcessStartInfo
+$psi.FileName='cmd.exe'; $psi.Arguments='/c ""` + bin + `" auth login"'; $psi.UseShellExecute=$false
+$psi.RedirectStandardInput=$true; $psi.RedirectStandardOutput=$true; $psi.CreateNoWindow=$true
+$psi.StandardOutputEncoding=[Text.Encoding]::UTF8
+$p=[Diagnostics.Process]::Start($psi)
+$clip={ try{ ((Get-Clipboard -Raw) -replace '\s','') }catch{ '' } }
+$last=& $clip; $buf=''; $done=$false; $fed=$false
+$chars=New-Object char[] 4096; $t=$p.StandardOutput.ReadAsync($chars,0,4096)
+while(-not $p.HasExited){
+  if($t.IsCompleted){ $n=$t.Result; if($n -gt 0){ $s=New-Object string($chars,0,$n); $buf+=$s; if($s -notmatch 'Paste code'){ Write-Host $s -NoNewline } }; $t=$p.StandardOutput.ReadAsync($chars,0,4096) }
+  if(-not $done -and $buf -match '(https://\S+)'){ $done=$true; $u=$Matches[1]; try{ ` + open + ` }catch{ Write-Host '브라우저를 못 열었어요. 위 주소를 복사해 브라우저에 붙여 넣어 주세요.' -ForegroundColor Red }; Write-Host ''; Write-Host '브라우저에서 승인한 뒤 「코드 복사」를 누르면 여기서 알아서 받아요. 기다리는 중...' -ForegroundColor Yellow }
+  $c=& $clip
+  if($c -and $c -ne $last){ $last=$c; if($c -match '^[A-Za-z0-9_\-]{20,}#[A-Za-z0-9_\-]{20,}$'){ $fed=$true; Write-Host '코드를 받았어요. 로그인하는 중...' -ForegroundColor Yellow; $p.StandardInput.WriteLine($c); $p.StandardInput.Flush() } }
+  Start-Sleep -Milliseconds 300
+}
+Write-Host ''; Write-Host '--- 로그인 상태 ---' -ForegroundColor Yellow; & '` + bin + `' auth status
+Write-Host '위에 loggedIn 이 true 면 끝났어요. 이 창은 닫아도 돼요. false 면 「` + label + ` 로그인」을 다시 눌러 주세요.' -ForegroundColor Yellow`
 	// 새 콘솔 창으로 띄운다. 그냥 띄우면 입력이 비어 있는 채로 물려받아 창이 떴다가 바로 닫힌다.
 	c := exec.Command("cmd", "/c", "start", "", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encPS(ps))
 	hide(c)
