@@ -130,5 +130,75 @@ async (mode, arg) => {
     }
     return { works, cmts: out };
   }
+  if (mode === 'genit-find') {
+    // 대시보드 작품 목록에서 제목으로 작품 주소를 찾는다
+    await waitFor(/총 메시지/);
+    for (const a of document.querySelectorAll('a[href*="/contents/"]')) {
+      let p = a;
+      for (let n = 0; n < 8 && p; n++, p = p.parentElement) if ((p.innerText || '').includes(arg.title)) return { url: a.href.split('?')[0] + '?tab=comments' };
+    }
+    return { err: 'notfound', login: needLogin() };
+  }
+  if (mode === 'reply') {
+    // 댓글 밑 「답글」을 눌러 입력 칸을 열고, 글을 넣고, 등록을 누른다
+    const norm = t => String(t || '').replace(/\s+/g, ' ').trim();
+    const snip = norm(String(arg.text || '').split('\n')[0]).slice(0, 18);
+    const vis = e => !!(e && e.offsetParent);
+    await sleep(2500);
+    if (arg.plat === 'uumai') {
+      await waitFor(/(^|\n)\s*대화\s*\n/);
+      const tab = [...document.querySelectorAll('button[role=tab]')].find(e => /^댓글\s*\d+$/.test((e.innerText || '').trim()));
+      if (tab) { fire(tab); await waitFor(/(^|\n)\s*등록\s*\n/, 8000); }
+      const sb = [...document.querySelectorAll('button')].find(e => (e.innerText || '').trim() === '좋아요순');
+      if (sb) { fire(sb); await sleep(800); const mi = [...document.querySelectorAll('[role=menuitem]')].find(e => (e.innerText || '').trim() === '최신순'); if (mi) { fire(mi); await sleep(2500); } }
+    }
+    if (arg.plat === 'eden') { const t = [...document.querySelectorAll('button')].find(e => (e.innerText || '').trim() === '댓글'); if (t) { fire(t); await sleep(1500); } }
+    const findBtn = () => {
+      const bs = [...document.querySelectorAll('button,a,span,div')].filter(e => /^답글( 달기)?$/.test((e.innerText || '').trim()) && vis(e) && !e.querySelector('button,a'));
+      for (const b of bs) {
+        let p = b;
+        for (let n = 0; n < 8 && p.parentElement; n++) {
+          p = p.parentElement;
+          const t = norm(p.innerText);
+          if (t.length > 4000) break;
+          if (t.includes(arg.author) && (!snip || t.includes(snip))) return b;
+        }
+      }
+      return null;
+    };
+    let btn = findBtn();
+    for (let k = 0; k < 6 && !btn; k++) {
+      window.scrollTo(0, document.body.scrollHeight);
+      const more = [...document.querySelectorAll('button,a')].find(e => /^(더보기|더 보기|댓글 더보기|더 불러오기)$/.test((e.innerText || '').trim()) && vis(e));
+      if (more) fire(more);
+      await sleep(1500);
+      btn = findBtn();
+    }
+    if (!btn) return { err: needLogin() ? 'login' : 'notfound' };
+    const before = new Set(document.querySelectorAll('textarea,[contenteditable=true]'));
+    btn.scrollIntoView({ block: 'center' }); await sleep(300);
+    fire(btn); await sleep(1500);
+    let ta = [...document.querySelectorAll('textarea,[contenteditable=true]')].find(e => !before.has(e) && vis(e));
+    if (!ta) {
+      // 입력 칸이 미리 있던 사이트: 버튼 다음에 오는 보이는 칸
+      ta = [...document.querySelectorAll('textarea,[contenteditable=true]')].filter(vis).find(e => btn.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    if (!ta) return { err: needLogin() ? 'login' : 'nobox' };
+    ta.focus();
+    if (ta.tagName === 'TEXTAREA') {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, arg.reply);
+      ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true }));
+    } else { document.execCommand('insertText', false, arg.reply); }
+    await sleep(600);
+    let sub = null, p = ta;
+    for (let n = 0; n < 7 && p.parentElement && !sub; n++) {
+      p = p.parentElement;
+      sub = [...p.querySelectorAll('button,input[type=submit]')].find(e => /^(등록|답글 달기|답글 등록|답글달기|작성|댓글 등록|전송|확인)$/.test((e.innerText || e.value || '').trim()) && vis(e) && e !== btn);
+    }
+    if (!sub) return { err: 'nosubmit' };
+    if (sub.disabled) return { err: 'disabled' };
+    fire(sub); await sleep(3500);
+    return { ok: true };
+  }
   return { err: 'mode' };
 }

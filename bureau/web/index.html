@@ -69,7 +69,7 @@ html.docked *,html.docked *::before,html.docked *::after{animation:none!importan
 #mon h4{margin:4px 0}#mon .pl{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff}
 .pl.eden{background:#7c5cff}.pl.uumai{background:#ff8a00}.pl.luna{background:#3b82f6}.pl.chatple{background:#10b981}.pl.genit{background:#e5484d}
 #mon .cm{border:1px solid var(--line,#8883);border-radius:10px;padding:8px 10px;background:light-dark(#fff,#1d1626)}#mon .cm.new{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d55}
-#mon .cm .t{white-space:pre-wrap;margin:4px 0}#mon .cm .m{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mon .cm .m .sp{flex:1}
+#mon .cm .t{white-space:pre-wrap;margin:4px 0}#mon .cm .rp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}#mon .cm .rp textarea{flex:1;min-width:180px;resize:vertical;border:1px solid var(--line,#8883);border-radius:8px;padding:6px 8px;font:inherit;background:transparent;color:inherit}#mon .cm .m{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mon .cm .m .sp{flex:1}
 #mon table{border-collapse:collapse;width:100%;font-size:13px}#mon td,#mon th{padding:5px 8px;border-bottom:1px solid var(--line,#8883);text-align:right;white-space:nowrap}#mon td:first-child,#mon th:first-child{text-align:left;white-space:normal}
 #mon .er{color:#e5484d;font-size:12px}
 #mon .lg{display:grid;gap:6px;border:1px dashed var(--line,#8885);border-radius:10px;padding:8px 10px}#mon .lg div{display:flex;flex-wrap:wrap;gap:6px}#mon .lg .need{border-color:#e5484d;color:#e5484d}
@@ -876,7 +876,9 @@ async function loadMon(){
  }catch(e){}
 }
 function openMon(){const ex=dk.items.find(x=>x.kind==='mon');if(ex){dk.cur=ex.id;$('#app').classList.add('dk');renderDock()}else openDock({kind:'mon',title:'알림'});loadMon()}
+const monDraft={},monNote={};
 function renderMon(b){
+ if(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('[data-rp]'))return; // 답글 쓰는 중에는 화면을 다시 그리지 않는다
  const s=monSt;b.className='';
  if(!s){b.innerHTML='<p style="color:var(--mute)">불러오는 중…</p>';return}
  const rows=s.rows||[],cm=s.cmts||[];
@@ -884,7 +886,7 @@ function renderMon(b){
  const byP={};for(const r of rows)(byP[r.plat]=byP[r.plat]||[]).push(r);
  const ago=t=>{if(!t)return '아직 안 읽음';const m=Math.round((Date.now()/1000-t)/60);return m<1?'방금':m<60?m+'분 전':Math.round(m/60)+'시간 전'};
  const unread=cm.filter(c=>!c.read),old=cm.filter(c=>c.read).slice(0,30);
- const card=c=>`<div class="cm${c.read?'':' new'}" data-k="${esc(c.key)}"><div class="m"><span class="pl ${esc(c.plat)}">${esc(PLAT[c.plat]||c.plat)}</span><b>${esc(c.work)}</b><span>· ${esc(c.author)}</span><span>· ${esc(c.time)}</span><span class="sp"></span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">사이트에서 열기</a>`:''}${c.read?'':'<button type="button" class="tb" data-rd>읽음</button>'}</div><div class="t">${esc(c.text)}</div></div>`;
+ const card=c=>`<div class="cm${c.read?'':' new'}" data-k="${esc(c.key)}"><div class="m"><span class="pl ${esc(c.plat)}">${esc(PLAT[c.plat]||c.plat)}</span><b>${esc(c.work)}</b><span>· ${esc(c.author)}</span><span>· ${esc(c.time)}</span><span class="sp"></span>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">사이트에서 열기</a>`:''}${c.read?'':'<button type="button" class="tb" data-rd>읽음</button>'}</div><div class="t">${esc(c.text)}</div><div class="rp"><textarea rows="1" placeholder="답글 (Enter 등록 · Shift+Enter 줄바꿈)" data-rp>${esc(monDraft[c.key]||'')}</textarea><button type="button" class="tb" data-rs>답글 달기</button><small class="mu" data-rm>${esc(monNote[c.key]||'')}</small></div></div>`;
  const tbl=Object.keys(PLAT).filter(p=>byP[p]).map(p=>`<h4><span class="pl ${p}">${PLAT[p]}</span> 합계 ${fmtN(byP[p].reduce((a,r)=>a+r.now,0))} · 오늘 ${fmtD(byP[p].reduce((a,r)=>a+(r.today||0),0))}</h4><table><tr><th>작품</th><th>지금</th><th>오늘</th><th>어제</th><th>7일</th></tr>${byP[p].map(r=>`<tr><td>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}${r.approx?' <small class="mu">(사이트 표시가 반올림)</small>':''}</td><td>${fmtN(r.now)}</td><td>${fmtD(r.today)}${r.since?'<br><small class="mu">'+r.since+'</small>':''}</td><td>${fmtD(r.yday)}</td><td>${fmtD(r.week)}</td></tr>`).join('')}</table>`).join('');
  const st=Object.keys(PLAT).map(p=>`<span><span class="pl ${p}">${PLAT[p]}</span> ${ago((s.last||{})[p])}${(s.err||{})[p]?` <span class="er">${esc(s.err[p])}</span>`:''}</span>`).join(' ');
  b.innerHTML=`<div id="mon"><div class="mh"><b>🔔 새 댓글 · 채팅수</b><span class="mu">5분마다 메신저가 직접 확인${s.running?' · <b>지금 읽는 중…</b>':''}</span><span class="sp"></span><button type="button" class="tb" id="monnow">지금 확인</button><button type="button" class="tb" id="monall"${unread.length?'':' disabled'}>모두 읽음</button></div>
@@ -897,6 +899,12 @@ function renderMon(b){
  $('#monnow').onclick=async e=>{e.target.disabled=true;e.target.textContent='확인 중…';try{await fetch('/api/mon/refresh',{method:'POST'})}catch(x){}for(const t of [5e3,3e4,6e4,12e4,2e5])setTimeout(loadMon,t)};
  b.querySelectorAll('[data-lg]').forEach(x=>x.onclick=async()=>{x.disabled=true;const r=await fetch('/api/mon/login?site='+x.dataset.lg,{method:'POST'});x.disabled=false;x.textContent=r.ok?(x.textContent.split(' ·')[0]+' · 열었어요 — 로그인 후 창을 닫으세요'):'메신저 창이 꺼져 있어요'});
  $('#monall').onclick=async()=>{await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({all:true})});loadMon()};
+ b.querySelectorAll('.cm').forEach(el=>{const k=el.dataset.k,ta=el.querySelector('[data-rp]'),bt=el.querySelector('[data-rs]'),nm=el.querySelector('[data-rm]');if(!ta)return;
+  ta.oninput=()=>{monDraft[k]=ta.value};
+  const send=async()=>{const text=ta.value.trim();if(!text||bt.disabled)return;bt.disabled=true;ta.disabled=true;monNote[k]=nm.textContent='사이트에 등록하는 중… (20초쯤)';
+   try{const r=await fetch('/api/mon/reply',{method:'POST',body:JSON.stringify({key:k,text})});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok){delete monDraft[k];ta.value='';monNote[k]=nm.textContent='답글을 달았어요 ✓'}else{monNote[k]=nm.textContent='못 달았어요: '+(j.err||'알 수 없는 오류')}}catch(x){monNote[k]=nm.textContent='못 달았어요: 메신저에 연결이 안 돼요'}
+   bt.disabled=false;ta.disabled=false};
+  bt.onclick=send;ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}});
  b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=async()=>{const k=x.closest('.cm').dataset.k;await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({keys:[k]})});loadMon()});
 }
 // 전체 리셋: 방마다 쌓인 대화 기록과 Claude 세션(이어 쓰기)을 비운다. 쌓인 기록을 매번 다시 읽느라 드는 토큰을 없앤다.

@@ -47,6 +47,9 @@ func startMonLoop() {
 }
 
 type pageRes struct {
+	OK    bool            `json:"ok"`
+	Err   string          `json:"err"`
+	URL   string          `json:"url"`
 	IDs   json.RawMessage `json:"ids"`
 	Login bool            `json:"login"`
 	Skip  bool            `json:"skip"`
@@ -58,7 +61,7 @@ type pageRes struct {
 func monEval(p *cdpPage, mode string, arg any) (*pageRes, error) {
 	a, _ := json.Marshal(arg)
 	m, _ := json.Marshal(mode)
-	v, err := p.Eval("("+strings.TrimSpace(stripLeadingComment(monPageJS))+")("+string(m)+","+string(a)+")", 120*time.Second)
+	v, err := p.Eval("("+strings.TrimSpace(stripLeadingComment(monScript()))+")("+string(m)+","+string(a)+")", 120*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -291,4 +294,133 @@ func monStatus() (bool, map[string]bool) {
 		m[k] = v
 	}
 	return monRunning, m
+}
+
+// 읽기 스크립트는 메신저 폴더(web/monpage.js)에 새 파일이 있으면 그것을 쓴다 → 설치판을 다시 안 만들고 고칠 수 있다
+func monScript() string {
+	if b, err := readWeb("monpage.js"); err == nil && len(b) > 200 {
+		return string(b)
+	}
+	return monPageJS
+}
+
+// 읽기·답글에 쓰는 Chrome에 붙는다. 없으면 보이지 않게 띄운다.
+func monChrome() (cc *cdpConn, launched bool, err error) {
+	cc, err = cdpDial()
+	if err == nil {
+		return cc, false, nil
+	}
+	if monProfileBusy() {
+		return nil, false, errors.New("로그인 창이 열려 있어요. 그 창을 닫은 뒤 다시 눌러 주세요")
+	}
+	if launchMonChrome(false, "about:blank") != nil {
+		return nil, false, errors.New("Chrome을 못 찾았어요")
+	}
+	for i := 0; i < 20 && err != nil; i++ {
+		time.Sleep(500 * time.Millisecond)
+		cc, err = cdpDial()
+	}
+	if err != nil {
+		return nil, false, errors.New("Chrome을 못 띄웠어요")
+	}
+	return cc, true, nil
+}
+
+var monReplyErr = map[string]string{
+	"login":    "이 사이트에 로그인이 안 돼 있어요. 위 「로그인 관리」에서 한 번 로그인해 주세요",
+	"notfound": "사이트에서 그 댓글을 못 찾았어요 (지워졌거나 아직 안 불러와졌어요)",
+	"nobox":    "답글 입력 칸이 안 열렸어요",
+	"nosubmit": "등록 버튼을 못 찾았어요",
+	"disabled": "등록 버튼이 눌리지 않아요",
+}
+
+// 🔔 댓글 밑에서 바로 답글을 단다
+func handleMonReply(w http.ResponseWriter, r *http.Request) {
+	var q struct{ Key, Text string }
+	if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&q) != nil || q.Key == "" || strings.TrimSpace(q.Text) == "" {
+		http.Error(w, "bad", 400)
+		return
+	}
+	fail := func(m string) { json.NewEncoder(w).Encode(map[string]any{"ok": false, "err": m}) }
+	monMu.Lock()
+	var c *monCmt
+	for _, x := range monLoad().Cmts {
+		if x.Key == q.Key {
+			cp := *x
+			c = &cp
+		}
+	}
+	monMu.Unlock()
+	if c == nil {
+		fail("그 댓글을 못 찾았어요")
+		return
+	}
+	// 읽기와 겹치지 않게 차례를 기다린다
+	for i := 0; i < 240; i++ {
+		monRunMu.Lock()
+		if !monRunning {
+			monRunning = true
+			monRunMu.Unlock()
+			break
+		}
+		monRunMu.Unlock()
+		if i == 239 {
+			fail("지금 사이트를 읽는 중이에요. 잠시 뒤 다시 눌러 주세요")
+			return
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	defer func() { monRunMu.Lock(); monRunning = false; monRunMu.Unlock() }()
+	cc, launched, err := monChrome()
+	if err != nil {
+		fail(err.Error())
+		return
+	}
+	defer cc.Close()
+	if launched {
+		defer cc.call("", "Browser.close", nil, 5*time.Second)
+	}
+	p, err := cdpNewPage(cc, "about:blank", false)
+	if err != nil {
+		fail("Chrome 창을 못 열었어요")
+		return
+	}
+	defer p.Close()
+	u := c.URL
+	if c.Plat == "genit" {
+		p.Goto("https://genit.ai/ko/dashboard/works")
+		f, e := monEval(p, "genit-find", map[string]string{"title": c.Work})
+		if e != nil || f == nil || f.URL == "" {
+			fail(monReplyErr["login"])
+			return
+		}
+		u = f.URL
+	}
+	if u == "" {
+		fail("댓글 주소가 없어요")
+		return
+	}
+	p.Goto(u)
+	res, err := monEval(p, "reply", map[string]string{"plat": c.Plat, "author": c.Author, "text": c.Text, "reply": strings.TrimSpace(q.Text)})
+	if err != nil || res == nil {
+		fail("사이트가 응답하지 않았어요")
+		return
+	}
+	if !res.OK {
+		m := monReplyErr[res.Err]
+		if m == "" {
+			m = "사이트에서 등록하지 못했어요"
+		}
+		fail(m)
+		return
+	}
+	monMu.Lock()
+	for _, x := range monLoad().Cmts {
+		if x.Key == q.Key {
+			x.Read = true
+		}
+	}
+	monSave()
+	monMu.Unlock()
+	json.NewEncoder(w).Encode(map[string]any{"ok": true})
 }
