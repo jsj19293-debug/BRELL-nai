@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { ImageIcon, ImagePlus, Download, Copy, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useGenerationStore } from '@/stores/generation-store'
+import { useCadybookStore } from '@/stores/cadybook-store'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { MetadataDialog } from '@/components/metadata/MetadataDialog'
@@ -548,6 +549,7 @@ export default function MainMode() {
                                 onSaveSeed={() => { if (previewImage) void saveSeedFromImage(previewImage) }}
                                 onLockSeed={() => { if (previewImage) void lockSeedFromImage(previewImage) }}
                                 onAddReference={handleAddAsReference}
+                                onAddToCadybook={() => { if (previewImage) useCadybookStore.getState().setPendingImage(previewImage) }}
                                 onLoadMetadata={handleLoadMetadata}
                                 onOpenFolder={handleOpenFolder}
                                 onR2DirectUpload={() => setR2DirectUploadOpen(true)}

@@ -28,6 +28,7 @@ const CensorReview = lazy(() => import('@/pages/CensorReview'))
 const FileTools = lazy(() => import('@/pages/FileTools'))
 const CoverStudio = lazy(() => import('@/pages/CoverStudio'))
 const Inbox = lazy(() => import('@/pages/Inbox'))
+const CadyBook = lazy(() => import('@/pages/CadyBook'))
 
 function AppContent() {
     // Scene generation hook at App level - persists across page navigation
@@ -78,6 +79,7 @@ function AppContent() {
                         <Route path="/censor" element={<CensorReview />} />
                         <Route path="/filetools" element={<FileTools />} />
                         <Route path="/cover" element={<CoverStudio />} />
+                        <Route path="/cadybook" element={<CadyBook />} />
                         <Route path="/library" element={<Library />} />
                         <Route path="/inbox" element={<Inbox />} />
                         <Route path="/cloud-r2" element={<CloudR2 />} />

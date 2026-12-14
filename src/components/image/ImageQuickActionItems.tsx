@@ -1,4 +1,4 @@
-import { Brush, Cloud, Copy, Eraser, FileSearch, FolderOpen, Image as ImageIcon, Paintbrush, RotateCcw, Lock, Save, Sprout, Users, Wand2 } from 'lucide-react'
+import { Brush, Cloud, Copy, Eraser, FileSearch, FolderOpen, Image as ImageIcon, Paintbrush, RotateCcw, Lock, Save, Shirt, Sprout, Users, Wand2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -21,6 +21,8 @@ interface ImageQuickActionItemsProps {
     /** 현재 시드값 고정 */
     onLockSeed?: () => void
     onAddReference?: () => void
+    /** 캐디북에 캐릭터로 추가 (레퍼런스 + 캐릭터 프롬프트를 같이 저장) */
+    onAddToCadybook?: () => void
     onLoadMetadata?: () => void
     onOpenFolder?: () => void
     folderDisabled?: boolean
@@ -42,6 +44,7 @@ export function ImageQuickActionItems({
     onSaveSeed,
     onLockSeed,
     onAddReference,
+    onAddToCadybook,
     onLoadMetadata,
     onOpenFolder,
     folderDisabled = false,
@@ -56,7 +59,7 @@ export function ImageQuickActionItems({
     const hasPrimaryActions = Boolean(onOpenSmartTools)
     const hasEditorActions = Boolean(onInpaint || onI2I || onDrawOver || onPostprocess || onSaveSeed || onLockSeed)
     const hasToolActions = hasPrimaryActions || hasEditorActions
-    const hasReferenceActions = Boolean(onAddReference || onLoadMetadata || onOpenFolder)
+    const hasReferenceActions = Boolean(onAddReference || onAddToCadybook || onLoadMetadata || onOpenFolder)
 
     return (
         <>
@@ -78,6 +81,7 @@ export function ImageQuickActionItems({
 
             {hasToolActions && hasReferenceActions && <ContextMenuSeparator />}
             {onAddReference && <ContextMenuItem onClick={onAddReference}><Users className="mr-2 h-4 w-4 text-emerald-400" />{t('actions.addAsRef')}</ContextMenuItem>}
+            {onAddToCadybook && <ContextMenuItem onClick={onAddToCadybook} data-add-cadybook><Shirt className="mr-2 h-4 w-4 text-pink-400" />캐디북에 추가 (캐릭터 + 레퍼런스)</ContextMenuItem>}
             {onLoadMetadata && <ContextMenuItem onClick={onLoadMetadata}><FileSearch className="mr-2 h-4 w-4 text-yellow-400" />{t('metadata.loadFromImage')}</ContextMenuItem>}
             {onOpenFolder && <ContextMenuItem onClick={onOpenFolder} disabled={folderDisabled}><FolderOpen className="mr-2 h-4 w-4 text-orange-400" />{t('actions.openFolder')}</ContextMenuItem>}
 

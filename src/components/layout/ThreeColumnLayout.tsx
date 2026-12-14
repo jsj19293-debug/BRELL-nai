@@ -8,6 +8,7 @@ import { HistoryPanel } from './HistoryPanel'
 import { AnimatedNavBar } from './AnimatedNavBar'
 import { CustomTitleBar } from './CustomTitleBar'
 import { RemoteControl } from '@/components/RemoteControl'
+import { CadyAddHost } from '@/components/cadybook/CadyEntryDialog'
 import { BureauPanel } from '@/components/bureau/BureauPanel'
 import { WorkLogButton } from '@/components/account/WorkLogDialog'
 import { AnlasDelta } from '@/components/account/AnlasDelta'
@@ -31,6 +32,7 @@ import {
     Home,
     Film,
     Clapperboard,
+    Shirt,
     FolderOpen,
     Eye,
     EyeOff,
@@ -271,6 +273,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     const navItems = [
         { path: '/', icon: Home, labelKey: 'nav.main' },
         { path: '/scenes', icon: Film, labelKey: 'nav.scenes' },
+        { path: '/cadybook', icon: Shirt, labelKey: 'nav.cadybook' },
         { path: '/cover', icon: Clapperboard, labelKey: 'nav.cover' },
         { path: '/tools', icon: Wand2, labelKey: 'smartTools.title' },
         { path: '/folders', icon: FolderOpen, labelKey: 'nav.folders' },
@@ -565,6 +568,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
                     <HistoryPanel />
                 </aside>
             </div>
+            <CadyAddHost />
             {randomCharacterDialogOpen && (
                 <Suspense fallback={null}>
                     <SceneRandomCharacterDialog

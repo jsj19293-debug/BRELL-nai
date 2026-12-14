@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Clock, Trash2, FolderOpen, RefreshCw, Image as ImageIcon, Paintbrush, Maximize2, Film, Zap, PenTool, Pencil, Droplets, Smile, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useGenerationStore } from '@/stores/generation-store'
+import { useCadybookStore } from '@/stores/cadybook-store'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { readDir, readFile, remove, writeFile, mkdir, exists, BaseDirectory } from '@tauri-apps/plugin-fs'
@@ -76,6 +77,7 @@ interface HistoryImageItemProps {
     onOpenExifManager: (image: SavedImage) => void
     onExifDirectAction: (image: SavedImage) => void
     onAddAsReference: (image: SavedImage) => void
+    onAddToCadybook: (image: SavedImage) => void
     onInpaint: (image: SavedImage) => void
     onI2I: (image: SavedImage) => void
     onDrawOver: (image: SavedImage) => void
@@ -91,7 +93,7 @@ interface HistoryImageItemProps {
 const HistoryImageItem = memo(function HistoryImageItem({
     image, thumbnail, index, getTypeIcon,
     onImageClick, onDelete, onSaveAs, onCopy, onRegenerate,
-    onOpenSmartTools, onOpenExifManager, onExifDirectAction, onAddAsReference, onInpaint, onI2I, onDrawOver, onSaveSeed, onLockSeed, onOpenFolder, onR2DirectUpload, onLoadMetadata,
+    onOpenSmartTools, onOpenExifManager, onExifDirectAction, onAddAsReference, onAddToCadybook, onInpaint, onI2I, onDrawOver, onSaveSeed, onLockSeed, onOpenFolder, onR2DirectUpload, onLoadMetadata,
     onLoadComplete, onMissing
 }: HistoryImageItemProps) {
     const [localThumbnail, setLocalThumbnail] = useState<string | undefined>(thumbnail)
@@ -212,6 +214,7 @@ const HistoryImageItem = memo(function HistoryImageItem({
                     onSaveSeed={() => onSaveSeed(image)}
                     onLockSeed={() => onLockSeed(image)}
                     onAddReference={() => onAddAsReference(image)}
+                    onAddToCadybook={() => onAddToCadybook(image)}
                     onLoadMetadata={() => onLoadMetadata(image)}
                     onOpenFolder={() => onOpenFolder(image)}
                     folderDisabled={image.isTemporary}
@@ -1107,6 +1110,13 @@ export function HistoryPanel() {
         setImageRefDialogOpen(true)
     }
 
+    // 캐디북에 캐릭터로 추가 (레퍼런스 + 캐릭터 프롬프트)
+    const handleAddToCadybook = async (image: SavedImage) => {
+        let imageData: string
+        try { imageData = await getFullImageData(image) } catch { return }
+        useCadybookStore.getState().setPendingImage(imageData)
+    }
+
     // Inpainting: Open dialog directly with image (source/mode set when mask is saved)
     const handleInpaint = async (image: SavedImage) => {
         let imageData: string
@@ -1208,6 +1218,7 @@ export function HistoryPanel() {
                                 onOpenExifManager={handleOpenExifManager}
                                 onExifDirectAction={handleExifDirectAction}
                                 onAddAsReference={handleAddAsReference}
+                                onAddToCadybook={handleAddToCadybook}
                                 onInpaint={handleInpaint}
                                 onI2I={handleI2I}
                                 onDrawOver={handleDrawOver}
