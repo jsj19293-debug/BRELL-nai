@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var attachExt = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".webp": true, ".gif": true, ".pdf": true, ".txt": true, ".md": true, ".json": true, ".html": true, ".htm": true, ".jsx": true, ".tsx": true, ".csv": true, ".mp4": true, ".webm": true, ".svg": true}
+var attachExt = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".webp": true, ".gif": true, ".pdf": true, ".txt": true, ".md": true, ".json": true, ".html": true, ".htm": true, ".jsx": true, ".tsx": true, ".csv": true, ".mp4": true, ".webm": true, ".svg": true, ".zip": true, ".7z": true, ".rar": true, ".alz": true, ".egg": true, ".tar": true, ".gz": true, ".docx": true, ".xlsx": true, ".pptx": true, ".hwp": true, ".hwpx": true, ".psd": true, ".yaml": true, ".yml": true, ".xml": true, ".css": true, ".js": true, ".ts": true, ".py": true, ".mp3": true, ".wav": true, ".mov": true}
 var attachBad = regexp.MustCompile(`[\\/:*?"<>|\x00-\x1f]`)
 
 // POST /api/attach {folder,name,b64} → 작업 폴더의 「첨부」 폴더에 저장하고 전체 경로를 돌려준다.
