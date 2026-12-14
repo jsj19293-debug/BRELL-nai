@@ -414,7 +414,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
   <pre id="pcout"></pre>
   <div id="rmt" hidden><h3 style="margin:6px 0 4px;font-size:16px">휴대폰 연결 (밖에서도)</h3><p id="rmtst" style="margin:0;font-size:14px"></p>
    <div id="rmtqr" style="display:flex;gap:14px;align-items:center;margin:8px 0"><canvas id="qrc" width="220" height="220" style="background:#fff;border-radius:12px;padding:8px;flex:none"></canvas><p style="margin:0;font-size:14px;line-height:1.6"><b>휴대폰 카메라로 이 QR을 찍으면 바로 연결돼요.</b><br>한 번 연결한 휴대폰은 다음부터 <b>m.brell.uk</b>만 열면 돼요. 홈 화면에 추가하면 앱처럼 써요.</p></div>
-   <div class="btns" style="justify-content:flex-start"><button id="rmtcopy" type="button" class="tb">휴대폰 링크 복사</button><button id="rmtkey" type="button" class="tb">새 열쇠 만들기</button><button id="rmtoff" type="button" class="tb">휴대폰 연결 끄기</button><button id="login2" type="button" class="tb">계정 2 로그인</button></div>
+   <div class="btns" style="justify-content:flex-start"><button id="rmtcopy" type="button" class="tb">휴대폰 링크 복사</button><button id="rmtkey" type="button" class="tb">새 열쇠 만들기</button><button id="rmtoff" type="button" class="tb">휴대폰 연결 끄기</button><button id="login1" type="button" class="ok">계정 1 로그인 (이 컴퓨터에서 처음 한 번)</button><button id="login2" type="button" class="tb">계정 2 로그인</button></div>
    <p style="margin:0;font-size:12.5px;color:var(--mute)">링크를 카톡 「나와의 채팅」 등으로 휴대폰에 보내 열면, 그 휴대폰은 다음부터 m.brell.uk로 바로 들어와요. 링크 안에 열쇠가 있으니 남에게 보내지 마세요. 새 열쇠를 만들면 예전 링크로 연결한 휴대폰은 끊겨요.</p></div>
   <div class="btns">
    <button id="psetup" type="button" class="ok" hidden>연결 점검 (딸깍)</button>
@@ -1304,6 +1304,7 @@ async function ask(r,body,hop=0,ctx=null){
   if(!shown(m)&&!m.choice&&!hs.length)m.err='답이 비어 있어요.';
  }catch(e){
   m.err=e?.code==='none'?'이 화면에서는 메신저 답을 받을 수 없어요.':e?.code==='not_granted'?'Claude 연결을 허락해야 답을 받을 수 있어요.':e?.code==='rate_limited'?'요청이 많아요. 잠깐 쉬었다가 다시 보내 주세요.':e?.name==='AbortError'?'멈췄어요.':'답을 못 받았어요: '+(e?.message||e?.code||'알 수 없는 오류');
+  if(/not logged in|\/login/i.test(String(e?.message||''))){m.err='이 컴퓨터의 Claude Code가 로그인이 안 돼 있어요. 아래 「PC 연결」 → 「계정 1 로그인」을 눌러 한 번 로그인해 주세요.';note('Claude 로그인이 필요해요: 「PC 연결」 → 「계정 1 로그인」')}
   if(e?.code==='not_granted')sample=null;
   if(e?.limit){const o=acct()===2?1:2;m.err=`계정 ${acct()} 한도가 찼어요. 계정 ${o}로 바꿔서 다시 보낼 수 있어요.`;m.limit=true;m.retry=body;note(`계정 ${acct()} 한도가 찼어요. 왼쪽 위 「계정 ${o}」로 바꿔 주세요.`)}
   if(m.t&&e?.name==='AbortError'){m.err='';m.t+='\n(멈춤)';hs=finish(r,m)}
@@ -1576,6 +1577,7 @@ async function loadRemote(post){
 $('#rmtcopy').onclick=()=>{if(!rmtLink){note('휴대폰 연결이 아직 설정 안 됐어요.');return}navigator.clipboard?.writeText(rmtLink).then(()=>note('휴대폰 링크를 복사했어요. 휴대폰으로 보내서 여세요.')).catch(()=>prompt('이 링크를 휴대폰으로 보내세요',rmtLink))};
 $('#rmtkey').onclick=()=>loadRemote({newKey:true}).then(()=>note('새 열쇠를 만들었어요. 휴대폰 링크를 다시 보내 주세요.'));
 $('#rmtoff').onclick=()=>loadRemote({off:true}).then(()=>note('휴대폰 연결을 껐어요.'));
+$('#login1').onclick=()=>fetch('/api/login2?acct=1',{method:'POST'}).then(()=>note('계정 1 로그인 창을 열었어요. 그 창에서 브라우저 승인까지 해 주세요.')).catch(()=>{});
 $('#login2').onclick=()=>fetch('/api/login2',{method:'POST'}).then(()=>note('계정 2 로그인 창을 열었어요. 그 창에서 로그인해 주세요.')).catch(()=>{});
 $('#psetup').onclick=()=>runSetup(false);
 $('#pcbtn').onclick=()=>{if(LOCAL&&!REMOTE)loadRemote();$('#pcmd').value=pc.cmd;$('#pcwd').value=pc.cwd;$('#pmode').value=pc.mode;$('#pcout').textContent=canPC()?'':'설치한 프로그램에서만 PC 연결이 돼요.';open('#pdlg')};

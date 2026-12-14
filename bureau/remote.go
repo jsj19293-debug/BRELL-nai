@@ -366,12 +366,18 @@ func handleLogin2(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "POST", 405)
 		return
 	}
-	d := acctDir(2)
-	os.MkdirAll(d, 0o755)
-	// 속도 규칙도 같이
-	os.WriteFile(filepath.Join(d, "CLAUDE.md"), []byte(speedRules), 0o644)
 	bin := claudeCmd("")
-	ps := "$env:CLAUDE_CONFIG_DIR='" + d + "'; Write-Host '계정 2 로그인: 엔터로 넘기다가 Claude 계정 → 브라우저에서 승인하세요.'; & '" + bin + "'"
+	var ps string
+	if r.URL.Query().Get("acct") == "1" {
+		// 계정 1: 이 컴퓨터의 기본 Claude 로그인 (새 컴퓨터에서 한 번)
+		ps = "Write-Host '계정 1 로그인: 창이 뜨면 /login 을 치고 Enter → 브라우저에서 Claude 계정으로 승인하세요. 끝나면 이 창을 닫으면 돼요.'; & '" + bin + "' '/login'"
+	} else {
+		d := acctDir(2)
+		os.MkdirAll(d, 0o755)
+		// 속도 규칙도 같이
+		os.WriteFile(filepath.Join(d, "CLAUDE.md"), []byte(speedRules), 0o644)
+		ps = "$env:CLAUDE_CONFIG_DIR='" + d + "'; Write-Host '계정 2 로그인: 엔터로 넘기다가 Claude 계정 → 브라우저에서 승인하세요.'; & '" + bin + "'"
+	}
 	c := exec.Command("powershell", "-NoExit", "-Command", ps)
 	if err := c.Start(); err != nil {
 		http.Error(w, err.Error(), 500)
