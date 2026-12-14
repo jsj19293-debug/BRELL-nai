@@ -67,7 +67,7 @@ html.docked *,html.docked *::before,html.docked *::after{animation:none!importan
 #mon .sum{display:flex;flex-wrap:wrap;gap:8px}#mon .sum div{background:light-dark(#fff,#1d1626);border:1px solid var(--line,#8883);border-radius:10px;padding:8px 12px;min-width:110px}#mon .sum small{display:block;color:var(--mute)}#mon .sum strong{font-size:1.15em}
 #mon .up{color:#1f9d55}#mon .dn{color:#e5484d}#mon .mu{color:var(--mute)}
 #mon h4{margin:4px 0}#mon .pl{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff}
-.pl.eden{background:#7c5cff}.pl.uumai{background:#ff8a00}.pl.luna{background:#3b82f6}.pl.chatple{background:#10b981}.pl.genit{background:#e5484d}
+.pl.eden{background:#7c5cff}.pl.uumai{background:#ff8a00}.pl.luna{background:#3b82f6}.pl.chatple{background:#10b981}.pl.genit{background:#e5484d}.pl.babe{background:#ec4899}
 #mon .cm{border:1px solid var(--line,#8883);border-radius:10px;padding:8px 10px;background:light-dark(#fff,#1d1626)}#mon .cm.new{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d55}
 #mon .cm .t{white-space:pre-wrap;margin:4px 0}#mon .cm .rp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}#mon .cm .rp textarea{flex:1;min-width:180px;resize:vertical;border:1px solid var(--line,#8883);border-radius:8px;padding:6px 8px;font:inherit;background:transparent;color:inherit}#mon .cm .m{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mon .cm .m .sp{flex:1}
 #mon table{border-collapse:collapse;width:100%;font-size:13px}#mon td,#mon th{padding:5px 8px;border-bottom:1px solid var(--line,#8883);text-align:right;white-space:nowrap}#mon td:first-child,#mon th:first-child{text-align:left;white-space:normal}
@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.15';
+const VER='브렐 메신저 3.13.16';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -886,7 +886,7 @@ function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt
 $('#ctxbtn').onclick=openCtx;
 $('#dkx').onclick=closeDock;
 // 🔔 알림 — 확장이 5분마다 읽어 온 작품별 채팅수와 새 댓글 (Claude 안 거침)
-const PLAT={eden:'에덴',uumai:'우마이',luna:'루나톡',chatple:'챗플',genit:'젠잇'};
+const PLAT={eden:'에덴',uumai:'우마이',luna:'루나톡',chatple:'챗플',genit:'젠잇',babe:'바베챗'};
 let monSt=null;
 const fmtN=n=>n==null?'—':Number(n).toLocaleString('ko-KR');
 const fmtD=n=>n==null?'<span class="mu">—</span>':`<span class="${n>0?'up':n<0?'dn':'mu'}">${n>0?'+':''}${Number(n).toLocaleString('ko-KR')}</span>`;

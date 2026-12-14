@@ -112,6 +112,22 @@ async (mode, arg) => {
     }
     return { work, cmts: out };
   }
+  if (mode === 'babe-list') {
+    // 바베챗 「캐릭터 관리」: [대화량순] 아래로 「제목 / 공개·비공개 / 대화수 / 좋아요 / 대화」가 작품마다 반복된다. 대화수는 사이트가 반올림해서 보여 준다(73만).
+    if (!(await waitFor(/대화량순|최신순|로그인 \/ 회원가입/))) return { works: [], login: true };
+    await sleep(1500);
+    const ls = L(), s = Math.max(ls.lastIndexOf('대화량순'), ls.lastIndexOf('최신순'));
+    if (s < 0) return { works: [], login: true };
+    const ST = ['공개', '비공개', '링크 공개', '임시 저장'], works = [];
+    for (let i = s + 1; i + 2 < ls.length; i++) {
+      if (!ST.includes(ls[i + 1]) || ST.includes(ls[i]) || ls[i] === '대화') continue;
+      const c = ls[i + 2];
+      if (!/^[\d,.]+\s*[천만KkMm]?$/.test(c)) continue;
+      if (num(c) > 0) works.push({ id: ls[i], title: ls[i], url: location.origin + '/character/my', chats: num(c), approx: approx(c) });
+      i += 2;
+    }
+    return { works, cmts: [] };
+  }
   if (mode === 'chatple-list') { await waitFor(/제작 캐릭터|로그인/); return { ids: [...new Set(links(/chatple\.live\/content\/(\d+)/))], login: !/제작 캐릭터/.test(T()) }; }
   if (mode === 'chatple-detail') {
     await waitFor(/댓글 \d+건/);

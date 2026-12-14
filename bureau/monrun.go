@@ -26,6 +26,7 @@ var monSites = map[string]string{
 	"genit":   "https://genit.ai/ko",
 	"uumai":   "https://uumm.ai/",
 	"chatple": "https://chatple.live/",
+	"babe":    "https://babechat.ai/character/my",
 }
 
 var (
@@ -130,7 +131,7 @@ func monRun() {
 		}
 	}
 	if err != nil {
-		for _, pl := range []string{"luna", "genit", "chatple"} {
+		for _, pl := range []string{"luna", "genit", "chatple", "babe"} {
 			monApply(pl, nil, nil, "Chrome을 못 띄워서 못 읽었어요")
 		}
 		if !edenOK {
@@ -234,6 +235,19 @@ func monRun() {
 			return
 		}
 		monApply("uumai", works, nil, "")
+	}()
+
+	// 바베챗 (「캐릭터 관리」 목록의 대화수. 사이트가 반올림해서 보여 주는 값이다)
+	func() {
+		p.Goto("https://babechat.ai/character/my")
+		r, err := monEval(p, "babe-list", nil)
+		if err != nil || r == nil || len(r.Works) == 0 {
+			setLogin("babe", true)
+			monApply("babe", nil, nil, "바베챗 캐릭터 관리를 못 읽었어요")
+			return
+		}
+		setLogin("babe", false)
+		monApply("babe", r.Works, nil, "")
 	}()
 
 	// 챗플
