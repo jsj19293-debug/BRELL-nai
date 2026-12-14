@@ -388,7 +388,12 @@ func handleLogin2(w http.ResponseWriter, r *http.Request) {
 			"if($c){Start-Process -FilePath $c -ArgumentList @('--user-data-dir=\"" + prof + "\"','--no-first-run','--no-default-browser-check','--new-window',('\"'+$u+'\"'))}else{Start-Process msedge -ArgumentList @('--inprivate',('\"'+$u+'\"'))}"
 	}
 	ps += "Write-Host '" + label + " 로그인: 로그인용 브라우저 창이 따로 열려요. 거기서 " + label + "(으)로 쓸 계정으로 로그인하고 승인하세요. 브라우저에 코드가 나오면 여기에 붙여 넣고 Enter.' -ForegroundColor Yellow; " +
-		"$done=$false; & '" + bin + "' auth login 2>&1 | ForEach-Object { $l=\"$_\"; Write-Host $l; if(-not $done -and $l -match '(https://\\S+)'){ $done=$true; $u=$Matches[1]; try{ " + open + " }catch{ Write-Host '브라우저를 못 열었어요. 위 주소를 복사해 브라우저에 붙여 넣어 주세요.' -ForegroundColor Red } } }; " +
+		"$done=$false; & '" + bin + "' auth login 2>&1 | ForEach-Object { $l=\"$_\"; Write-Host $l; if(-not $done -and $l -match '(https://\\S+)'){ $done=$true; $u=$Matches[1]; " +
+		// 코드를 붙여 넣지 않아도 되게: 로그인 프로그램이 이 컴퓨터에서 기다리는 포트를 찾아, 승인하면 그쪽으로 바로 돌아오는 주소로 연다
+		"try{ $ids=@($PID); for($i=0;$i -lt 4;$i++){ $ids+=@(Get-CimInstance Win32_Process | ?{$ids -contains $_.ParentProcessId} | %{$_.ProcessId}); $ids=$ids | Select-Object -Unique }; " +
+		"$port=(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ?{$ids -contains $_.OwningProcess -and $_.OwningProcess -ne $PID} | Select-Object -First 1).LocalPort; " +
+		"if($port){ $u=$u -replace 'redirect_uri=[^&]+',('redirect_uri='+[uri]::EscapeDataString('http://localhost:'+$port+'/callback')); Write-Host '승인만 하면 이 창이 저절로 넘어가요. 코드는 안 넣어도 돼요.' -ForegroundColor Yellow } }catch{}; " +
+		"try{ " + open + " }catch{ Write-Host '브라우저를 못 열었어요. 위 주소를 복사해 브라우저에 붙여 넣어 주세요.' -ForegroundColor Red } } }; " +
 		"Write-Host '--- 로그인 상태 ---' -ForegroundColor Yellow; & '" + bin + "' auth status; Write-Host '위에 loggedIn 이 true 면 끝났어요. 이 창은 닫아도 돼요.' -ForegroundColor Yellow"
 	// 새 콘솔 창으로 띄운다. 그냥 띄우면 입력이 비어 있는 채로 물려받아 창이 떴다가 바로 닫힌다.
 	c := exec.Command("cmd", "/c", "start", "", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encPS(ps))
