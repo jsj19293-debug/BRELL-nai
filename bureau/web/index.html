@@ -927,7 +927,7 @@ function renderMon(b){
 }
 // 전체 리셋: 방마다 쌓인 대화 기록과 Claude 세션(이어 쓰기)을 비운다. 쌓인 기록을 매번 다시 읽느라 드는 토큰을 없앤다.
 $('#bksave').onclick=async e=>{const b=e.currentTarget,body=snapshot();
- if(LOCAL){try{const r=await fetch('/api/backup/save',{method:'POST',body});const j=await r.json();note(j.ok?'대화를 저장했어요: '+j.path+' · 부서장 세션 기록 '+j.sessions+'개 포함 (폴더를 열었어요. 이 파일을 새 컴퓨터로 옮긴 뒤 「대화 불러오기」)':'저장 실패')}catch(x){note('저장 실패: 메신저에 연결이 안 돼요')}}
+ if(LOCAL){try{const r=await fetch('/api/backup/save',{method:'POST',body});const j=await r.json();note(j.ok?'대화를 저장했어요: '+j.path+' · 부서장 세션 기록 '+j.sessions+'개 · 컨텍스트 파일 '+(j.ctx||0)+'개 · 작업 폴더 파일 '+(j.work||0)+'개'+(j.skipped?' (너무 큰 파일 '+j.skipped+'개는 뺌)':'')+' 포함 (폴더를 열었어요. 이 파일을 새 컴퓨터로 옮긴 뒤 「대화 불러오기」)':'저장 실패')}catch(x){note('저장 실패: 메신저에 연결이 안 돼요')}}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download='부서장-대화-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.json';a.click();note('대화 파일을 내려받았어요')}
  b.textContent='저장했어요';setTimeout(()=>b.textContent='대화 저장하기',3000)};
 $('#bkload').onclick=()=>$('#bkfile').click();
