@@ -377,7 +377,19 @@ func handleLogin2(w http.ResponseWriter, r *http.Request) {
 		ps = "$env:CLAUDE_CONFIG_DIR='" + d + "'; "
 		label = "계정 2"
 	}
-	ps += "Write-Host '" + label + " 로그인: 브라우저에 로그인 페이지가 열려요. 쓸 계정으로 승인하세요. 브라우저에 코드가 나오면 여기에 붙여 넣고 Enter.' -ForegroundColor Yellow; & '" + bin + "' auth login; Write-Host '--- 로그인 상태 ---' -ForegroundColor Yellow; & '" + bin + "' auth status; Write-Host '위에 loggedIn 이 true 면 끝났어요. 이 창은 닫아도 돼요.' -ForegroundColor Yellow"
+	// 창이 다른 창 뒤에 깔려 뜨지 않게 맨 앞으로 올린다
+	ps += "try{Add-Type -Namespace W -Name U -MemberDefinition '[DllImport(\"kernel32.dll\")]public static extern IntPtr GetConsoleWindow();[DllImport(\"user32.dll\")]public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int cx,int cy,uint f);[DllImport(\"user32.dll\")]public static extern bool SetForegroundWindow(IntPtr h);';$h=[W.U]::GetConsoleWindow();[void][W.U]::SetWindowPos($h,[IntPtr](-1),0,0,0,0,3);[void][W.U]::SetForegroundWindow($h)}catch{}; "
+	// 로그인 주소를 받아 브라우저를 직접 연다. 계정 2는 평소 브라우저(계정 1로 로그인돼 있음)와 섞이지 않게
+	// 따로 떨어진 Chrome 창(계정 2 전용 프로필)으로 연다. Chrome이 없으면 Edge 시크릿 창으로 연다.
+	open := "Start-Process $u"
+	if label == "계정 2" {
+		prof := filepath.Join(dataDir(), "acct2-browser")
+		open = "$c=@(\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\",\"${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\",\"$env:LOCALAPPDATA\\Google\\Chrome\\Application\\chrome.exe\") | ?{Test-Path $_} | Select-Object -First 1; " +
+			"if($c){Start-Process -FilePath $c -ArgumentList @('--user-data-dir=\"" + prof + "\"','--no-first-run','--no-default-browser-check','--new-window',('\"'+$u+'\"'))}else{Start-Process msedge -ArgumentList @('--inprivate',('\"'+$u+'\"'))}"
+	}
+	ps += "Write-Host '" + label + " 로그인: 로그인용 브라우저 창이 따로 열려요. 거기서 " + label + "(으)로 쓸 계정으로 로그인하고 승인하세요. 브라우저에 코드가 나오면 여기에 붙여 넣고 Enter.' -ForegroundColor Yellow; " +
+		"$done=$false; & '" + bin + "' auth login 2>&1 | ForEach-Object { $l=\"$_\"; Write-Host $l; if(-not $done -and $l -match '(https://\\S+)'){ $done=$true; $u=$Matches[1]; try{ " + open + " }catch{ Write-Host '브라우저를 못 열었어요. 위 주소를 복사해 브라우저에 붙여 넣어 주세요.' -ForegroundColor Red } } }; " +
+		"Write-Host '--- 로그인 상태 ---' -ForegroundColor Yellow; & '" + bin + "' auth status; Write-Host '위에 loggedIn 이 true 면 끝났어요. 이 창은 닫아도 돼요.' -ForegroundColor Yellow"
 	// 새 콘솔 창으로 띄운다. 그냥 띄우면 입력이 비어 있는 채로 물려받아 창이 떴다가 바로 닫힌다.
 	c := exec.Command("cmd", "/c", "start", "", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encPS(ps))
 	hide(c)

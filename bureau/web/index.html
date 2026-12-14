@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.9';
+const VER='브렐 메신저 3.13.10';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -534,6 +534,8 @@ const parseRep=t=>[...(t||'').matchAll(RB)].map(x=>x[1].trim()).filter(Boolean);
 let REPS=[];try{REPS=JSON.parse(localStorage.getItem('bsm-rep')||'[]')||[]}catch(x){}
 function saveReps(){if(REPS.length>300)REPS=REPS.slice(-300);try{localStorage.setItem('bsm-rep',JSON.stringify(REPS))}catch(x){}localSave();renderRepBadge()}
 function renderRepBadge(){const bd=document.querySelector('#repb .bd');if(!bd)return;const n=REPS.filter(x=>!x.read).length;bd.hidden=!n;bd.textContent=n>99?'99+':n}
+// 문하린 방을 열어 「보고서를 냈어요」 알림을 봤으면 그 보고서는 읽은 것으로 하고 📥 빨간 숫자를 지운다
+function repSeenInHarin(){if(cur!=='harin'||document.hidden)return;const h=rooms.get('harin');if(!h)return;const ids=new Set(M(h).filter(m=>m.rep).map(m=>m.rep));let ch=false;REPS.forEach(x=>{if(!x.read&&ids.has(x.id)){x.read=true;ch=true}});if(ch){saveReps();const it=dk.items.find(x=>x.kind==='rep');if(it&&dk.cur===it.id&&$('#app').classList.contains('dk'))renderDock()}}
 function addReport(from,text){
  const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  REPS.push({id,from:from.id,name:from.name,dept:from.dept,proj:P,t:text,at:Date.now(),read:false});saveReps();
@@ -542,6 +544,7 @@ function addReport(from,text){
   M(h).push({r:'peer',from:from.id,t:'📥 보고서를 냈어요 — 「'+first+(first.length>=46?'…':'')+'」 (보고함에서 전체 보기)',at:Date.now(),rep:id});
   if(cur!==h.id||document.hidden)h.unread=true;save(h);if(cur===h.id)renderAll()}
  const it=dk.items.find(x=>x.kind==='rep');if(it&&dk.cur===it.id)renderDock();
+ repSeenInHarin();
 }
 const parseHand=t=>[...(t||'').matchAll(HB)].map(x=>({to:x[1].trim(),t:x[2].trim()})).filter(h=>h.t);
 const emoOf=t=>{const x=(t||'').match(/\[\[감정\s*[:：]\s*([^\]]+)\]\]/);if(!x)return null;const v=x[1].trim();return EMO.find(e=>v.startsWith(e)||e.startsWith(v))||null};
@@ -1393,7 +1396,7 @@ function send2(r,text,att){
  if(mode!=='app'&&!M(r).at(-1).queued)ask(r,'대표님: '+text+attNote(att));
 }
 function openRoom(id){
- cur=id;const r=rooms.get(id);if(r&&r.unread){r.unread=false;save(r)}
+ cur=id;const r=rooms.get(id);if(r&&r.unread){r.unread=false;save(r)}repSeenInHarin();
  $('#app').classList.add('in');renderAll();$('#text').focus();
 }
 function grow(){const t=$('#text');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'}
@@ -1605,7 +1608,7 @@ $('#ptest').onclick=async()=>{
 };
 
 setInterval(()=>{if(!document.hidden)renderList()},DOCKED?120000:30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur){const r=rooms.get(cur);if(r?.unread){r.unread=false;save(r);renderList()}}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur){const r=rooms.get(cur);if(r?.unread){r.unread=false;save(r);renderList()}repSeenInHarin()}});
 if(!projs.has(P))P='base';
 renderAll();
 
