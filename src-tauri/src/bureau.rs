@@ -21,6 +21,10 @@ pub fn start(app: &AppHandle) {
     }
     let mut cmd = Command::new(exe);
     cmd.arg("--embedded");
+    // 알림 모아보기 「플랫폼 연결」과 같은 로그인 프로필을 쓴다 → 로그인은 한 곳에서 한 번
+    if let Ok(d) = app.path().app_data_dir() {
+        cmd.env("BUREAU_CHROME_PROFILE", d.join("moa-login").join("browser-profile"));
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

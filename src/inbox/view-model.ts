@@ -13,7 +13,9 @@ export const PLATFORM_COLORS: Record<InboxPlatform, string> = {
   eden: '#3f8fd6',
   rplay: '#3b4fb8',
   teapot: '#8a5fd6',
-  luna: '#d65b9e'
+  luna: '#d65b9e',
+  uumai: '#e0457b',
+  chatple: '#2fb0d9'
 }
 
 const MINUTE = 60_000

@@ -21,3 +21,4 @@ func openFolder(p string) { exec.Command("xdg-open", p).Start() }
 func openChromeExt()      {}
 
 func launchMonChrome(visible bool, u string) error { return os.ErrNotExist }
+func monProfileBusy() bool                         { return false }

@@ -54,7 +54,7 @@ const REPLY_MAX = 1000
 
 const PLATFORM_DEFAULTS: Record<InboxPlatform, string> = {
     eden: '에덴', babe: '베이비챗', luna: '루나', elyn: '엘린', neko: '네코',
-    teapot: '티팟', crack: '크랙', rplay: '알플레이', genit: '젠잇',
+    teapot: '티팟', crack: '크랙', rplay: '알플레이', genit: '젠잇', uumai: '우마이', chatple: '챗플',
 }
 const EVENT_DEFAULTS: Record<InboxEvent, string> = {
     comment: '댓글', reply: '답글', like: '좋아요', follow: '팔로우', admin: '공지', other: '기타',

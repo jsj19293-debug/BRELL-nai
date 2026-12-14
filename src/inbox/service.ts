@@ -1,6 +1,7 @@
 // Ported from NAIS3-Custom (seotk0319/NAIS3-Custom @ 05b3313, based on sunanakgo/NAIS3), GPL-3.0.
 // 원본은 Electron 메인 프로세스에서 돌았다. NAIS2-Forge에서는 웹뷰 안에서 돌고,
 // 파일·네트워크·브라우저는 주입받은 네이티브 연결로만 접근한다.
+import { BUREAU_PLATFORMS, bureauItems, bureauLogin, bureauPlatformStatus, bureauRefresh, bureauSelected, bureauState, isBureauPlatform, setBureauSelected } from './bureau.ts'
 import { createStore, type InboxStore } from './core/store.ts'
 import { displayText, queryInbox, sourceUrl } from './query.ts'
 import { createDirectCollector } from './direct/collector.ts'
@@ -332,19 +333,43 @@ export function createInboxService(options: {
           available: false,
           error
         }
-      const view = await store.view()
+      const stored = await store.view()
+      // 우마이 · 챗플은 부서장 메신저가 읽어 둔 댓글을 같은 목록에 끼워 넣는다
+      const bureau = await bureauState()
+      const view = {
+        ...stored,
+        selection: {
+          ...stored.selection,
+          ...Object.fromEntries(BUREAU_PLATFORMS.map((p) => [p, bureauSelected(p)]))
+        },
+        platforms: {
+          ...stored.platforms,
+          ...Object.fromEntries(BUREAU_PLATFORMS.map((p) => [p, bureauPlatformStatus(bureau, p)]))
+        },
+        items: [...stored.items, ...bureauItems(bureau)].sort(
+          (a, b) => (Date.parse(b.at || '') || 0) - (Date.parse(a.at || '') || 0)
+        )
+      }
       await loadPlatformImages()
       await loadReplied()
       const result = queryInbox(view, query, Date.now(), await workCatalog(), platformImageMap(), replied.items)
       noticeUnknownWorks(view.items)
       result.thumbnailsPending = fillPlatformImages(view.items)
       result.repliesPending = checkEdenReplies(view.items as EdenStored[])
-      if (!direct) return result
+      const withBureau = {
+        ...result,
+        platforms: result.platforms.map((p) =>
+          isBureauPlatform(p.id)
+            ? { ...p, appConnected: bureauPlatformStatus(bureau, p.id).connected, connected: bureauPlatformStatus(bureau, p.id).connected }
+            : p
+        )
+      }
+      if (!direct) return withBureau
       const status = await direct.status()
       return {
-        ...result,
+        ...withBureau,
         directError: status.error ? directMessage(status.error) : null,
-        platforms: result.platforms.map((p) => {
+        platforms: withBureau.platforms.map((p) => {
           const own = status.platforms[p.id]
           return own
             ? {
@@ -359,6 +384,13 @@ export function createInboxService(options: {
       }
     },
     async connect(platform) {
+      if (isBureauPlatform(platform)) {
+        try {
+          return { state: 'login-required', message: await bureauLogin(platform) }
+        } catch (failure) {
+          return { state: 'error', message: '로그인 창을 못 열었어요. ' + String((failure as Error)?.message || '').slice(0, 120) }
+        }
+      }
       await ready()
       if (!direct || !isDirectPlatform(platform)) throw new Error('Invalid platform')
       const result = await direct.connect(platform)
@@ -377,6 +409,10 @@ export function createInboxService(options: {
       return { state: 'error', message: directMessage(result.detail || 'UNKNOWN') }
     },
     async disconnect(platform) {
+      if (isBureauPlatform(platform)) {
+        setBureauSelected(platform, false)
+        return { ok: true }
+      }
       await ready()
       if (!direct || !isDirectPlatform(platform)) throw new Error('Invalid platform')
       await direct.disconnect(platform)
@@ -384,6 +420,10 @@ export function createInboxService(options: {
     },
     async select(platform, selected) {
       if (typeof selected !== 'boolean') throw new Error('Invalid selection')
+      if (isBureauPlatform(platform)) {
+        setBureauSelected(platform, selected)
+        return { ok: true }
+      }
       await (await ready()).select(platform, selected)
       return { ok: true }
     },
@@ -395,6 +435,11 @@ export function createInboxService(options: {
       return (await ready()).setInterval(minutes)
     },
     async sourceUrl(id) {
+      if (id.startsWith('bureau:')) {
+        const found = bureauItems(await bureauState()).find((entry) => entry.id === id)
+        if (found?.url) return found.url
+        throw new Error('알림을 찾을 수 없어요.')
+      }
       const item = (await (await ready()).view()).items.find((entry) => entry.id === id)
       if (!item) throw new Error('알림을 찾을 수 없어요.')
       return sourceUrl(item as InboxItem)
@@ -421,6 +466,7 @@ export function createInboxService(options: {
       }
     },
     async collectNow() {
+      void bureauRefresh()
       await ready()
       await direct?.collectAll()
     },

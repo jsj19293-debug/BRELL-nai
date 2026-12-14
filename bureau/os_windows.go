@@ -81,7 +81,7 @@ func openChromeExt() {
 // 나이트메어 안(--embedded)에서는 메신저 창이 없으니, 읽을 때는 보이지 않게(headless) 띄우고
 // 로그인할 때는 보이는 창으로 띄운다.
 func launchMonChrome(visible bool, u string) error {
-	prof := filepath.Join(dataDir(), "window") + "-chrome"
+	prof := monProfile()
 	for _, env := range []string{"ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"} {
 		if b := os.Getenv(env); b != "" {
 			p := filepath.Join(b, "Google", "Chrome", "Application", "chrome.exe")
@@ -97,4 +97,23 @@ func launchMonChrome(visible bool, u string) error {
 		}
 	}
 	return os.ErrNotExist
+}
+
+// 나이트메어 안이면 「플랫폼 연결」과 같은 로그인 프로필을 쓴다
+func monProfile() string {
+	if p := os.Getenv("BUREAU_CHROME_PROFILE"); p != "" {
+		os.MkdirAll(p, 0o755)
+		return p
+	}
+	return filepath.Join(dataDir(), "window") + "-chrome"
+}
+
+// 다른 브라우저(로그인 창)가 그 프로필을 쓰고 있는가
+func monProfileBusy() bool {
+	f, err := os.OpenFile(filepath.Join(monProfile(), "lockfile"), os.O_RDWR, 0)
+	if err == nil {
+		f.Close()
+		return false
+	}
+	return !os.IsNotExist(err)
 }

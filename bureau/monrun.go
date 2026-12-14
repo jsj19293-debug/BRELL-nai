@@ -90,20 +90,31 @@ func monRun() {
 	defer func() { monRunMu.Lock(); monRunning = false; monRunMu.Unlock() }()
 
 	cc, err := cdpDial()
-	if err != nil && launchMonChrome(false, "about:blank") == nil {
-		// 나이트메어 안이면 메신저 창이 없다 → 같은 프로필 Chrome을 보이지 않게 띄워 읽는다
-		for i := 0; i < 20 && err != nil; i++ {
-			time.Sleep(500 * time.Millisecond)
-			cc, err = cdpDial()
+	launched := false
+	if err != nil {
+		// 로그인 창이 그 프로필을 쓰고 있으면 이번 차례는 건너뛴다 (창을 닫으면 다음 차례에 읽는다)
+		if monProfileBusy() {
+			return
+		}
+		if launchMonChrome(false, "about:blank") == nil {
+			// 보이지 않는 Chrome을 잠깐 띄워 읽고, 다 읽으면 닫는다
+			launched = true
+			for i := 0; i < 20 && err != nil; i++ {
+				time.Sleep(500 * time.Millisecond)
+				cc, err = cdpDial()
+			}
 		}
 	}
 	if err != nil {
 		for _, pl := range []string{"eden", "luna", "genit", "uumai", "chatple"} {
-			monApply(pl, nil, nil, "메신저 창이 꺼져 있어서 못 읽었어요")
+			monApply(pl, nil, nil, "Chrome을 못 띄워서 못 읽었어요")
 		}
 		return
 	}
 	defer cc.Close()
+	if launched {
+		defer cc.call("", "Browser.close", nil, 5*time.Second)
+	}
 	p, err := cdpNewPage(cc, "about:blank", false)
 	if err != nil {
 		return
@@ -255,6 +266,10 @@ func handleMonLogin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
+		if monProfileBusy() {
+			http.Error(w, "로그인 창이 이미 열려 있어요. 그 창에서 로그인하고 닫아 주세요", 409)
+			return
+		}
 		if e := launchMonChrome(true, u); e != nil {
 			http.Error(w, "Chrome을 못 찾았어요", 502)
 			return
