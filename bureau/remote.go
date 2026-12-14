@@ -378,7 +378,9 @@ func handleLogin2(w http.ResponseWriter, r *http.Request) {
 		os.WriteFile(filepath.Join(d, "CLAUDE.md"), []byte(speedRules), 0o644)
 		ps = "$env:CLAUDE_CONFIG_DIR='" + d + "'; Write-Host '계정 2 로그인: 엔터로 넘기다가 Claude 계정 → 브라우저에서 승인하세요.'; & '" + bin + "'"
 	}
-	c := exec.Command("powershell", "-NoExit", "-Command", ps)
+	// 새 콘솔 창으로 띄운다. 그냥 띄우면 입력이 비어 있는 채로 물려받아 창이 떴다가 바로 닫힌다.
+	c := exec.Command("cmd", "/c", "start", "", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encPS(ps))
+	hide(c)
 	if err := c.Start(); err != nil {
 		http.Error(w, err.Error(), 500)
 		return
