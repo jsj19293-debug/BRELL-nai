@@ -146,7 +146,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
  </div>
  <ul id="list"></ul>
  <footer>
-  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 대화·프로젝트·보고함을 파일 하나로 저장해요. 컴퓨터를 바꿀 때 이 파일을 들고 가세요">대화 저장하기</button><button id="bkload" type="button" title="저장해 둔 파일에서 대화를 불러와요">대화 불러오기</button><input id="bkfile" type="file" accept=".json,application/json" hidden><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
+  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 대화·프로젝트·보고함을 파일 하나로 저장해요. 컴퓨터를 바꿀 때 이 파일을 들고 가세요">대화 저장하기</button><button id="bkload" type="button" title="저장해 둔 파일에서 대화를 불러와요">대화 불러오기</button><input id="bkfile" type="file" accept=".zip,.json,application/zip,application/json" hidden><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
   <button id="install" type="button" hidden>프로그램으로 설치</button>
   <p id="note">부서장은 내 작품 11개에서 고른 여성 캐릭터예요. 답마다 표정이 바뀌어요.</p>
  </footer>
@@ -927,16 +927,22 @@ function renderMon(b){
 }
 // 전체 리셋: 방마다 쌓인 대화 기록과 Claude 세션(이어 쓰기)을 비운다. 쌓인 기록을 매번 다시 읽느라 드는 토큰을 없앤다.
 $('#bksave').onclick=async e=>{const b=e.currentTarget,body=snapshot();
- if(LOCAL){try{const r=await fetch('/api/backup/save',{method:'POST',body});const j=await r.json();note(j.ok?'대화를 저장했어요: '+j.path+' (폴더를 열었어요. 이 파일을 새 컴퓨터로 옮긴 뒤 「대화 불러오기」)':'저장 실패')}catch(x){note('저장 실패: 메신저에 연결이 안 돼요')}}
+ if(LOCAL){try{const r=await fetch('/api/backup/save',{method:'POST',body});const j=await r.json();note(j.ok?'대화를 저장했어요: '+j.path+' · 부서장 세션 기록 '+j.sessions+'개 포함 (폴더를 열었어요. 이 파일을 새 컴퓨터로 옮긴 뒤 「대화 불러오기」)':'저장 실패')}catch(x){note('저장 실패: 메신저에 연결이 안 돼요')}}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download='부서장-대화-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.json';a.click();note('대화 파일을 내려받았어요')}
  b.textContent='저장했어요';setTimeout(()=>b.textContent='대화 저장하기',3000)};
 $('#bkload').onclick=()=>$('#bkfile').click();
 $('#bkfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- let d;try{d=JSON.parse(await f.text())}catch(x){note('불러오기 실패: 대화 파일이 아니에요');return}
+ let d,zipped=/\.zip$/i.test(f.name),sess=0;
+ if(zipped){if(!LOCAL){note('zip 대화 파일은 PC 프로그램에서만 불러올 수 있어요');return}
+  // 이 컴퓨터에서 부서장이 일하는 폴더들을 같이 알려 준다 → 폴더 경로가 달라도 세션을 이어가게
+  const dirs=[...new Set([pc.cwd||'~/brell-work',...[...projs.values()].map(p=>p.folder).filter(Boolean)])];
+  note('대화 파일을 푸는 중…');
+  try{const r=await fetch('/api/backup/load?'+dirs.map(x=>'dir='+encodeURIComponent(x)).join('&'),{method:'POST',body:f});if(!r.ok){note('불러오기 실패: '+(await r.text()).slice(0,80));return}sess=+r.headers.get('X-Sessions')||0;d=await r.json()}catch(x){note('불러오기 실패: 메신저에 연결이 안 돼요');return}}
+ else{try{d=JSON.parse(await f.text())}catch(x){note('불러오기 실패: 대화 파일이 아니에요');return}}
  if(!d||!Array.isArray(d.rooms)){note('불러오기 실패: 대화 파일이 아니에요');return}
  const n=d.rooms.filter(x=>!x.deleted).length;
  if(!confirm('이 파일의 대화(방 '+n+'개'+(d.saved?', '+String(d.saved).slice(0,16).replace('T',' ')+' 저장':'')+')로 지금 대화를 바꿔요. 지금 대화는 지워져요. 계속할까요?'))return;
- delete d.pc;d.rooms.forEach(r=>{delete r.sids}); // 이 PC의 설정은 그대로 두고, 옛 PC의 Claude 세션 번호는 버린다
+ delete d.pc;if(!zipped)d.rooms.forEach(r=>{delete r.sids}); // 이 PC의 설정은 그대로 둔다. zip이면 세션 기록까지 풀었으므로 세션 번호를 살려 「세션 이어짐」으로 이어간다
  try{[LS,LSP,'bsm-rep'].forEach(k=>localStorage.removeItem(k))}catch(x){}
  if(LOCAL){clearTimeout(lsT);const r=await fetch('/api/save',{method:'POST',body:JSON.stringify(d)}).catch(()=>null);if(!r||!r.ok){note('불러오기 실패: 저장이 안 됐어요');return}}
  else{try{localStorage.setItem(LS,JSON.stringify(d.rooms));localStorage.setItem(LSP,JSON.stringify(d.projs||[]));localStorage.setItem('bsm-rep',JSON.stringify(d.reports||[]))}catch(x){}}
@@ -1007,7 +1013,7 @@ function liveUpdate(r,m){
  const lk=m._gm;
  if(lk){lk.gm.t=m.t;lk.gm.st=m.st;if(cur===lk.gr.id){const now=Date.now();if(now-gLiveT>250){gLiveT=now;renderMsgs()}}}
  if(cur!==r.id)return;
- const el=$('#msgs').lastElementChild?.querySelector('.m');if(!el)return;
+ const el=$('#msgs').children[M(r).indexOf(m)]?.querySelector('.m');if(!el)return; // 그 답의 말풍선에만 쓴다 (맨 아래가 대표님 말풍선일 수 있다)
  setBody(el,shown(m),true);
  if(m.st){const s=document.createElement('span');s.className='st';s.textContent=m.st;el.append(s)}
  $('#msgs').scrollTop=$('#msgs').scrollHeight;
@@ -1180,8 +1186,8 @@ function runCli(r,text,m){
      if(ev.session_id)r.sids[P]=ev.session_id;
      if(ev.type==='stream_event'){
       const e=ev.event||{};
-      if(e.type==='message_start'&&txt)txt+='\n\n';
-      if(e.type==='content_block_delta'&&e.delta?.type==='text_delta'){txt+=e.delta.text;m.t=txt;m.st='';liveUpdate(r,m)}
+      if(e.type==='message_start'){split();if(txt)txt+='\n\n'}
+      if(e.type==='content_block_delta'&&e.delta?.type==='text_delta'){split();txt+=e.delta.text;m.t=txt;m.st='';liveUpdate(r,m)}
      }else if(ev.type==='assistant'){
       for(const c of ev.message?.content||[])if(c.type==='tool_use'){const x=c.input||{};m.st='작업: '+c.name+' '+String(x.file_path||x.path||x.command||x.pattern||x.url||'').slice(0,80);liveUpdate(r,m)}
      }else if(ev.type==='result'){final=ev.result;isErr=!!ev.is_error}
@@ -1204,7 +1210,11 @@ async function runCliLocal(r,text,m){
  const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({cmd:pc.cmd||'claude',cwd:pj.folder||pc.cwd||'~/brell-work',mode:pc.mode||'acceptEdits',resume:r.sids[SK()]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
  if(!resp.ok||!resp.body)throw new Error('PC 연결 실패 ('+resp.status+')');
  const rd=resp.body.getReader(),dec=new TextDecoder();
- let buf='',txt='',final=null,isErr=false,exitInfo=null;const finals=[];
+ let buf='',txt='',final=null,isErr=false,exitInfo=null,splitDone=false;const finals=[];
+ // 대표님이 일하는 중에 이어서 보내면: 지금까지 쓴 답은 위에 그대로 두고, 그 뒤 답은 대표님 말 아래 새 말풍선에 쓴다
+ const split=()=>{if(!r._inj)return;r._inj=null;const ms=M(r),i=ms.indexOf(m);if(i<0||i===ms.length-1)return;
+  if(txt.trim()){const head={r:'bot',t:txt,at:m.at,...(m.via?{via:m.via}:{}),...(m.acct?{acct:m.acct}:{})};finish(r,head);if(head.hand?.length)head.handNote='→ '+head.hand.join(', ')+'에게 넘겨요';ms.splice(i,1,head);Object.defineProperty(m,'_head',{value:head,enumerable:false,configurable:true})}else ms.splice(i,1);
+  ms.push(m);m.at=Date.now();m.t='';txt='';finals.length=0;splitDone=true;if(cur===r.id)renderMsgs()};
  for(;;){
   const {value,done}=await rd.read();if(done)break;
   buf+=dec.decode(value,{stream:true});let i;
@@ -1223,6 +1233,7 @@ async function runCliLocal(r,text,m){
   }
  }
  setTimeout(loadUsage,600);
+ if(splitDone&&!isErr&&(txt.trim()||final!=null))return txt.trim()||(finals.length?finals[finals.length-1]:final);
  if(final!=null&&!isErr)return finals.length>1?finals.map((f,i)=>i?String(f).replace(/\[\[감정:[^\]]*\]\]/g,'').trim():f).join('\n\n'):final;
  const em=(final&&isErr?String(final):'')||exitInfo?.err||'Claude Code가 끝났어요';
  const er=new Error(em);
@@ -1287,6 +1298,7 @@ async function ask(r,body,hop=0,ctx=null){
    m.t=res.text||m.t;
   }
   hs=finish(r,m);
+  if(m._head)hs=parseHand(m._head.t).concat(hs); // 이어 보내기 전에 쓴 답의 전달 블록도 같이 넘긴다
   if(!shown(m)&&!m.choice&&!hs.length)m.err='답이 비어 있어요.';
  }catch(e){
   m.err=e?.code==='none'?'이 화면에서는 메신저 답을 받을 수 없어요.':e?.code==='not_granted'?'Claude 연결을 허락해야 답을 받을 수 있어요.':e?.code==='rate_limited'?'요청이 많아요. 잠깐 쉬었다가 다시 보내 주세요.':e?.name==='AbortError'?'멈췄어요.':'답을 못 받았어요: '+(e?.message||e?.code||'알 수 없는 오류');
@@ -1357,7 +1369,7 @@ function send2(r,text,att){
   const qm={r:'me',t:text,at:Date.now(),queued:true,att};M(r).push(qm);
   const body='대표님(일하는 중에 이어서 보냄): '+text+attNote(att);
   if(LOCAL&&canPC()&&(r.mode||'cli')!=='app'){
-   fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:r.id,text:body})}).then(x=>{if(x.ok){qm.queued=false;qm.inj=true;save(r);renderMsgs()}else (r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0})}).catch(()=>(r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0}));
+   fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:r.id,text:body})}).then(x=>{if(x.ok){qm.queued=false;qm.inj=true;r._inj=qm;save(r);renderMsgs()}else (r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0})}).catch(()=>(r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0}));
   }else (r.q||(r.q=[])).push({body:'대표님: '+text+attNote(att),hop:0});
  }else M(r).push({r:'me',t:text,at:Date.now(),att});
  r.unread=false;$('#text').value='';grow();
