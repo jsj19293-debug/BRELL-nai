@@ -157,15 +157,13 @@ func monRun() {
 		}
 		p.Goto("https://www.eden-chat.com/robots.txt")
 		r, err := monEval(p, "eden", map[string]any{"ids": monEdenWorks, "creator": "eb6921d0-233a-4ab1-a76a-32eaa07bca91"})
-		if err != nil || r == nil {
-			monApply("eden", nil, nil, "에덴을 못 읽었어요")
+		if err != nil || r == nil || len(r.Works) == 0 {
+			// 댓글은 위에서 이미 읽었다. 채팅수만 로그인이 필요하다 → 「로그인 관리」의 에덴 버튼에 표시
+			setLogin("eden", true)
 			return
 		}
-		e := ""
-		if len(r.Works) == 0 {
-			e = "에덴 작품 정보를 못 읽었어요"
-		}
-		monApply("eden", r.Works, r.Cmts, e)
+		setLogin("eden", false)
+		monApply("eden", r.Works, r.Cmts, "")
 	}()
 
 	// 루나톡

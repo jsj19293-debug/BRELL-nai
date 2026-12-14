@@ -3,8 +3,11 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
 )
 
@@ -47,10 +50,14 @@ func monEdenHTTP() bool {
 			Title string  `json:"title"`
 			Chats float64 `json:"chat_count"`
 		}
-		if monGetJSON("https://www.eden-chat.com/api/works/"+id, &w) != nil || w.Title == "" {
-			continue
-		}
 		u := "https://www.eden-chat.com/works/" + id
+		if monGetJSON("https://www.eden-chat.com/api/works/"+id, &w) != nil || w.Title == "" {
+			// 작품 정보가 로그인 없이는 막혀 있어도(401·403) 댓글은 읽힌다 → 제목만 작품 페이지에서 얻어 댓글은 계속 읽는다
+			w.Chats = 0
+			if w.Title = monEdenTitle(id, u); w.Title == "" {
+				continue
+			}
+		}
 		titles[id] = w.Title
 		if w.Chats > 0 {
 			works = append(works, monWorkIn{ID: id, Title: w.Title, URL: u, Chats: int64(w.Chats)})
@@ -76,12 +83,49 @@ func monEdenHTTP() bool {
 		}
 		walk(c.Comments)
 	}
-	if len(works) == 0 {
+	if len(titles) == 0 {
 		return false
 	}
 	monFixTitles("eden", titles)
+	if len(works) == 0 {
+		// 댓글만 읽혔다. 채팅수는 로그인한 창으로 읽어야 한다(monRun이 이어서 시도).
+		monApply("eden", nil, out, "에덴 채팅수는 로그인해야 읽혀요 — 「로그인 관리」에서 에덴을 한 번 로그인해 주세요 (댓글은 읽는 중)")
+		return false
+	}
 	monApply("eden", works, out, "")
 	return true
+}
+
+var (
+	monEdenTitles  = map[string]string{}
+	monEdenTitleRe = regexp.MustCompile(`<title>([^<]*?)\s*\|\s*EdenChat</title>`)
+)
+
+// 작품 페이지(로그인 없이 열림)의 <title>에서 작품 이름을 얻는다. 한 번 얻으면 기억해 둔다.
+func monEdenTitle(id, u string) string {
+	if t := monEdenTitles[id]; t != "" {
+		return t
+	}
+	req, _ := http.NewRequest("GET", u, nil)
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+	res, err := monHTTP.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return ""
+	}
+	b, _ := io.ReadAll(io.LimitReader(res.Body, 2<<20))
+	m := monEdenTitleRe.FindSubmatch(b)
+	if m == nil {
+		return ""
+	}
+	t := strings.TrimSpace(html.UnescapeString(string(m[1])))
+	if t != "" {
+		monEdenTitles[id] = t
+	}
+	return t
 }
 
 // 예전에 작품 번호로 저장된 댓글의 작품 이름을 바로잡는다
