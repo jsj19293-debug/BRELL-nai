@@ -288,19 +288,73 @@ func handleMonLogin(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "로그인 창이 이미 열려 있어요. 그 창에서 로그인하고 닫아 주세요", 409)
 			return
 		}
-		if e := launchMonChrome(true, u); e != nil {
+		if e := launchMonChrome(true, "about:blank"); e != nil {
 			http.Error(w, "Chrome을 못 찾았어요", 502)
 			return
 		}
+		go monAutoLogin(u)
 		w.Write([]byte(`{"ok":true}`))
 		return
 	}
-	defer cc.Close()
-	if _, err := cc.call("", "Target.createTarget", map[string]any{"url": u, "newWindow": true}, 10*time.Second); err != nil {
-		http.Error(w, err.Error(), 502)
+	cc.Close()
+	go monAutoLogin(u)
+	w.Write([]byte(`{"ok":true}`))
+}
+
+// 로그인 창에서 「Google로 시작하기」와 계정 고르기까지 메신저가 대신 눌러 준다.
+// 비밀번호나 이메일을 치라는 화면이 나오면 멈춘다 (그건 대표님이 직접 친다).
+const monAutoLoginJS = `(()=>{const vis=e=>!!(e&&e.offsetParent);const txt=e=>(e.innerText||e.value||e.getAttribute('aria-label')||'').trim();
+if(/(^|\\.)google\\.com$/.test(location.hostname)){
+ const pw=document.querySelector('input[type=password]');if(pw&&vis(pw))return 'password';
+ const acc=document.querySelector('[data-identifier],[data-email]');if(acc){acc.click();return 'account'}
+ const c=[...document.querySelectorAll('button,[role=button]')].find(e=>vis(e)&&/^(계속|Continue|허용|Allow)$/.test(txt(e)));if(c){c.click();return 'continue'}
+ const em=document.querySelector('input[type=email]');if(em&&vis(em))return 'email';
+ return 'wait'}
+const g=[...document.querySelectorAll('button,a,[role=button]')].find(e=>vis(e)&&/google|구글/i.test(txt(e))&&txt(e).length<40);
+if(g){g.click();return 'clicked'}
+const lg=[...document.querySelectorAll('button,a')].find(e=>vis(e)&&/^(로그인|로그인\\/회원가입|로그인 \\/ 회원가입|Login|Log in|Sign in)$/.test(txt(e)));
+if(lg){lg.click();return 'open'}
+return 'none'})()`
+
+func monAutoLogin(u string) {
+	var cc *cdpConn
+	var err error
+	for i := 0; i < 30; i++ {
+		if cc, err = cdpDial(); err == nil {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if err != nil {
 		return
 	}
-	w.Write([]byte(`{"ok":true}`))
+	defer cc.Close()
+	p, err := cdpNewPage(cc, u, true)
+	if err != nil {
+		return
+	}
+	p.Goto(u)
+	none, acted := 0, false
+	for i := 0; i < 45; i++ {
+		time.Sleep(2 * time.Second)
+		v, e := p.Eval(monAutoLoginJS, 8*time.Second)
+		if e != nil {
+			continue
+		}
+		st := strings.Trim(string(v), `"`)
+		switch st {
+		case "password", "email":
+			return // 여기부터는 대표님이 직접 친다
+		case "none":
+			none++
+			if (acted && none >= 3) || none >= 6 {
+				return // 로그인이 끝났거나 누를 것이 없다
+			}
+		default:
+			none = 0
+			acted = true
+		}
+	}
 }
 
 func monStatus() (bool, map[string]bool) {
