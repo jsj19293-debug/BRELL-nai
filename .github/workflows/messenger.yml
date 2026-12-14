@@ -1,0 +1,40 @@
+name: Build messenger only
+
+# 부서장 메신저(bureau/)만 빠르게 만든다 (약 1분). 나이트메어 전체 설치 파일은 build-custom이 따로 만든다.
+# https://github.com/jsj19293-debug/BRELL-nai/releases/download/messenger/BrellMessenger.exe
+on:
+  push:
+    branches: [main]
+    paths: ['bureau/**', '.github/workflows/messenger.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: messenger-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bureau/go.mod
+          cache: false
+      - name: Build
+        run: |
+          cd bureau
+          GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o ../BrellMessenger.exe .
+          grep -o '브렐 메신저 [0-9.]*' main.go | head -n1 > ../messenger-version.txt
+          cat ../messenger-version.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view messenger >/dev/null 2>&1; then
+            gh release create messenger --target "$GITHUB_SHA" --title "부서장 메신저만 (빠른 패치)" --notes "메신저 파일만 따로 올립니다." --latest=false
+          fi
+          gh release upload messenger BrellMessenger.exe messenger-version.txt --clobber
+          gh release edit messenger --notes "$(cat messenger-version.txt) · ${GITHUB_SHA::7} · $(date -u '+%Y-%m-%d %H:%M') UTC"
