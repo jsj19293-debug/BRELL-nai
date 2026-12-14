@@ -478,7 +478,7 @@ func main() {
 			if isRemote(r) {
 				flag += "window.__REMOTE=1;"
 			}
-			s := strings.Replace(string(b), "<script>\n{", "<script>"+flag+"</script>\n<script>\n{", 1)
+			s := strings.Replace(strings.ReplaceAll(string(b), "\r\n", "\n"), "<script>\n{", "<script>"+flag+"</script>\n<script>\n{", 1)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
 			io.WriteString(w, s)
