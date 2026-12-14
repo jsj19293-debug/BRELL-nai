@@ -3,7 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './styles/globals.css'
 import './i18n'
+import { installAutomationBridge } from './lib/automation-bridge'
 import { cleanupLargeData, migrateFromLocalStorage, migrateIndexedDBKeys, ensureDbReady, isDbInitFailed, readStoredStateItem, exportAllData } from './lib/indexed-db'
+
+installAutomationBridge()
 
 // 자동 백업 상수
 const AUTO_BACKUP_KEY = 'nais2-forge-auto-backup'
