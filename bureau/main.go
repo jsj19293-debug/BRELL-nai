@@ -21,7 +21,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.13.0"
+const version = "브렐 메신저 3.13.1"
 
 var (
 	lastPing = time.Now()
@@ -147,6 +147,10 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	args := []string{"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", q.Mode}
+	// 부서장이 대표님 Chrome(이미 로그인된 탭)을 직접 쓸 수 있게 한다 — 댓글 답글처럼 로그인이 필요한 일
+	if !isRemote(r) {
+		args = append(args, "--chrome")
+	}
 	if q.Resume != "" && safeTok(q.Resume) {
 		args = append(args, "--resume", q.Resume)
 	}

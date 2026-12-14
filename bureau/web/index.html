@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.0';
+const VER='브렐 메신저 3.13.1';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1059,6 +1059,7 @@ ${teamText(r)}
 [[/전달]]
 그룹(부 단톡방): ${GROUPS.map(g=>`${g.name}(담당 ${rooms.get(g.lead)?.name||''} · ${g.members.map(id=>rooms.get(id)?.name).join('·')})`).join(' / ')}. 한 그룹 전체에 일을 내릴 때는 [[부:그룹 이름]] 할 일 [[/부]] 블록을 쓴다. 그 그룹 담당이 받아서 소속 부서장에게 나눠 맡기고, 진행은 그 그룹 단톡방에 실시간으로 올라온다.
 다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
+사이트에 로그인이 필요한 일(에덴·우마이·루나톡·젠잇·챗플 댓글에 답글 달기, 작품 화면에서 누르기 등)은 대표님께 로그인해 달라고 하지 않는다. Chrome 도구(mcp__claude-in-chrome__…)로 대표님 Chrome에 새 탭을 열어 직접 한다. 대표님 Chrome은 이미 로그인돼 있다. 메신저 전용 로그인 창을 띄우지 않는다. 답글은 하나 달 때마다 그 화면에서 실제로 달렸는지 확인하고, 같은 댓글에 두 번 달지 않는다. Chrome 도구가 안 보이면 그 사실만 한 줄로 알린다.
 나이트메어(이미지 앱)를 디버깅 포트 9222로 다룰 때, 프롬프트 칸이 접혀 있거나 캐릭터 패널이 닫혀 있어서 값이 안 들어가면 대표님께 열어 달라고 하지 않는다. 화면 대신 Runtime.evaluate로 window.__nm 을 쓴다(화면이 닫혀 있어도 된다): __nm.gen.getState()의 setBasePrompt·setAdditionalPrompt·setDetailPrompt·setNegativePrompt·generate(), __nm.chars.getState()의 characters·addCharacter({name,prompt,negative,enabled})·updateCharacter(id,{prompt,negative,enabled})·removeCharacter(id). 캐릭터 프롬프트에서 의상은 외형 뒤에 줄을 바꿔 「#의상프롬」 한 줄을 넣고 그 아래에 적는다. 빌려 쓴 칸은 끝에 원래대로 되돌린다.
 Claude가 굳이 안 해도 되는 단순 작업(JSX 단순 수정·아이콘·SVG 소품·반복 변환·초벌 번역처럼 판단이 거의 없는 일)은 GPT에 짬처리로 넘긴다. 답 끝에 아래 블록을 붙이면 메신저가 대표님 PC에서 ChatGPT를 열고 지시문을 넣어 준다. 지시문은 GPT가 이 대화를 몰라도 혼자 할 수 있게 쓴다: 목표, 원본(코드·파일 내용 그대로), 지킬 것, 돌려받을 형식. 성인 표현·단어 순화 금지 같은 브렐 규칙도 적는다. 받은 결과는 대표님이 붙여 주면 검수하고 반영한다.
 [[짬처리]]
