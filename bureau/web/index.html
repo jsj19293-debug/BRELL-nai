@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.12';
+const VER='브렐 메신저 3.13.13';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -921,14 +921,14 @@ function renderMon(b){
  b.querySelectorAll('details.pf').forEach(d=>d.addEventListener('toggle',()=>{let f={};try{f=JSON.parse(localStorage.getItem('bsm-monfold')||'{}')}catch(x){}f[d.dataset.pf]=!d.open;try{localStorage.setItem('bsm-monfold',JSON.stringify(f))}catch(x){}}));
  $('#monnow').onclick=async e=>{e.target.disabled=true;e.target.textContent='확인 중…';try{await fetch('/api/mon/refresh',{method:'POST'})}catch(x){}for(const t of [5e3,3e4,6e4,12e4,2e5])setTimeout(loadMon,t)};
  b.querySelectorAll('[data-lg]').forEach(x=>x.onclick=async()=>{x.disabled=true;const r=await fetch('/api/mon/login?site='+x.dataset.lg,{method:'POST'});x.disabled=false;x.textContent=r.ok?(x.textContent.split(' ·')[0]+' · 열었어요 — 로그인 후 창을 닫으세요'):'메신저 창이 꺼져 있어요'});
- $('#monall').onclick=async()=>{await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({all:true})});loadMon()};
+ $('#monall').onclick=async()=>{await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({all:true})});if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();await loadMon();renderMon($('#dkbody'))};
  b.querySelectorAll('.cm').forEach(el=>{const k=el.dataset.k,ta=el.querySelector('[data-rp]'),bt=el.querySelector('[data-rs]'),nm=el.querySelector('[data-rm]');if(!ta)return;
   ta.oninput=()=>{monDraft[k]=ta.value};
   const send=async()=>{const text=ta.value.trim();if(!text||bt.disabled)return;bt.disabled=true;ta.disabled=true;monNote[k]=nm.textContent='사이트에 등록하는 중… (20초쯤)';
    try{const r=await fetch('/api/mon/reply',{method:'POST',body:JSON.stringify({key:k,text})});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok){delete monDraft[k];ta.value='';monNote[k]=nm.textContent='답글을 달았어요 ✓'}else{monNote[k]=nm.textContent='못 달았어요: '+(j.err||'알 수 없는 오류')}}catch(x){monNote[k]=nm.textContent='못 달았어요: 메신저에 연결이 안 돼요'}
    bt.disabled=false;ta.disabled=false};
   bt.onclick=send;ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}});
- b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=async()=>{const k=x.closest('.cm').dataset.k;await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({keys:[k]})});loadMon()});
+ b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=async()=>{const el=x.closest('.cm'),k=el.dataset.k;el.remove();const c=(monSt?.cmts||[]).find(z=>z.key===k);if(c)c.read=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();delete monDraft[k];delete monNote[k];try{await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({keys:[k]})})}catch(e){}await loadMon();const it=dk.items.find(z=>z.id===dk.cur);if(it&&it.kind==='mon')renderMon($('#dkbody'))});
 }
 // 전체 리셋: 방마다 쌓인 대화 기록과 Claude 세션(이어 쓰기)을 비운다. 쌓인 기록을 매번 다시 읽느라 드는 토큰을 없앤다.
 $('#bksave').onclick=async e=>{const b=e.currentTarget,body=snapshot();
