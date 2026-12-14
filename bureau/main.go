@@ -457,6 +457,7 @@ func main() {
 	mux.HandleFunc("/api/mon/login", handleMonLogin)
 	mux.HandleFunc("/api/mon/reset", handleMonReset)
 	mux.HandleFunc("/api/mon/reply", handleMonReply)
+	mux.HandleFunc("/api/backup/save", handleBackupSave)
 	go writeExt()
 	startMonLoop()
 	mux.HandleFunc("/api/open", handleOpen)

@@ -146,3 +146,24 @@ func monUumaiCommentsHTTP() ([]monCmt, bool) {
 	}
 	return out, ok
 }
+
+// 잘못 읽힌 우마이 값(옆 메뉴 「홈」을 제목으로 읽은 것)을 지운다
+func monDropBadUumai() {
+	monMu.Lock()
+	defer monMu.Unlock()
+	d := monLoad()
+	known := map[string]bool{}
+	for t := range monUumaiWorks {
+		known[t] = true
+	}
+	ch := false
+	for k, w := range d.Works {
+		if w.Plat == "uumai" && !known[w.Title] {
+			delete(d.Works, k)
+			ch = true
+		}
+	}
+	if ch {
+		monSave()
+	}
+}

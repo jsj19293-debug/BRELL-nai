@@ -75,10 +75,14 @@ async (mode, arg) => {
   }
   if (mode === 'uumai-detail') {
     // 화면: [제목 · 기본 정보 · 업데이트 N · 댓글 N] 탭 → 기본 정보에 「대화 / 191,202」, 댓글 탭에 댓글
-    if (!(await waitFor(/(^|\n)\s*대화\s*\n/))) return { skip: true, login: needLogin() };
+    if (!(await waitFor(/(^|\n)\s*기본 정보\s*\n/))) return { skip: true, login: needLogin() };
+    await sleep(1200);
     let ls = L();
-    const title = ls[0], k = ls.indexOf('대화');
-    const work = k > 0 ? { id: arg.id, title, url: location.href, chats: num(ls[k + 1]), approx: approx(ls[k + 1]) } : null;
+    // 화면 폭에 따라 옆 메뉴(홈 · 대화 …)가 같이 나오므로, 「대화 / 숫자 / 좋아요」 묶음과 「기본 정보」 탭 바로 앞 줄(제목)로 찾는다
+    const k = ls.findIndex((x, n) => x === '대화' && /^[\d,.]+\s*[천만KkMm]?$/.test(ls[n + 1] || '') && ls[n + 2] === '좋아요');
+    const ti = ls.indexOf('기본 정보');
+    const title = arg.title || (ti > 0 ? ls[ti - 1] : '');
+    const work = k > 0 && title ? { id: arg.id, title, url: location.href, chats: num(ls[k + 1]), approx: approx(ls[k + 1]) } : null;
     const tab = [...document.querySelectorAll('button[role=tab]')].find(e => /^댓글\s*\d+$/.test((e.innerText || '').trim()));
     if (!tab || arg.noCmts !== false) return { work, cmts: [] };
     fire(tab);

@@ -93,6 +93,7 @@ func monRun() {
 	defer func() { monRunMu.Lock(); monRunning = false; monRunMu.Unlock() }()
 
 	// 로그인 없이 읽히는 것부터 (Chrome 안 띄움)
+	monDropBadUumai()
 	edenOK := monEdenHTTP()
 	if cm, ok := monUumaiCommentsHTTP(); ok {
 		monApply("uumai", nil, cm, "")
@@ -205,9 +206,9 @@ func monRun() {
 	// 우마이 채팅수 (성인 작품이라 로그인한 상태에서만 나온다. 댓글은 위에서 이미 읽었다)
 	func() {
 		works := []monWorkIn{}
-		for _, id := range monUumaiWorks {
+		for title, id := range monUumaiWorks {
 			p.Goto("https://uumm.ai/works/" + id)
-			d, err := monEval(p, "uumai-detail", map[string]string{"id": id})
+			d, err := monEval(p, "uumai-detail", map[string]string{"id": id, "title": title})
 			if err != nil || d == nil || d.Work == nil {
 				continue
 			}
