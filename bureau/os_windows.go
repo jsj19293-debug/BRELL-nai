@@ -90,7 +90,8 @@ func launchMonChrome(visible bool, u string) error {
 			}
 			args := []string{"--user-data-dir=" + prof, "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=9223", "--remote-allow-origins=*"}
 			if !visible {
-				args = append(args, "--headless=new")
+				// 보이지 않게 읽을 때는 그림·그래픽을 꺼서 메모리와 CPU를 적게 쓴다
+				args = append(args, "--headless=new", "--disable-gpu", "--mute-audio", "--disable-extensions", "--disable-background-networking", "--blink-settings=imagesEnabled=false", "--window-size=1280,900")
 			}
 			args = append(args, u)
 			return exec.Command(p, args...).Start()
@@ -116,4 +117,22 @@ func monProfileBusy() bool {
 		return false
 	}
 	return !os.IsNotExist(err)
+}
+
+// 예전 실행이 남긴 것들을 정리한다: 주인 없는 터널(cloudflared)과 보이지 않는 읽기용 Chrome.
+// 대표님이 쓰는 Chrome이나 다른 cloudflared는 건드리지 않는다 (우리 폴더의 것만).
+func killStray(tunnel, reader bool) {
+	ps := ""
+	if tunnel {
+		ps += "Get-CimInstance Win32_Process -Filter \"Name='cloudflared.exe'\" | Where-Object { $_.ExecutablePath -eq '" + strings.ReplaceAll(cloudflaredPath(), "'", "''") + "' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue };"
+	}
+	if reader {
+		ps += "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -like '*--headless*' -and $_.CommandLine -like '*" + strings.ReplaceAll(monProfile(), "'", "''") + "*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue };"
+	}
+	if ps == "" {
+		return
+	}
+	c := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", ps)
+	hide(c)
+	c.Run()
 }

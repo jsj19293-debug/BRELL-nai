@@ -36,8 +36,14 @@ var (
 	monLogin   = map[string]bool{} // 로그인이 필요하다고 본 사이트
 )
 
+var (
+	monLastChrome time.Time
+	monForce      bool
+)
+
 func startMonLoop() {
 	go func() {
+		killStray(false, true) // 예전 실행이 남긴 읽기용 Chrome 정리
 		time.Sleep(40 * time.Second)
 		for {
 			monRun()
@@ -98,6 +104,15 @@ func monRun() {
 	if cm, ok := monUumaiCommentsHTTP(); ok {
 		monApply("uumai", nil, cm, "")
 	}
+	// Chrome으로 읽는 곳(루나톡·젠잇·챗플·우마이 채팅수)은 무거워서 10분에 한 번만. 「지금 확인」은 바로.
+	monRunMu.Lock()
+	force := monForce
+	monForce = false
+	monRunMu.Unlock()
+	if !force && time.Since(monLastChrome) < 9*time.Minute {
+		return
+	}
+	monLastChrome = time.Now()
 	cc, err := cdpDial()
 	launched := false
 	if err != nil {
@@ -124,7 +139,8 @@ func monRun() {
 		return
 	}
 	defer cc.Close()
-	if launched {
+	// 보이지 않는 Chrome이면(이번에 띄웠든 남아 있던 것이든) 다 읽고 반드시 닫는다 → 메모리를 붙잡고 있지 않게
+	if v, e := cc.call("", "Browser.getVersion", nil, 5*time.Second); launched || (e == nil && strings.Contains(string(v), "Headless")) {
 		defer cc.call("", "Browser.close", nil, 5*time.Second)
 	}
 	p, err := cdpNewPage(cc, "about:blank", false)

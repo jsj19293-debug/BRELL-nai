@@ -94,6 +94,7 @@ func startTunnel() {
 		return
 	}
 	stopTunnel()
+	killStray(true, false) // 예전 실행이 남긴 터널이 쌓이지 않게
 	cfState = "starting"
 	if err := ensureCloudflared(); err != nil {
 		cfState = "cloudflared 받기 실패: " + err.Error()

@@ -267,6 +267,9 @@ func handleMonRefresh(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad", 400)
 		return
 	}
+	monRunMu.Lock()
+	monForce = true
+	monRunMu.Unlock()
 	go monRun()
 	json.NewEncoder(w).Encode(map[string]any{"ok": true, "ext": true})
 }
