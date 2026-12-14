@@ -27,6 +27,8 @@ async (mode, arg) => {
   const links = re => [...new Set([...document.querySelectorAll('a[href]')].map(a => a.href))].map(u => (u.match(re) || [])[1]).filter(Boolean);
   const needLogin = () => /로그인|Sign in|Log in|회원가입/.test(T().slice(0, 3000)) && !OWNER.some(o => T().includes(o));
   const L = () => lines(T());
+  // 우마이 탭·메뉴는 click()만으로는 안 눌린다 → 마우스 누름부터 차례로 보낸다
+  const fire = e => { const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: window, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0 }; e.dispatchEvent(new PointerEvent('pointerdown', { ...o, pointerId: 1, pointerType: 'mouse' })); e.dispatchEvent(new MouseEvent('mousedown', o)); e.dispatchEvent(new PointerEvent('pointerup', { ...o, pointerId: 1, pointerType: 'mouse' })); e.dispatchEvent(new MouseEvent('mouseup', o)); e.dispatchEvent(new MouseEvent('click', o)); };
 
   if (mode === 'luna-list') { await waitFor(/작품 \d/); return { ids: [...new Set(links(/lunatalk\.chat\/character\/detail\/(\d+)/))], login: needLogin() }; }
   if (mode === 'luna-detail') {
@@ -72,13 +74,39 @@ async (mode, arg) => {
     return { ids: out };
   }
   if (mode === 'uumai-detail') {
-    await waitFor(/작품 상세/);
-    const tab = [...document.querySelectorAll('button,[role=tab],a,div,span')].filter(e => /^댓글\s*\d+$/.test((e.innerText || '').trim())).pop();
-    if (tab) { tab.click(); await sleep(2500); }
-    const ls = L(), i = ls.lastIndexOf('작품 상세');
-    if (i < 0) return { skip: true, login: needLogin() };
-    const title = ls[i + 1], k = ls.indexOf('대화', i), c = ls.findIndex((s, n) => n > i && /^댓글\s*\d+$/.test(s));
-    return { work: k > 0 ? { id: arg.id, title, url: location.href, chats: num(ls[k + 1]), approx: approx(ls[k + 1]) } : null, cmts: c > 0 ? cmts(ls.slice(c), 'uumai', title, arg.id, location.href) : [] };
+    // 화면: [제목 · 기본 정보 · 업데이트 N · 댓글 N] 탭 → 기본 정보에 「대화 / 191,202」, 댓글 탭에 댓글
+    if (!(await waitFor(/(^|\n)\s*대화\s*\n/))) return { skip: true, login: needLogin() };
+    let ls = L();
+    const title = ls[0], k = ls.indexOf('대화');
+    const work = k > 0 ? { id: arg.id, title, url: location.href, chats: num(ls[k + 1]), approx: approx(ls[k + 1]) } : null;
+    const tab = [...document.querySelectorAll('button[role=tab]')].find(e => /^댓글\s*\d+$/.test((e.innerText || '').trim()));
+    if (!tab) return { work, cmts: [] };
+    fire(tab);
+    await waitFor(/(^|\n)\s*등록\s*\n/, 8000);
+    // 최신순으로 바꿔서 새 댓글이 위에 오게
+    const sortBtn = [...document.querySelectorAll('button')].find(e => (e.innerText || '').trim() === '좋아요순');
+    if (sortBtn) {
+      fire(sortBtn); await sleep(800);
+      const mi = [...document.querySelectorAll('[role=menuitem]')].find(e => (e.innerText || '').trim() === '최신순');
+      if (mi) { fire(mi); await sleep(2500); }
+    }
+    ls = L();
+    const UD = /^(\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.|방금(\s*전)?|\d+\s*(초|분|시간|일|주|개월|달|년)\s*전)(\s*·\s*수정됨)?$/;
+    const s0 = ls.indexOf('등록'), out = [];
+    for (let i = Math.max(s0, 0) + 2; i < ls.length; i++) {
+      if (!UD.test(ls[i])) continue;
+      let a = ls[i - 1]; if (a === '비밀댓글') a = ls[i - 2];
+      const b = [];
+      for (let j = i + 1; j < ls.length && b.length < 40; j++) {
+        if (ls[j] === '더 보기' || ls[j] === '답글' || (/^\d+$/.test(ls[j]) && ls[j + 1] === '답글') || UD.test(ls[j + 1] || '')) break;
+        b.push(ls[j]);
+      }
+      if (!a || OWNER.includes(a)) continue;
+      const text = b.join('\n') || '(글 없음 · 이모티콘/그림)';
+      // 시각이 「1일 전」처럼 날마다 바뀌므로 키에는 넣지 않는다 (같은 댓글이 새 댓글로 또 뜨지 않게)
+      out.push({ key: key('uumai', arg.id, a, text), work: title, workId: arg.id, author: a, text, time: ls[i].replace(/\s*·\s*수정됨/, ''), url: location.href });
+    }
+    return { work, cmts: out };
   }
   if (mode === 'chatple-list') { await waitFor(/제작 캐릭터|로그인/); return { ids: [...new Set(links(/chatple\.live\/content\/(\d+)/))], login: !/제작 캐릭터/.test(T()) }; }
   if (mode === 'chatple-detail') {

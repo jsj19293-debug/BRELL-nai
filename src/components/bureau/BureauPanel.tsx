@@ -20,6 +20,7 @@ export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embed
         }
         const on = () => setMainOpen(!!(window as any).__bureauMain)
         window.addEventListener('bureau-main', on)
+        on() // 왼쪽 칸이 먼저 열려 있었으면 바로 반영
         return () => window.removeEventListener('bureau-main', on)
     }, [embedded])
     const [key, setKey] = useState(0)
@@ -72,6 +73,8 @@ export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embed
         onClose?.()
     }
 
+    // 왼쪽 「부서장」 칸이 열려 있으면 프롬프트 칸 쪽 작은 부서장은 아예 안 띄운다 (겹치지 않게)
+    if (embedded && mainOpen) return null
     return (
         <aside className={embedded ? "relative min-w-0 flex-1 flex flex-col rounded-xl border border-border/50 overflow-hidden" : "layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg"} style={embedded ? undefined : { width }}>
             <div className="h-10 flex items-center gap-1 px-3 border-b border-border/50">
@@ -82,9 +85,7 @@ export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embed
                 {onClose && <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="닫기" onClick={onClose}><X className="h-4 w-4" /></button>}
             </div>
             <div className="flex-1 min-h-0 relative">
-                {embedded && mainOpen ? (
-                    <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">왼쪽 「부서장」 칸에 열려 있어요.</div>
-                ) : alive ? (
+                {alive ? (
                     <iframe key={key} src={BUREAU_URL} title="부서장 메신저" className="absolute inset-0 h-full w-full border-0 bg-background" allow="clipboard-read; clipboard-write" />
                 ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">

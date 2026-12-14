@@ -45,7 +45,6 @@ import {
     Check,
     Loader2,
     UserRound,
-    Bell,
     Users,
 } from 'lucide-react'
 
@@ -276,7 +275,6 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
         { path: '/tools', icon: Wand2, labelKey: 'smartTools.title' },
         { path: '/folders', icon: FolderOpen, labelKey: 'nav.folders' },
         { path: '/library', icon: Images, labelKey: 'nav.library' },
-        { path: '/inbox', icon: Bell, labelKey: 'nav.inbox' },
         ...(expertCloudR2Enabled ? [{ path: '/cloud-r2', icon: Cloud, labelKey: 'nav.cloudR2' }] : []),
         { path: '/settings', icon: Settings, labelKey: 'nav.settings' },
     ]

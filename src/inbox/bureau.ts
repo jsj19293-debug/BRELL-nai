@@ -61,7 +61,7 @@ export function setBureauSelected(platform: BureauPlatform, selected: boolean): 
 function commentAt(time: string, seen: number): string {
   const fallback = new Date((seen || Date.now() / 1000) * 1000).toISOString()
   const value = (time || '').replace(/\s*\(수정됨\)/, '').trim()
-  let m = value.match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})(?:\s+(\d{1,2}):(\d{2}))?/)
+  let m = value.match(/^(\d{4})[.\-/]\s*(\d{1,2})[.\-/]\s*(\d{1,2})\.?(?:\s+(\d{1,2}):(\d{2}))?/)
   if (!m) {
     const short = value.match(/^(\d{2})\.(\d{2})\.(\d{2})\s+(\d{1,2}):(\d{2})/)
     if (short) m = [short[0], '20' + short[1], short[2], short[3], short[4], short[5]] as RegExpMatchArray
