@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.13.7';
+const VER='브렐 메신저 3.13.8';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1590,8 +1590,8 @@ async function loadRemote(post){
 $('#rmtcopy').onclick=()=>{if(!rmtLink){note('휴대폰 연결이 아직 설정 안 됐어요.');return}navigator.clipboard?.writeText(rmtLink).then(()=>note('휴대폰 링크를 복사했어요. 휴대폰으로 보내서 여세요.')).catch(()=>prompt('이 링크를 휴대폰으로 보내세요',rmtLink))};
 $('#rmtkey').onclick=()=>loadRemote({newKey:true}).then(()=>note('새 열쇠를 만들었어요. 휴대폰 링크를 다시 보내 주세요.'));
 $('#rmtoff').onclick=()=>loadRemote({off:true}).then(()=>note('휴대폰 연결을 껐어요.'));
-$('#login1').onclick=()=>fetch('/api/login2?acct=1',{method:'POST'}).then(()=>note('계정 1 로그인 창을 열었어요. 그 창에서 브라우저 승인까지 해 주세요.')).catch(()=>{});
-$('#login2').onclick=()=>fetch('/api/login2',{method:'POST'}).then(()=>note('계정 2 로그인 창을 열었어요. 그 창에서 로그인해 주세요.')).catch(()=>{});
+$('#login1').onclick=()=>fetch('/api/login2?acct=1',{method:'POST'}).then(()=>note('계정 1 로그인 페이지를 브라우저에 열었어요. 승인하면 끝나요.')).catch(()=>{});
+$('#login2').onclick=()=>fetch('/api/login2',{method:'POST'}).then(()=>note('계정 2 로그인 페이지를 브라우저에 열었어요. 계정 2로 쓸 계정으로 승인하면 끝나요.')).catch(()=>{});
 $('#psetup').onclick=()=>runSetup(false);
 $('#pcbtn').onclick=()=>{if(LOCAL&&!REMOTE)loadRemote();$('#pcmd').value=pc.cmd;$('#pcwd').value=pc.cwd;$('#pmode').value=pc.mode;$('#pcout').textContent=canPC()?'':'설치한 프로그램에서만 PC 연결이 돼요.';open('#pdlg')};
 $('#pform').addEventListener('submit',e=>{e.preventDefault();pc={cmd:$('#pcmd').value.trim()||'claude',cwd:$('#pcwd').value.trim()||'~/brell-work',mode:$('#pmode').value,account:pc.account};try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}localSave();refsSynced='';$('#pdlg').classList.remove('on');renderTop()});

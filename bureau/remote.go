@@ -367,17 +367,17 @@ func handleLogin2(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bin := claudeCmd("")
-	var ps string
-	if r.URL.Query().Get("acct") == "1" {
-		// 계정 1: 이 컴퓨터의 기본 Claude 로그인 (새 컴퓨터에서 한 번)
-		ps = "Write-Host '계정 1 로그인: 창이 뜨면 /login 을 치고 Enter → 브라우저에서 Claude 계정으로 승인하세요. 끝나면 이 창을 닫으면 돼요.'; & '" + bin + "' '/login'"
-	} else {
+	// 로그인 페이지를 브라우저에 바로 띄운다(claude auth login). 끝나면 로그인 상태를 같은 창에 보여 준다.
+	ps := ""
+	label := "계정 1"
+	if r.URL.Query().Get("acct") != "1" {
 		d := acctDir(2)
 		os.MkdirAll(d, 0o755)
-		// 속도 규칙도 같이
-		os.WriteFile(filepath.Join(d, "CLAUDE.md"), []byte(speedRules), 0o644)
-		ps = "$env:CLAUDE_CONFIG_DIR='" + d + "'; Write-Host '계정 2 로그인: 엔터로 넘기다가 Claude 계정 → 브라우저에서 승인하세요.'; & '" + bin + "'"
+		os.WriteFile(filepath.Join(d, "CLAUDE.md"), []byte(speedRules), 0o644) // 속도 규칙도 같이
+		ps = "$env:CLAUDE_CONFIG_DIR='" + d + "'; "
+		label = "계정 2"
 	}
+	ps += "Write-Host '" + label + " 로그인: 브라우저에 로그인 페이지가 열려요. 쓸 계정으로 승인하세요. 브라우저에 코드가 나오면 여기에 붙여 넣고 Enter.' -ForegroundColor Yellow; & '" + bin + "' auth login; Write-Host '--- 로그인 상태 ---' -ForegroundColor Yellow; & '" + bin + "' auth status; Write-Host '위에 loggedIn 이 true 면 끝났어요. 이 창은 닫아도 돼요.' -ForegroundColor Yellow"
 	// 새 콘솔 창으로 띄운다. 그냥 띄우면 입력이 비어 있는 채로 물려받아 창이 떴다가 바로 닫힌다.
 	c := exec.Command("cmd", "/c", "start", "", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encPS(ps))
 	hide(c)
