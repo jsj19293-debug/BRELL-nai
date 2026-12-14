@@ -370,7 +370,7 @@ export function createInboxService(options: {
         ...withBureau,
         directError: status.error ? directMessage(status.error) : null,
         platforms: withBureau.platforms.map((p) => {
-          const own = status.platforms[p.id]
+          const own = isDirectPlatform(p.id) ? status.platforms[p.id] : undefined
           return own
             ? {
                 ...p,
