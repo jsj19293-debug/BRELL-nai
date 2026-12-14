@@ -7,6 +7,18 @@ import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 export const BUREAU_URL = 'http://127.0.0.1:47321/'
 const WIDTH_KEY = 'bureau.panelWidth'
 
+// 왼쪽 풀창 모드가 열려 있는지 (부서장 모드 3개: 팝업 · 프롬프트 칸의 작은 창 · 왼쪽 풀창)
+export function useBureauMain(): boolean {
+    const [open, setOpen] = useState(() => !!(window as any).__bureauMain)
+    useEffect(() => {
+        const on = () => setOpen(!!(window as any).__bureauMain)
+        window.addEventListener('bureau-main', on)
+        on()
+        return () => window.removeEventListener('bureau-main', on)
+    }, [])
+    return open
+}
+
 export function BureauPanel({ onClose, embedded }: { onClose?: () => void; embedded?: boolean }) {
     const [width, setWidth] = useState(() => Number(localStorage.getItem(WIDTH_KEY)) || 520)
     const [alive, setAlive] = useState<boolean | null>(null)

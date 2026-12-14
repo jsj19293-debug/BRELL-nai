@@ -27,7 +27,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog'
-import { BureauPanel } from '@/components/bureau/BureauPanel'
+import { BureauPanel, useBureauMain } from '@/components/bureau/BureauPanel'
 import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui/tooltip'
 import { generateRandomSeed } from '@/lib/utils'
@@ -503,13 +503,18 @@ export function PromptPanel() {
         }
     }, [isConflict, isSceneMode, sceneIsGenerating, sceneIsCancelling, cancelSceneGeneration, startNewGenerationSession, isGenerating, cancelGeneration, generate])
 
+    // 왼쪽 풀창 부서장이 켜져 있고 프롬프트를 다 접었으면: 작은 부서장은 안 띄우고,
+    // 접힌 프롬프트 줄과 아래 버튼들을 위로 붙여서 바로 누를 수 있게 한다 (지우는 것 없음)
+    const bureauMain = useBureauMain()
+    const allCollapsed = basePromptCollapsed && additionalPromptCollapsed && detailPromptCollapsed && negativePromptCollapsed
+    const compact = bureauMain && allCollapsed && !characterPanelOpen // 캐릭터 칸이 펼쳐지면 원래 높이로
     return (
         <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden p-2">
             {/* Source Image Panel (I2I/Inpaint Mode) */}
             <SourceImagePanel />
 
             {/* Prompt Inputs Area (Flex Grow, No Scroll on Container) - relative 컨테이너 */}
-            <div className="flex-1 flex flex-col min-h-0 gap-2 mb-2 relative">
+            <div className={cn("flex flex-col min-h-0 gap-2 mb-2 relative", compact ? "flex-none" : "flex-1")}>
                 {/* Character Prompt Panel (Accordion Style) - 프롬프트 영역 위에 오버레이 */}
                 <CharacterPromptPanel
                     open={characterPanelOpen}
@@ -658,7 +663,7 @@ export function PromptPanel() {
                     )}
                 </div>
                 {/* 프롬프트를 다 접으면 빈 위 칸에 부서장 메신저 */}
-                {basePromptCollapsed && additionalPromptCollapsed && detailPromptCollapsed && negativePromptCollapsed && (
+                {allCollapsed && !bureauMain && (
                     <div style={{ order: 5 }} className="flex-1 min-h-0 flex">
                         <BureauPanel embedded />
                     </div>
