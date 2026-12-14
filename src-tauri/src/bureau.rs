@@ -87,3 +87,24 @@ pub fn bureau_set_debug(app: AppHandle, on: bool) -> Result<(), String> {
     stop(&app);
     app.restart();
 }
+
+/// 부서장을 따로 창으로 연다. 이미 열려 있으면 그 창을 앞으로 꺼낸다.
+/// (창 만들기는 Windows에서 async 명령으로 해야 멈추지 않는다)
+#[tauri::command]
+pub async fn bureau_popout(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("bureau") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        w.set_focus().map_err(|e| e.to_string())?;
+        return Ok(());
+    }
+    let url = "http://127.0.0.1:47321/"
+        .parse()
+        .map_err(|_| "주소 오류".to_string())?;
+    tauri::WebviewWindowBuilder::new(&app, "bureau", tauri::WebviewUrl::External(url))
+        .title("부서장 메신저")
+        .inner_size(1200.0, 820.0)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}

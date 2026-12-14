@@ -2829,6 +2829,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             bureau::bureau_debug_status,
             bureau::bureau_set_debug,
+            bureau::bureau_popout,
             verify_token,
             get_anlas_balance,
             upscale_image,

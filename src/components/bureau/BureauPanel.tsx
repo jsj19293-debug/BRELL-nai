@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bug, ExternalLink, RotateCw, X } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
-import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 
 export const BUREAU_URL = 'http://127.0.0.1:47321/'
 const WIDTH_KEY = 'bureau.panelWidth'
@@ -78,11 +77,15 @@ export function BureauPanel({ onClose, embedded, footer }: { onClose?: () => voi
         window.addEventListener('mouseup', up)
     }
 
+    const [popErr, setPopErr] = useState('')
     const popOut = async () => {
-        const existing = await WebviewWindow.getByLabel('bureau')
-        if (existing) { await existing.setFocus(); return }
-        new WebviewWindow('bureau', { url: BUREAU_URL, title: '부서장 메신저', width: 1200, height: 820 })
-        onClose?.()
+        try {
+            await invoke('bureau_popout')
+            setPopErr('')
+            onClose?.()
+        } catch (e) {
+            setPopErr('따로 창을 못 열었어요: ' + String(e).slice(0, 80))
+        }
     }
 
     // 왼쪽 「부서장」 칸이 열려 있으면 프롬프트 칸 쪽 작은 부서장은 아예 안 띄운다 (겹치지 않게)
@@ -97,6 +100,7 @@ export function BureauPanel({ onClose, embedded, footer }: { onClose?: () => voi
                 {onClose && <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="닫기" onClick={onClose}><X className="h-4 w-4" /></button>}
             </div>
             <div className="flex-1 min-h-0 relative">
+                {popErr && <div className="absolute top-0 inset-x-0 z-10 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1">{popErr}</div>}
                 {alive ? (
                     <iframe key={key} src={BUREAU_URL} title="부서장 메신저" className="absolute inset-0 h-full w-full border-0 bg-background" allow="clipboard-read; clipboard-write" />
                 ) : (
