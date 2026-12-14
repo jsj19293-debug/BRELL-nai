@@ -80,7 +80,7 @@ async (mode, arg) => {
     const title = ls[0], k = ls.indexOf('대화');
     const work = k > 0 ? { id: arg.id, title, url: location.href, chats: num(ls[k + 1]), approx: approx(ls[k + 1]) } : null;
     const tab = [...document.querySelectorAll('button[role=tab]')].find(e => /^댓글\s*\d+$/.test((e.innerText || '').trim()));
-    if (!tab) return { work, cmts: [] };
+    if (!tab || arg.noCmts !== false) return { work, cmts: [] };
     fire(tab);
     await waitFor(/(^|\n)\s*등록\s*\n/, 8000);
     // 최신순으로 바꿔서 새 댓글이 위에 오게

@@ -89,6 +89,11 @@ func monRun() {
 	monRunMu.Unlock()
 	defer func() { monRunMu.Lock(); monRunning = false; monRunMu.Unlock() }()
 
+	// 로그인 없이 읽히는 것부터 (Chrome 안 띄움)
+	edenOK := monEdenHTTP()
+	if cm, ok := monUumaiCommentsHTTP(); ok {
+		monApply("uumai", nil, cm, "")
+	}
 	cc, err := cdpDial()
 	launched := false
 	if err != nil {
@@ -106,8 +111,11 @@ func monRun() {
 		}
 	}
 	if err != nil {
-		for _, pl := range []string{"eden", "luna", "genit", "uumai", "chatple"} {
+		for _, pl := range []string{"luna", "genit", "chatple"} {
 			monApply(pl, nil, nil, "Chrome을 못 띄워서 못 읽었어요")
+		}
+		if !edenOK {
+			monApply("eden", nil, nil, "에덴을 못 읽었어요")
 		}
 		return
 	}
@@ -124,6 +132,9 @@ func monRun() {
 
 	// 에덴
 	func() {
+		if edenOK {
+			return
+		}
 		p.Goto("https://www.eden-chat.com/robots.txt")
 		r, err := monEval(p, "eden", map[string]any{"ids": monEdenWorks, "creator": "eb6921d0-233a-4ab1-a76a-32eaa07bca91"})
 		if err != nil || r == nil {
@@ -188,36 +199,23 @@ func monRun() {
 		monApply("genit", r.Works, cm, "")
 	}()
 
-	// 우마이 (작품 주소는 하루 한 번 스튜디오에서 모은다)
+	// 우마이 채팅수 (성인 작품이라 로그인한 상태에서만 나온다. 댓글은 위에서 이미 읽었다)
 	func() {
-		if len(monUumai) == 0 || time.Since(monUumaiAt) > 24*time.Hour {
-			p.Goto("https://uumm.ai/create")
-			r, err := monEval(p, "uumai-ids", nil)
-			m := map[string]string{}
-			if err == nil && r != nil {
-				json.Unmarshal(r.IDs, &m)
-			}
-			if len(m) > 0 {
-				monUumai, monUumaiAt = m, time.Now()
-			}
-		}
-		if len(monUumai) == 0 {
-			setLogin("uumai", true)
-			monApply("uumai", nil, nil, "우마이 스튜디오를 못 읽었어요 — 「로그인」을 한 번 해 주세요")
-			return
-		}
-		setLogin("uumai", false)
-		works, cm := []monWorkIn{}, []monCmt{}
-		for _, id := range monUumai {
+		works := []monWorkIn{}
+		for _, id := range monUumaiWorks {
 			p.Goto("https://uumm.ai/works/" + id)
 			d, err := monEval(p, "uumai-detail", map[string]string{"id": id})
 			if err != nil || d == nil || d.Work == nil {
 				continue
 			}
 			works = append(works, *d.Work)
-			cm = append(cm, d.Cmts...)
 		}
-		monApply("uumai", works, cm, "")
+		setLogin("uumai", len(works) == 0)
+		if len(works) == 0 {
+			monApply("uumai", nil, nil, "우마이 채팅수는 로그인해야 읽혀요 (댓글은 읽고 있어요)")
+			return
+		}
+		monApply("uumai", works, nil, "")
 	}()
 
 	// 챗플
