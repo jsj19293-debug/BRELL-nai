@@ -150,7 +150,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
  </div>
  <ul id="list"></ul>
  <footer>
-  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 대화·프로젝트·보고함을 파일 하나로 저장해요. 컴퓨터를 바꿀 때 이 파일을 들고 가세요">대화 저장하기</button><button id="bkload" type="button" title="저장해 둔 파일에서 대화를 불러와요">대화 불러오기</button><button id="r2btn" type="button" title="Cloudflare R2에 파일·폴더·zip을 크기 제한 없이 바로 올려요">☁ R2 올리기</button><input id="bkfile" type="file" accept=".zip,.json,application/zip,application/json" hidden><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
+  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 대화·프로젝트·보고함을 파일 하나로 저장해요. 컴퓨터를 바꿀 때 이 파일을 들고 가세요">대화 저장하기</button><button id="bkload" type="button" title="저장해 둔 파일에서 대화를 불러와요">대화 불러오기</button><button id="r2btn" type="button" title="Cloudflare R2에 파일·폴더·zip을 크기 제한 없이 바로 올려요">☁ R2 올리기</button><input id="bkfile" type="file" accept=".zip,.json,application/zip,application/json" hidden><button id="updnow" type="button" title="GitHub에 올라간 최신 메신저를 바로 받아요 (일하는 부서장이 있으면 기다려요)">지금 업데이트</button><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
   <button id="install" type="button" hidden>프로그램으로 설치</button>
   <p id="note">부서장은 내 작품 11개에서 고른 여성 캐릭터예요. 답마다 표정이 바뀌어요.</p>
  </footer>
@@ -447,7 +447,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.16';
+const VER='브렐 메신저 3.14.17';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -503,7 +503,7 @@ function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stri
 const proj=()=>projs.get(P)||projs.get('base');
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
-const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut'];
+const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
  if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
@@ -518,7 +518,72 @@ try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(apply)}catch(e){}
 try{JSON.parse(localStorage.getItem(LSP)||'[]').forEach(applyP)}catch(e){}
 function lsPut(key,data){try{const all=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>x.id!==data.id);all.push(data);localStorage.setItem(key,JSON.stringify(all))}catch(e){}}
 const snapshot=()=>JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,saved:new Date().toISOString()});
-let lsT=null;function localSave(){if(!LOCAL)return;clearTimeout(lsT);lsT=setTimeout(()=>{const body=JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS});fetch('/api/save',{method:'POST',body}).catch(()=>note('저장 실패'))},400)}
+let lsT=null;function localSave(){if(!LOCAL)return;clearTimeout(lsT);lsT=setTimeout(()=>{lsT=null;const body=JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS});shSave(body)},400)}
+// ---------- PC·휴대폰 화면 맞추기 ----------
+// 저장 번호(shRev)를 같이 보내고, 그사이 다른 화면이 저장했으면(409) 먼저 받아 합친 뒤 다시 저장한다 → 서로 덮어써서 대화가 사라지지 않는다.
+const SHC=Math.random().toString(36).slice(2,10);let shRev='',shPull=null,shPC=false;
+async function shSave(body){
+ try{const r=await fetch('/api/save',{method:'POST',body,headers:shRev?{'X-Base-Rev':shRev}:{}});
+  if(r.status===409){await shMerge();localSave();return}
+  if(!r.ok){note('저장 실패');return}
+  const j=await r.json().catch(()=>null);if(j&&j.rev)shRev=String(j.rev)}catch(x){note('저장 실패')}}
+const mKey=m=>m.r+'|'+(m.at||0)+'|'+(m.from||'');
+const newestOf=o=>{let n=Math.max(...Object.values(o.clr||{}).map(Number).filter(Boolean),...Object.values(o.cut||{}).map(Number).filter(Boolean),0);for(const ms of Object.values(o.th||{}))for(const m of ms||[])if(m.at>n)n=m.at;return n};
+function mergeRoom(v){
+ if(!v||!v.id)return;
+ const l=rooms.get(v.id);
+ if(v.deleted||!l){if(!busy.has(v.id)&&!writing.has(v.id))apply(v);return}
+ const lateR=newestOf(v)>newestOf(l),clr={...(l.clr||{})};
+ for(const[k,t]of Object.entries(v.clr||{}))if(!(clr[k]>=t))clr[k]=t;
+ const th={};
+ for(const k of new Set([...Object.keys(l.th||{}),...Object.keys(v.th||{})])){
+  const seen=new Map();(l.th?.[k]||[]).forEach(m=>seen.set(mKey(m),m));
+  (v.th?.[k]||[]).forEach(m=>{const key=mKey(m);if(!seen.has(key))seen.set(key,structuredClone(m))});
+  const cl=Math.max(clr['*']||0,clr[k]||0);
+  th[k]=[...seen.values()].filter(m=>m.pending||!(m.at<=cl)).sort((a,b)=>(a.at||0)-(b.at||0));
+ }
+ l.th=th;if(Object.keys(clr).length)l.clr=clr;
+ if(v.cut){l.cut=l.cut||{};for(const[k,t]of Object.entries(v.cut))if(!(l.cut[k]>=t))l.cut[k]=t}
+ if(lateR&&!busy.has(l.id)&&!writing.has(l.id)){l.sids={...(v.sids||{})};['iv','rc','emo','members','lead','mode','refs','cmds','apps','order'].forEach(k=>{if(v[k]!==undefined)l[k]=structuredClone(v[k])})}
+}
+async function shMerge(){
+ if(shPull)return shPull;
+ shPull=(async()=>{try{const r=await fetch('/api/load',{cache:'no-store'});const d=await r.json();const rv=r.headers.get('X-Rev');
+  (d.projs||[]).forEach(applyP);(d.rooms||[]).forEach(mergeRoom);
+  if(Array.isArray(d.reports)){const have=new Map(REPS.map(x=>[x.id,x]));d.reports.forEach(x=>{if(!x||!x.id)return;const h=have.get(x.id);if(!h)REPS.push(x);else if(x.read)h.read=true});REPS.sort((a,b)=>a.at-b.at);try{localStorage.setItem('bsm-rep',JSON.stringify(REPS))}catch(x){}renderRepBadge()}
+  if(rv)shRev=rv;rooms.forEach(r=>{try{lsPut(LS,ser(r))}catch(x){}});renderAll()}catch(x){}finally{shPull=null}})();
+ return shPull}
+// 다른 화면에서 답을 쓰는 중인 글: 저장하지 않는 임시 말풍선(_rl)으로 보여 준다
+let shLiveMine=false;
+function shLiveApply(live){
+ const want=new Map();for(const rs of Object.values(live||{}))for(const[id,x]of Object.entries(rs||{}))want.set(id,x);
+ let ch=false;
+ rooms.forEach(r=>{const x=want.get(r.id),list=r.th?.[x?.p||P];
+  for(const ms of Object.values(r.th||{})){const i=ms.findIndex(m=>m._rl);if(i>=0&&(!x||ms!==list)){ms.splice(i,1);ch=true;if(!x&&!busy.has(r.id))r.doing=''}}
+  if(!x||busy.has(r.id))return;
+  const arr=r.th[x.p||P]||(r.th[x.p||P]=[]);let m=arr.find(m=>m._rl);
+  if(!m){m={r:'bot',t:'',at:x.at||Date.now(),pending:true};Object.defineProperty(m,'_rl',{value:1,enumerable:false});arr.push(m)}
+  if(m.t!==x.t||m.st!==x.st){m.t=x.t||'';m.st=x.st||'다른 화면에서 쓰는 중…';ch=true}
+  r.doing=x.doing||r.doing});
+ if(ch)renderAll()}
+function shLivePost(){
+ const rs={};busy.forEach((_,id)=>{const r=rooms.get(id);if(!r)return;const m=M(r).filter(m=>m.pending&&!m._rl).at(-1);if(m)rs[id]={p:P,t:String(m.t||'').slice(-20000),st:m.st||'',at:m.at,doing:r.doing||''}});
+ const has=Object.keys(rs).length;if(!has&&!shLiveMine)return;shLiveMine=!!has;
+ fetch('/api/share',{method:'POST',body:JSON.stringify({c:SHC,rooms:has?rs:{}})}).catch(()=>{})}
+// 휴대폰에서 보낸 말을 PC 화면이 받아 그대로 보낸다(입력칸에 쓰던 글은 지킨다)
+function shRelayRun(items){
+ for(const raw of items||[]){let q=raw;if(typeof q==='string')try{q=JSON.parse(q)}catch(x){continue}
+  const r=rooms.get(q.room);if(!r||!q.text)continue;
+  if(q.p&&q.p!==P&&projs.has(q.p)){P=q.p;try{localStorage.setItem(LSC,P)}catch(x){}renderAll()}
+  const keep=$('#text').value;try{send2(r,q.text,q.att)}finally{$('#text').value=keep;grow()}
+  note('📱 휴대폰에서 '+r.name+'에게 보낸 말을 받았어요')}}
+async function shPoll(){
+ if(document.hidden&&REMOTE)return;
+ try{const j=await (await fetch('/api/share?c='+SHC,{cache:'no-store'})).json();
+  shPC=!!j.pc;
+  if(j.relay?.length&&!REMOTE)shRelayRun(j.relay);
+  if(j.rev&&String(j.rev)!==shRev&&!lsT)await shMerge();
+  shLiveApply(j.live)}catch(x){}}
 const deadRooms=new Set(),deadProjs=new Set();
 function save(r,del){
  const data=del?{id:r.id,deleted:true}:ser(r);
@@ -1002,8 +1067,15 @@ $('#bkfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
  else{try{localStorage.setItem(LS,JSON.stringify(d.rooms));localStorage.setItem(LSP,JSON.stringify(d.projs||[]));localStorage.setItem('bsm-rep',JSON.stringify(d.reports||[]))}catch(x){}}
  location.reload()};
 {let armed=0;$('#resetall').onclick=e=>{const b=e.currentTarget;if(Date.now()-armed>4000){armed=Date.now();b.textContent='정말 리셋? 한 번 더';setTimeout(()=>{b.textContent='전체 리셋'},4000);return}
- armed=0;b.textContent='전체 리셋';for(const r of rooms.values()){r.th={};r.sids={};r.unread=false;save(r)}
+ armed=0;b.textContent='전체 리셋';for(const r of rooms.values()){r.th={};r.sids={};r.unread=false;(r.clr||(r.clr={}))['*']=Date.now();save(r)}
  try{renderList()}catch(x){}try{if(typeof renderRoom==='function')renderRoom()}catch(x){}note('모든 방의 대화 기록과 세션을 비웠어요. 다음 대화부터 새로 시작해요.')}}
+$('#updnow').onclick=async e=>{const b=e.currentTarget;if(!LOCAL||REMOTE){note('PC 메신저에서만 돼요');return}
+ if(busy.size){note('일하는 부서장이 '+busy.size+'명 있어요. 끝난 뒤에 다시 눌러 주세요');return}
+ b.disabled=true;b.textContent='확인 중…';
+ try{const j=await (await fetch('/api/update',{method:'POST'})).json();note(j.msg||'');
+  if(j.updating){b.textContent='받는 중…';try{const i=await (await fetch('/api/info')).json();if(i.webOverride)note(j.msg+' · 주의: web\\index.html 덮어쓰기 파일이 있어서 화면은 그 파일로 떠요')}catch(x){}return}}
+ catch(x){note('업데이트 확인 실패: 메신저에 연결이 안 돼요')}
+ b.disabled=false;b.textContent='지금 업데이트'};
 $('#monb').onclick=openMon;
 const repSeen=new Set(); // 이번에 보고함을 열어서 본 보고서 — 본 순간 읽음으로 바뀌고, 다음에 열 때는 목록에서 빠진다
 function openRep(){repSeen.clear();const ex=dk.items.find(x=>x.kind==='rep');if(ex){dk.cur=ex.id;$('#app').classList.add('dk');renderDock()}else openDock({kind:'rep',title:'보고함'})}
@@ -1531,6 +1603,11 @@ async function send(text){
  return send2(r,text,att);
 }
 function send2(r,text,att){
+ if(REMOTE&&shPC&&(r.mode||'cli')!=='app'&&!busy.has(r.id)){
+  // 휴대폰: PC 메신저 화면이 켜져 있으면 PC가 받아서 같은 세션으로 처리한다(휴대폰을 꺼도 일은 PC에서 계속된다)
+  $('#text').value='';grow();
+  fetch('/api/share/relay',{method:'POST',body:JSON.stringify({room:r.id,p:P,text,att})}).then(x=>{if(x.ok){note('PC 메신저로 보냈어요 · 곧 여기에 떠요');setTimeout(shPoll,1500);setTimeout(shPoll,4000)}else{shPC=false;send2(r,text,att)}}).catch(()=>{shPC=false;send2(r,text,att)});
+  return}
  const tms=parseTmp(text);
  if(tms.length){const ids=tms.map(o=>makeTmp(r,o,0,1)).filter(Boolean);$('#text').value='';grow();if(ids.length){openRoom(ids[0]);note('임시 방을 만들었어요')}else note('임시 방에 넣을 부서장 이름을 못 찾았어요');renderAll();return}
  const g=G(r);
@@ -1682,7 +1759,7 @@ $('#form').addEventListener('submit',e=>{
 });
 $('#flink').addEventListener('input',()=>$('#flink').setCustomValidity(''));
 $('#fnew').onclick=()=>{delete editing.sids[P];save(editing);$('#fsid').textContent='PC 세션: 다음에 보낼 때 새로 만들어요';renderTop()};
-$('#fclear').onclick=()=>{const b=$('#fclear');if(b.textContent!=='정말 비우기'){b.textContent='정말 비우기';return}editing.th[P]=[];editing.unread=false;save(editing);$('#dlg').classList.remove('on');renderAll()};
+$('#fclear').onclick=()=>{const b=$('#fclear');if(b.textContent!=='정말 비우기'){b.textContent='정말 비우기';return}editing.th[P]=[];(editing.clr||(editing.clr={}))[P]=Date.now();editing.unread=false;save(editing);$('#dlg').classList.remove('on');renderAll()};
 $('#fdel').onclick=()=>{if(!delArm){delArm=true;$('#fdel').textContent='한 번 더 누르면 삭제';return}const r=editing;rooms.delete(r.id);save(r,true);if(cur===r.id){cur=null;$('#app').classList.remove('in')}$('#dlg').classList.remove('on');renderAll()};
 
 let pEdit=null,pDelArm=false;
@@ -1805,7 +1882,7 @@ function icon(){
 }
 if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Code나 Claude 앱으로 받아요.');
  const mo=$('#mode');mo.querySelector('option[value=chat]').remove();
- fetch('/api/load').then(r=>r.json()).then(d=>{
+ fetch('/api/load').then(r=>{shRev=r.headers.get('X-Rev')||'';return r.json()}).then(d=>{
   // 설정은 PC 쪽 파일에 둔다 — 창(브라우저)이 바뀌어도 그대로
   if(d.pc&&typeof d.pc==='object'){Object.assign(pc,d.pc);try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}renderAcct?.()}
   if(Array.isArray(d.reports)){const have=new Set(REPS.map(x=>x.id));d.reports.forEach(x=>{if(x&&x.id&&!have.has(x.id))REPS.push(x)});REPS.sort((a,b)=>a.at-b.at);try{localStorage.setItem('bsm-rep',JSON.stringify(REPS))}catch(x){}renderRepBadge()}
@@ -1823,6 +1900,7 @@ if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Co
   try{const d=JSON.parse(sessionStorage.getItem('bsm-draft')||'null');sessionStorage.removeItem('bsm-draft');if(d&&d.t){setTimeout(()=>{if(d.room&&rooms.has(d.room)&&cur!==d.room&&typeof openRoom==='function')openRoom(d.room);$('#text').value=d.t},300)}}catch(x){}}
  $('#psetup').hidden=REMOTE;$('#acctbar').hidden=false;renderAcct();loadUsage();setInterval(()=>{if(!document.hidden)loadUsage()},DOCKED?120000:20000);
  if(REMOTE){$('#pcbtn').hidden=true;setupAppInstall();note('휴대폰 연결 · 답은 PC의 Claude Code가 만들어요.')}else loadRemote();
+ setInterval(shPoll,2500);setInterval(shLivePost,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shPoll()});
  // 켤 때 Claude Code가 없으면 연결 점검을 저절로 돌린다
  fetch('/api/info').then(r=>r.json()).then(i=>{if(i.claudeFound===false)runSetup(true);if(i.claudeFound===undefined)$('#psetup').hidden=true}).catch(()=>{});
 }

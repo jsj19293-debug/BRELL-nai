@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.16"
+const version = "브렐 메신저 3.14.17"
 
 var (
 	lastPing = time.Now()
@@ -401,31 +401,6 @@ func handleOpen(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
-func handleSave(w http.ResponseWriter, r *http.Request) {
-	b, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
-	if err != nil || !json.Valid(b) {
-		http.Error(w, "bad", 400)
-		return
-	}
-	p := filepath.Join(dataDir(), "data.json")
-	tmp := p + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	os.Rename(tmp, p)
-	w.WriteHeader(204)
-}
-
-func handleLoad(w http.ResponseWriter, r *http.Request) {
-	b, err := os.ReadFile(filepath.Join(dataDir(), "data.json"))
-	if err != nil {
-		b = []byte("{}")
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Write(b)
-}
-
 // 나이트메어 안에서 켜질 때(--embedded): 메신저 창을 따로 띄우지 않고, 나이트메어가 켜져 있는 동안 계속 돈다
 var embedded = len(os.Args) > 1 && os.Args[1] == "--embedded"
 
@@ -483,6 +458,9 @@ func main() {
 	mux.HandleFunc("/api/open", handleOpen)
 	mux.HandleFunc("/api/save", handleSave)
 	mux.HandleFunc("/api/load", handleLoad)
+	mux.HandleFunc("/api/share", handleShare)
+	mux.HandleFunc("/api/update", handleUpdateNow)
+	mux.HandleFunc("/api/share/relay", handleShareRelay)
 	mux.HandleFunc("/api/glive", handleGLive)
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
