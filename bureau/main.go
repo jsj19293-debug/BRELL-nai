@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -21,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.4"
+const version = "브렐 메신저 3.14.5"
 
 var (
 	lastPing = time.Now()
@@ -120,6 +121,8 @@ func safeTok(s string) bool {
 	}
 	return s != ""
 }
+
+var bootID = strconv.FormatInt(time.Now().UnixNano(), 36)
 
 func handleCLI(w http.ResponseWriter, r *http.Request) {
 	var q cliReq
@@ -474,6 +477,7 @@ func main() {
 		mu.Lock()
 		lastPing, pinged = time.Now(), true
 		mu.Unlock()
+		w.Header().Set("X-Boot", bootID) // 메신저가 다시 켜졌는지 화면이 알 수 있게
 		w.WriteHeader(204)
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
