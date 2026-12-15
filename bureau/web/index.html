@@ -69,7 +69,11 @@ html.docked *,html.docked *::before,html.docked *::after{animation:none!importan
 #mon h4{margin:4px 0}#mon .pl{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff}
 .pl.eden{background:#7c5cff}.pl.uumai{background:#ff8a00}.pl.luna{background:#3b82f6}.pl.chatple{background:#10b981}.pl.genit{background:#e5484d}.pl.babe{background:#ec4899}
 #mon .cm{border:1px solid var(--line,#8883);border-radius:10px;padding:8px 10px;background:light-dark(#fff,#1d1626)}#mon .cm.new{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d55}
-#mon .cm .t{white-space:pre-wrap;margin:4px 0}#mon .cm .rp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}#mon .cm .rp textarea{flex:1;min-width:180px;resize:vertical;border:1px solid var(--line,#8883);border-radius:8px;padding:6px 8px;font:inherit;background:transparent;color:inherit}#mon .cm .m{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mon .cm .m .sp{flex:1}
+#mon .cm .t{white-space:pre-wrap;margin:4px 0}
+.rpc{border:1px solid var(--line,#8883);border-left:4px solid var(--rc,#8a7fb8);border-radius:12px;padding:12px 14px;margin-top:8px;background:light-dark(#fff,#1d1626);color:inherit;text-align:left}
+.rpc .rh{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute,#888)}.rpc .rh i{width:10px;height:10px;border-radius:50%;background:var(--rc,#8a7fb8);display:inline-block}
+.rpc h4{margin:6px 0 4px;font-size:16px;line-height:1.35}.rpc .rb{font-size:14px;line-height:1.55;overflow-wrap:anywhere}.rpc .rb h1,.rpc .rb h2,.rpc .rb h3{font-size:14px;margin:10px 0 4px}
+.rpc.pv .rb{max-height:240px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}.rpc.pv.open .rb{max-height:none;-webkit-mask-image:none}.rpc .rf{display:flex;gap:6px;margin-top:8px}#mon .cm .rp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}#mon .cm .rp textarea{flex:1;min-width:180px;resize:vertical;border:1px solid var(--line,#8883);border-radius:8px;padding:6px 8px;font:inherit;background:transparent;color:inherit}#mon .cm .m{font-size:12px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mon .cm .m .sp{flex:1}
 #mon table{border-collapse:collapse;width:100%;font-size:13px}#mon td,#mon th{padding:5px 8px;border-bottom:1px solid var(--line,#8883);text-align:right;white-space:nowrap}#mon td:first-child,#mon th:first-child{text-align:left;white-space:normal}
 #mon .er{color:#e5484d;font-size:12px}
 #mon .lg{display:grid;gap:6px;border:1px dashed var(--line,#8885);border-radius:10px;padding:8px 10px}#mon .lg div{display:flex;flex-wrap:wrap;gap:6px}#mon .lg .need{border-color:#e5484d;color:#e5484d}
@@ -443,7 +447,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.15';
+const VER='브렐 메신저 3.14.16';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -551,12 +555,38 @@ function saveReps(){if(REPS.length>300)REPS=REPS.slice(-300);try{localStorage.se
 function renderRepBadge(){const bd=document.querySelector('#repb .bd');if(!bd)return;const n=REPS.filter(x=>!x.read).length;bd.hidden=!n;bd.textContent=n>99?'99+':n}
 // 문하린 방을 열어 「보고서를 냈어요」 알림을 봤으면 그 보고서는 읽은 것으로 하고 📥 빨간 숫자를 지운다
 function repSeenInHarin(){if(cur!=='harin'||document.hidden)return;const h=rooms.get('harin');if(!h)return;const ids=new Set(M(h).filter(m=>m.rep).map(m=>m.rep));let ch=false;REPS.forEach(x=>{if(!x.read&&ids.has(x.id)){x.read=true;ch=true}});if(ch){saveReps();const it=dk.items.find(x=>x.kind==='rep');if(it&&dk.cur===it.id&&$('#app').classList.contains('dk'))renderDock()}}
+// 단톡방 보고: 부서장마다 보고함에 따로 내지 않는다. 메신저가 모아 두었다가 방 사람들이 모두 일을 마치면 담당에게 넘기고, 담당이 하나로 묶어 한 번만 보고한다.
+const GPEND={};
+function repOut(r,t,ctx){
+ const g=ctx?.g?GROUPS.find(x=>x.id===ctx.g):null;
+ if(!g||ctx.final){addReport(r,t);return}
+ (GPEND[g.id]||(GPEND[g.id]=[])).push({from:r.id,name:r.name,dept:r.dept,t});
+}
+function groupFlush(gid){
+ const g=gid?GROUPS.find(x=>x.id===gid):null,pend=g?GPEND[g.id]:null;if(!pend?.length)return;
+ const ids=[...new Set([...g.members,g.lead])];
+ if(ids.some(id=>busy.has(id)||rooms.get(id)?.q?.length))return; // 아직 일하는 사람이 있으면 기다린다
+ GPEND[g.id]=[];const lead=rooms.get(g.lead);if(!lead)return;
+ if(pend.length===1&&pend[0].from===g.lead){addReport(lead,pend[0].t);return}
+ ask(lead,`[${g.name} 단톡방 · 총괄 보고]\n방 사람들이 일을 모두 마쳤다. 각자 낸 보고:\n\n${pend.map(x=>`■ ${x.name}(${x.dept})\n${x.t}`).join('\n\n')}\n\n너는 ${g.name} 담당이다. 일을 새로 하지 않는다. 위 보고를 하나로 묶어 [[보고]] 블록 하나만 낸다. 첫 줄은 제목, 그다음 마크다운으로: ## 결과물(파일 경로 전부) · ## 누가 무엇을 했나(사람마다 한 줄) · ## 정한 것 · ## 다음 할 일 1개. 겹치는 내용은 합친다. 블록 밖에는 단톡방에 한두 줄만 쓴다.`,0,{g:g.id,final:1});
+}
+// 보고서 한 장을 포트폴리오 카드처럼 보여 준다 (첫 줄 = 제목, 나머지는 마크다운). pv면 접힌 미리보기 + 펼치기
+function repTitle(t){return String(t||'').split('\n').map(l=>l.replace(/^[#*>\-\s]+|\*+$/g,'').trim()).find(Boolean)||'보고서'}
+function repCard(x,pv){
+ const c=document.createElement('div');c.className='rpc'+(pv?' pv':'');const rm=rooms.get(x.from);c.style.setProperty('--rc',rm?.color||'#8a7fb8');
+ const d=new Date(x.at),tm=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ const ls=String(x.t||'').split('\n'),i=ls.findIndex(l=>l.trim());
+ c.innerHTML=`<div class="rh"><i></i><b>${esc(x.name||'')}</b><span>${esc(x.dept||'')}</span><span>· ${tm}</span></div><h4>${esc(repTitle(x.t))}</h4><div class="rb md">${md(ls.slice(i+1).join('\n').trim().replace(/^#{1,6}\s*(.+)$/gm,'**$1**'))}</div>`;
+ if(pv){const f=document.createElement('div');f.className='rf';const b=document.createElement('button');b.type='button';b.className='tb';b.textContent='펼치기';b.onclick=e=>{e.stopPropagation();c.classList.toggle('open');b.textContent=c.classList.contains('open')?'접기':'펼치기'};const o=document.createElement('button');o.type='button';o.className='tb';o.textContent='보고함';o.onclick=e=>{e.stopPropagation();openRep()};f.append(b,o);c.append(f)}
+ return c}
+// 문하린에게 넘길 때는 마크다운 문서로 정리해서 준다
+function repMd(x){const d=new Date(x.at);return `# 보고서: ${repTitle(x.t)}\n- 보낸 사람: ${x.name||''}(${x.dept||''})\n- 시각: ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}\n\n---\n\n${String(x.t||'').trim()}\n`}
 function addReport(from,text){
  const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  REPS.push({id,from:from.id,name:from.name,dept:from.dept,proj:P,t:text,at:Date.now(),read:false});saveReps();
  const h=rooms.get('harin');
  if(h&&h.id!==from.id){const first=text.replace(/[#*`>\-]/g,' ').replace(/\s+/g,' ').trim().slice(0,46);
-  M(h).push({r:'peer',from:from.id,t:'📥 보고서를 냈어요 — 「'+first+(first.length>=46?'…':'')+'」 (보고함에서 전체 보기)',at:Date.now(),rep:id});
+  M(h).push({r:'peer',from:from.id,t:'📥 보고서를 냈어요',at:Date.now(),rep:id});
   if(cur!==h.id||document.hidden)h.unread=true;save(h);if(cur===h.id)renderAll()}
  const it=dk.items.find(x=>x.kind==='rep');if(it&&dk.cur===it.id)renderDock();
  repSeenInHarin();
@@ -675,6 +705,7 @@ function bubble(r,m){
  const d=document.createElement('div');d.className='m';
  setBody(d,m.err||(peer?m.t:shown(m)),bot&&!m.err);
  if(m.att?.length){const a=document.createElement('div');a.className='att';for(const x of m.att){if(x.img){const b=document.createElement('button');b.type='button';b.title=x.name;const im=document.createElement('img');im.alt=x.name;im.loading='lazy';im.src=fileUrl(x.path);b.append(im);b.onclick=()=>openImg(fileUrl(x.path),x.name,{card:'orig'});a.append(b)}else{const sp=document.createElement('span');sp.className='f';sp.textContent='📄 '+x.name;a.append(sp)}}d.append(a)}
+ if(m.rep){const x=REPS.find(y=>y.id===m.rep);if(x)d.append(repCard(x,true))}
  if(m.inj){const s=document.createElement('small');s.textContent='일하는 중에 이어 보냄 · 바로 읽어요';d.append(s)}
  if(m.st){const s=document.createElement('span');s.className='st';s.textContent=m.st;d.append(s)}
  if(m.relay){const s=document.createElement('small');s.textContent=m.r==='bot'?'Claude 앱에서 받은 답':'Claude 앱으로 보냄';d.append(s)}
@@ -982,7 +1013,8 @@ function renderRep(b){
  {const nw=all.filter(x=>!x.read);if(nw.length&&!document.hidden&&$('#app').classList.contains('dk')){nw.forEach(x=>{repSeen.add(x.id);x.read=true});saveReps()}} // 기본은 안 읽은 것만 보인다
  const tm=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
  b.innerHTML=`<div id="mon"><div class="mh"><b>📥 보고함</b><span class="mu">새로 온 것 ${un}건 · 전체 ${all.length}건 (본 보고서는 저절로 읽음이 돼요)</span><span class="sp"></span><button type="button" class="tb" id="reptog">${window.__repAll?'안 읽은 것만 보기':'읽은 것도 보기'}</button><button type="button" class="tb" id="repall"${un?'':' disabled'}>모두 읽음</button><button type="button" class="tb" id="repclr"${all.length>un?'':' disabled'}>읽은 것 지우기</button></div>
- ${list.map(x=>`<div class="cm${repSeen.has(x.id)?' new':''}" data-id="${x.id}"><div class="m"><b>${esc(x.name||'')}</b><span>${esc(x.dept||'')}</span><span>· ${tm(x.at)}</span><span class="sp"></span><button type="button" class="tb" data-cp>복사</button><button type="button" class="tb" data-ha>문하린에게 넘기기</button><button type="button" class="tb" data-del>지우기</button></div><div class="t">${esc(x.t)}</div></div>`).join('')||`<p class="mu">${all.length?'안 읽은 보고서가 없어요.':'아직 보고서가 없어요. 부서장이 일을 끝내면 여기에 모여요.'}</p>`}</div>`;
+ ${list.map(x=>`<div class="cm${repSeen.has(x.id)?' new':''}" data-id="${x.id}"><div class="m"><b>${esc(x.name||'')}</b><span>${esc(x.dept||'')}</span><span>· ${tm(x.at)}</span><span class="sp"></span><button type="button" class="tb" data-cp>복사</button><button type="button" class="tb" data-ha>문하린에게 넘기기</button><button type="button" class="tb" data-del>지우기</button></div><div class="rpw"></div></div>`).join('')||`<p class="mu">${all.length?'안 읽은 보고서가 없어요.':'아직 보고서가 없어요. 부서장이 일을 끝내면 여기에 모여요.'}</p>`}</div>`;
+ b.querySelectorAll('.cm[data-id]').forEach(el=>{const x=REPS.find(y=>y.id===el.dataset.id);const w=el.querySelector('.rpw');if(x&&w)w.replaceWith(repCard(x,false))});
  const by=el=>REPS.find(x=>x.id===el.closest('.cm').dataset.id);
  $('#reptog').onclick=()=>{window.__repAll=!window.__repAll;renderDock()};
  $('#repall').onclick=()=>{REPS.forEach(x=>x.read=true);repSeen.clear();saveReps();renderDock()};
@@ -990,7 +1022,7 @@ function renderRep(b){
  b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=()=>{by(x).read=true;saveReps();renderDock()});
  b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const r=by(x);REPS=REPS.filter(y=>y!==r);saveReps();renderDock()});
  b.querySelectorAll('[data-cp]').forEach(x=>x.onclick=()=>{navigator.clipboard?.writeText(by(x).t);x.textContent='복사됨'});
- b.querySelectorAll('[data-ha]').forEach(x=>x.onclick=()=>{const r=by(x),h=rooms.get('harin'),f=rooms.get(r.from);if(!h||!f)return;r.read=true;saveReps();deliver(f,{to:h.name,t:'[보고서 전문]\n'+r.t},0);renderDock()});
+ b.querySelectorAll('[data-ha]').forEach(x=>x.onclick=()=>{const r=by(x),h=rooms.get('harin'),f=rooms.get(r.from);if(!h||!f)return;r.read=true;saveReps();deliver(f,{to:h.name,t:'[보고서 전문 · 마크다운]\n'+repMd(r)},0);renderDock()});
 }
 $('#repb').onclick=openRep;renderRepBadge();
 // ☁ R2 올리기 — 이 컴퓨터에서 Cloudflare R2로 바로 올린다 (크기 제한 없음, 동시에 8개)
@@ -1331,11 +1363,11 @@ async function runCliLocal(r,text,m){
  if(/usage limit|limit reached|rate.?limit|hit your limit|한도|reset at|resets/i.test(em))er.limit=true;
  throw er;
 }
-function finish(r,m){
+function finish(r,m,ctx){
  m.emo=emoOf(m.t)||'기본';r.emo=m.emo;
  m.choice=parseChoice(m.t);
  const hs=parseHand(m.t);if(hs.length)m.hand=hs.map(h=>h.to);
- const rs=parseRep(m.t);if(rs.length&&!m.repDone){m.repDone=true;m.reps=rs.length;rs.forEach(t=>addReport(r,t))}
+ const rs=parseRep(m.t);if(rs.length&&!m.repDone){m.repDone=true;m.reps=rs.length;rs.forEach(t=>repOut(r,t,ctx))}
  const js=parseJjam(m.t);if(js.length)m.jjam=js;
  const go=parseGroupOrders(m.t);if(go.length)m.gorders=go.map(x=>x.to);
  return hs;
@@ -1353,7 +1385,7 @@ function deliver(from,h,hop,ctx){
  if(ctx?.g){const g=GROUPS.find(x=>x.id===ctx.g),gr=rooms.get(ctx.g);
   M(gr).push({r:'peer',from:from.id,to:t.id,t:h.t,at:Date.now()});save(gr);
   const lead=rooms.get(g.lead);
-  body=`[${g.name} 그룹 일 · ${from.name}이 맡김]\n${h.t}\n\n지금까지 ${g.name} 단톡방:\n${groupLog(ctx.g)}\n\n같은 방: ${g.members.map(id=>{const x=rooms.get(id);return x.name+(busy.has(id)?'(작업 중'+(x.doing?': '+x.doing:'')+')':'')}).join(', ')}.\n${gliveHow(g)}\n하는 도중 중요한 결과가 나오면 답에 바로 적는다(단톡방에 실시간으로 보인다). 끝나면 결과를 ${t.id===g.lead?'[[보고]] 블록으로 보고함에 낸다(문하린에게 [[전달]]로 돌려보내지 않는다)':`[[전달:${lead.name}]] 블록으로 ${lead.name}에게 보고한다`}.`}
+  body=`[${g.name} 그룹 일 · ${from.name}이 맡김]\n${h.t}\n\n지금까지 ${g.name} 단톡방:\n${groupLog(ctx.g)}\n\n같은 방: ${g.members.map(id=>{const x=rooms.get(id);return x.name+(busy.has(id)?'(작업 중'+(x.doing?': '+x.doing:'')+')':'')}).join(', ')}.\n${gliveHow(g)}\n하는 도중 중요한 결과가 나오면 답에 바로 적는다(단톡방에 실시간으로 보인다). 끝나면 결과를 [[보고]] 블록으로 낸다. 메신저가 방 사람들 보고를 모아 두었다가 모두 끝나면 담당 ${lead.name}에게 넘기고, 담당이 하나로 묶어 한 번만 보고한다. 보고서를 [[전달]]로 따로 돌려보내지 않는다.`}
  if(busy.has(t.id))(t.q||(t.q=[])).push({body,hop,ctx});
  else ask(t,body,hop,ctx);
  return t.name;
@@ -1370,7 +1402,7 @@ function groupDirect(g,t,text){
 }
 function groupOrder(g,fromName,text,hop,ret){
  const gr=rooms.get(g.id),lead=rooms.get(g.lead);
- const body=`[${g.name} 그룹 · ${fromName} 지시]\n${text}\n\n너는 「${g.name}」 그룹 담당이다. 소속: ${g.members.map(id=>{const x=rooms.get(id);return x.name+'('+x.dept+': '+x.role+')'}).join(', ')}.\n이 일을 소속 부서장에게 나눠 맡긴다: 맡길 사람마다 [[전달:이름]] 블록을 쓴다(네 몫은 네가 직접 한다). 나눈 뒤 누가 무엇을 맡았는지 한 줄씩 적는다. 소속 부서장의 진행과 결과는 이 그룹 단톡방에 실시간으로 올라온다. ${gliveHow(g)} 모두 끝나면 하나로 정리해서 ${ret?`[[전달:${ret}]] 블록으로 ${ret}에게`:'대표님께'} 보고한다.`;
+ const body=`[${g.name} 그룹 · ${fromName} 지시]\n${text}\n\n너는 「${g.name}」 그룹 담당이다. 소속: ${g.members.map(id=>{const x=rooms.get(id);return x.name+'('+x.dept+': '+x.role+')'}).join(', ')}.\n이 일을 소속 부서장에게 나눠 맡긴다: 맡길 사람마다 [[전달:이름]] 블록을 쓴다(네 몫은 네가 직접 한다). 나눈 뒤 누가 무엇을 맡았는지 한 줄씩 적는다. 소속 부서장의 진행과 결과는 이 그룹 단톡방에 실시간으로 올라온다. ${gliveHow(g)} ${ret?`모두 끝나면 하나로 정리해서 [[전달:${ret}]] 블록으로 ${ret}에게 보고한다.`:'각자 [[보고]] 블록으로 결과를 내면 메신저가 모아 두었다가, 모두 끝나면 너에게 한 번에 넘긴다. 그때 하나로 묶어 대표님께 한 번만 보고한다.'}`;
  const ctx={g:g.id};
  pushWork(lead,body,hop,ctx);
 }
@@ -1423,7 +1455,7 @@ async function ask(r,body,hop=0,ctx=null){
    const res=await sample(await chatPrompt(r),{cache:false,signal:ac.signal,onText:({text})=>{m.t=text;liveUpdate(r,m)}});
    m.t=res.text||m.t;
   }
-  hs=finish(r,m);
+  hs=finish(r,m,ctx);
   if(m._head)hs=parseHand(m._head.t).concat(hs); // 이어 보내기 전에 쓴 답의 전달 블록도 같이 넘긴다
   if(!shown(m)&&!m.choice&&!hs.length)m.err='답이 비어 있어요.';
  }catch(e){
@@ -1432,7 +1464,7 @@ async function ask(r,body,hop=0,ctx=null){
   if(e?.code==='not_granted')sample=null;
   if(e?.limit){const o=acct()===2?1:2;m.err=`계정 ${acct()} 한도가 찼어요. 계정 ${o}로 바꿔서 다시 보낼 수 있어요.`;m.limit=true;m.retry=body;note(`계정 ${acct()} 한도가 찼어요. 왼쪽 위 「계정 ${o}」로 바꿔 주세요.`)}
   if(/safeguards flagged/i.test(String(e?.message||''))){m.err='이 방의 대화(세션)가 Anthropic 안전 필터에 걸렸어요. 걸린 세션은 이 방에서 버렸어요: 다음에 보내는 말은 자동으로 새 세션으로 가요(지난 대화는 넘기지 않음). 방금 말을 다시 보내려면 아래 버튼을 누르세요.';m.flagged=true;m.retry=body;delete r.sids[SK()];r.noPast=1;save(r)}
-  if(m.t&&e?.name==='AbortError'){m.err='';m.t+='\n(멈춤)';hs=finish(r,m)}
+  if(m.t&&e?.name==='AbortError'){m.err='';m.t+='\n(멈춤)';hs=finish(r,m,ctx)}
  }
  delete m.pending;delete m.st;m.at=Date.now();
  busy.delete(r.id);r.doing='';
@@ -1465,6 +1497,7 @@ async function ask(r,body,hop=0,ctx=null){
   M(r).forEach(x=>{if(x.queued)delete x.queued});
   ask(r,items.map(x=>x.body).join('\n\n'),Math.max(...items.map(x=>x.hop||0)),items.find(x=>x.ctx)?.ctx||null);
  }
+ for(const gid of Object.keys(GPEND))groupFlush(gid);
 }
 function sendJjam(r,m){
  const brief=m.jjam.join('\n\n---\n\n');
