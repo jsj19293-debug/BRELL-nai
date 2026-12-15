@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.7"
+const version = "브렐 메신저 3.14.8"
 
 var (
 	lastPing = time.Now()
@@ -158,6 +158,11 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 		args = append(args, "--resume", q.Resume)
 	}
 	mu.Lock()
+	if updating {
+		mu.Unlock()
+		http.Error(w, "메신저를 새 판으로 바꾸는 중이에요. 몇 초 뒤 다시 보내 주세요", 503)
+		return
+	}
 	running++
 	mu.Unlock()
 	defer func() { mu.Lock(); running--; lastPing = time.Now(); mu.Unlock() }()
@@ -542,6 +547,7 @@ func main() {
 	}
 	loadRemote()
 	go startTunnel()
+	go autoUpdate()
 	go http.Serve(ln, guard(mux))
 	if !embedded {
 		openApp("http://" + addr + "/")
