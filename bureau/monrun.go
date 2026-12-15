@@ -153,7 +153,9 @@ func monRun() {
 		return
 	}
 	defer p.Close()
-	setLogin := func(pl string, need bool) { monRunMu.Lock(); monLogin[pl] = need; monRunMu.Unlock() }
+	monKeepCookies(cc) // 세션 쿠키를 30일짜리로 저장 → 읽기용 Chrome을 닫아도 로그인이 남는다
+	defer monKeepCookies(cc)
+	tmpMsg := " (잠깐 못 읽었어요 · 5분 뒤 다시 읽어요)"
 
 	// 에덴
 	func() {
@@ -164,10 +166,10 @@ func monRun() {
 		r, err := monEval(p, "eden", map[string]any{"ids": monEdenWorks, "creator": "eb6921d0-233a-4ab1-a76a-32eaa07bca91"})
 		if err != nil || r == nil || len(r.Works) == 0 {
 			// 댓글은 위에서 이미 읽었다. 채팅수만 로그인이 필요하다 → 「로그인 관리」의 에덴 버튼에 표시
-			setLogin("eden", true)
+			monLoginMark("eden", false, r != nil && r.Login)
 			return
 		}
-		setLogin("eden", false)
+		monLoginMark("eden", true, false)
 		monApply("eden", r.Works, r.Cmts, "")
 	}()
 
@@ -195,10 +197,10 @@ func monRun() {
 				cm = append(cm, d.Cmts...)
 			}
 		}
-		setLogin("luna", login && len(works) == 0)
+		need := monLoginMark("luna", len(works) > 0, login)
 		e := ""
 		if len(works) == 0 {
-			e = "루나톡에서 작품을 못 읽었어요" + map[bool]string{true: " — 「로그인」을 한 번 해 주세요", false: ""}[login]
+			e = "루나톡에서 작품을 못 읽었어요" + map[bool]string{true: " — 「로그인」을 한 번 해 주세요", false: tmpMsg}[need]
 		}
 		monApply("luna", works, cm, e)
 	}()
@@ -208,11 +210,14 @@ func monRun() {
 		p.Goto("https://genit.ai/ko/dashboard/works")
 		r, err := monEval(p, "genit-works", nil)
 		if err != nil || r == nil || len(r.Works) == 0 {
-			setLogin("genit", true)
-			monApply("genit", nil, nil, "젠잇 크리에이터 대시보드를 못 읽었어요 — 「로그인」을 한 번 해 주세요")
+			if monLoginMark("genit", false, r != nil && r.Login) {
+				monApply("genit", nil, nil, "젠잇 크리에이터 대시보드를 못 읽었어요 — 「로그인」을 한 번 해 주세요")
+			} else {
+				monApply("genit", nil, nil, "젠잇을 못 읽었어요"+tmpMsg)
+			}
 			return
 		}
-		setLogin("genit", false)
+		monLoginMark("genit", true, false)
 		p.Goto("https://genit.ai/ko/dashboard")
 		c, _ := monEval(p, "genit-cmts", nil)
 		var cm []monCmt
@@ -233,11 +238,15 @@ func monRun() {
 			}
 			works = append(works, *d.Work)
 		}
-		setLogin("uumai", len(works) == 0)
 		if len(works) == 0 {
-			monApply("uumai", nil, nil, "우마이 채팅수는 로그인해야 읽혀요 (댓글은 읽고 있어요)")
+			if monLoginMark("uumai", false, false) {
+				monApply("uumai", nil, nil, "우마이 채팅수는 로그인해야 읽혀요 (댓글은 읽고 있어요)")
+			} else {
+				monApply("uumai", nil, nil, "우마이 채팅수를 못 읽었어요"+tmpMsg)
+			}
 			return
 		}
+		monLoginMark("uumai", true, false)
 		monApply("uumai", works, nil, "")
 	}()
 
@@ -250,11 +259,14 @@ func monRun() {
 			if babeGot != nil {
 				return
 			}
-			setLogin("babe", true)
-			monApply("babe", nil, nil, "바베챗 캐릭터 관리를 못 읽었어요")
+			if monLoginMark("babe", false, r != nil && r.Login) {
+				monApply("babe", nil, nil, "바베챗 캐릭터 관리를 못 읽었어요")
+			} else {
+				monApply("babe", nil, nil, "바베챗 캐릭터 관리를 못 읽었어요"+tmpMsg)
+			}
 			return
 		}
-		setLogin("babe", false)
+		monLoginMark("babe", true, false)
 		rest := []monWorkIn{}
 		for _, w := range r.Works {
 			if !babeGot[w.Title] {
@@ -273,11 +285,14 @@ func monRun() {
 			json.Unmarshal(r.IDs, &ids)
 		}
 		if r == nil || r.Login || len(ids) == 0 {
-			setLogin("chatple", true)
-			monApply("chatple", nil, nil, "챗플 마이페이지를 못 읽었어요 — 「로그인」을 한 번 해 주세요")
+			if monLoginMark("chatple", false, r != nil && r.Login) {
+				monApply("chatple", nil, nil, "챗플 마이페이지를 못 읽었어요 — 「로그인」을 한 번 해 주세요")
+			} else {
+				monApply("chatple", nil, nil, "챗플 마이페이지를 못 읽었어요"+tmpMsg)
+			}
 			return
 		}
-		setLogin("chatple", false)
+		monLoginMark("chatple", true, false)
 		works, cm := []monWorkIn{}, []monCmt{}
 		for _, id := range ids {
 			p.Goto("https://chatple.live/content/" + id)
@@ -319,11 +334,13 @@ func handleMonLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		go monAutoLogin(u)
+		go monKeepWhileOpen()
 		w.Write([]byte(`{"ok":true}`))
 		return
 	}
 	cc.Close()
 	go monAutoLogin(u)
+	go monKeepWhileOpen()
 	w.Write([]byte(`{"ok":true}`))
 }
 
