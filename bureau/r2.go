@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -97,7 +98,7 @@ func r2Hmac(k []byte, s string) []byte {
 var r2HTTP = &http.Client{Timeout: 30 * time.Minute}
 
 // 파일 하나를 올린다 (S3 호환 PUT, 서명 v4, 본문은 서명하지 않음 → 큰 파일도 그대로 흘려보낸다)
-func r2Put(c r2Conf, key string, body io.Reader, size int64, ctype string) error {
+func r2Put(ctx context.Context, c r2Conf, key string, body io.Reader, size int64, ctype string) error {
 	host := c.Account + ".r2.cloudflarestorage.com"
 	uri := "/" + r2Enc(c.Bucket) + "/" + r2Enc(key)
 	now := time.Now().UTC()
@@ -108,7 +109,7 @@ func r2Put(c r2Conf, key string, body io.Reader, size int64, ctype string) error
 	sts := "AWS4-HMAC-SHA256\n" + amz + "\n" + scope + "\n" + hex.EncodeToString(hs[:])
 	k := r2Hmac(r2Hmac(r2Hmac(r2Hmac([]byte("AWS4"+c.Secret), day), "auto"), "s3"), "aws4_request")
 	sig := hex.EncodeToString(r2Hmac(k, sts))
-	req, err := http.NewRequest("PUT", "https://"+host+uri, body)
+	req, err := http.NewRequestWithContext(ctx, "PUT", "https://"+host+uri, body)
 	if err != nil {
 		return err
 	}
@@ -326,6 +327,8 @@ func handleR2Upload(w http.ResponseWriter, r *http.Request) {
 		Err  string `json:"err,omitempty"`
 	}
 	out := make([]res, len(items))
+	// 「중지」를 누르면(화면이 요청을 끊으면) 남은 파일은 보내지 않고, 올리던 파일도 바로 끊는다
+	ctx := r.Context()
 	ch := make(chan int)
 	var wg sync.WaitGroup
 	var done int
@@ -336,6 +339,10 @@ func handleR2Upload(w http.ResponseWriter, r *http.Request) {
 			defer wg.Done()
 			for i := range ch {
 				it := items[i]
+				if ctx.Err() != nil {
+					out[i] = res{Key: it.key, Size: it.size, Err: "중지함"}
+					continue
+				}
 				var err error
 				for try := 0; try < 3; try++ {
 					var rc io.ReadCloser
@@ -346,9 +353,9 @@ func handleR2Upload(w http.ResponseWriter, r *http.Request) {
 					if it.size == 0 {
 						body = bytes.NewReader(nil)
 					}
-					err = r2Put(c, it.key, body, it.size, r2Type(it.key))
+					err = r2Put(ctx, c, it.key, body, it.size, r2Type(it.key))
 					rc.Close()
-					if err == nil || strings.Contains(err.Error(), "HTTP 4") {
+					if err == nil || ctx.Err() != nil || strings.Contains(err.Error(), "HTTP 4") {
 						break
 					}
 					time.Sleep(time.Duration(try+1) * time.Second)
@@ -378,5 +385,5 @@ func handleR2Upload(w http.ResponseWriter, r *http.Request) {
 			fail++
 		}
 	}
-	emit(map[string]any{"done": true, "ok": len(out) - fail, "fail": fail, "files": out})
+	emit(map[string]any{"done": true, "ok": len(out) - fail, "fail": fail, "stopped": ctx.Err() != nil, "files": out})
 }

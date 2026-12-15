@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.1';
+const VER='브렐 메신저 3.14.2';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -977,30 +977,30 @@ function renderRep(b){
 }
 $('#repb').onclick=openRep;renderRepBadge();
 // ☁ R2 올리기 — 이 컴퓨터에서 Cloudflare R2로 바로 올린다 (크기 제한 없음, 동시에 8개)
-const r2S={cfg:null,log:'',files:[],busy:false,prefix:localStorage.getItem('bsm-r2prefix')||''};
+const r2S={cfg:null,log:'',files:[],busy:false,ac:null,prefix:localStorage.getItem('bsm-r2prefix')||''};
 function openR2(){const ex=dk.items.find(x=>x.kind==='r2');if(ex){dk.cur=ex.id;$('#app').classList.add('dk');renderDock()}else openDock({kind:'r2',title:'R2 올리기'});fetch('/api/r2/config').then(r=>r.json()).then(c=>{r2S.cfg=c;const it=dk.items.find(x=>x.id===dk.cur);if(it&&it.kind==='r2')renderDock()}).catch(()=>{})}
 async function r2Send(file){
  if(r2S.busy)return;const c=r2S.cfg;if(!c||!c.hasKey){note('먼저 아래 설정에 R2 열쇠를 넣고 「설정 저장」을 눌러 주세요.');return}
- r2S.busy=true;r2S.files=[];r2S.log=file.name+' 보내는 중… ('+mb(file.size)+')';renderDock();
+ r2S.busy=true;r2S.ac=new AbortController();r2S.files=[];r2S.log=file.name+' 보내는 중… ('+mb(file.size)+')';renderDock();
  try{
-  const r=await fetch('/api/r2/upload?name='+encodeURIComponent(file.name)+'&prefix='+encodeURIComponent(r2S.prefix),{method:'POST',body:file});
+  const r=await fetch('/api/r2/upload?name='+encodeURIComponent(file.name)+'&prefix='+encodeURIComponent(r2S.prefix),{method:'POST',body:file,signal:r2S.ac.signal});
   if(!r.ok)throw new Error(await r.text());
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(!l.trim())continue;const ev=JSON.parse(l);
     if(ev.start)r2S.log=`파일 ${ev.start}개 · ${mb(ev.bytes)} 올리는 중…`;
     else if(ev.n)r2S.log=`${ev.n} / ${ev.of} 올림${ev.err?' · 실패: '+ev.key+' ('+ev.err+')':''}`;
-    else if(ev.done){r2S.files=ev.files||[];r2S.log=`끝 — 올림 ${ev.ok}개${ev.fail?' · 실패 '+ev.fail+'개':''}`}
+    else if(ev.done){r2S.files=ev.files||[];r2S.log=`${ev.stopped?'중지함':'끝'} — 올림 ${ev.ok}개${ev.fail?' · '+(ev.stopped?'못 올림':'실패')+' '+ev.fail+'개':''}`}
     const el=document.querySelector('#r2log');if(el)el.textContent=r2S.log}}
- }catch(e){r2S.log='실패: '+e.message}
- r2S.busy=false;renderDock();
+ }catch(e){r2S.log=e.name==='AbortError'?'중지했어요. 이미 다 올라간 파일은 R2에 남아 있어요.':'실패: '+e.message}
+ r2S.busy=false;r2S.ac=null;renderDock();
 }
 function renderR2(b){
  b.className='';const c=r2S.cfg||{};
  b.innerHTML=`<div id="mon"><div class="mh"><b>☁ R2 올리기</b><span class="mu">이 컴퓨터에서 Cloudflare로 바로 올려요 · 크기 제한 없음</span></div>
  <section><h4>올릴 위치 (버킷 「${esc(c.bucket||'')}」 안 폴더)</h4><div class="rp"><textarea rows="1" id="r2prefix" placeholder="예: M12/  (비우면 맨 위)">${esc(r2S.prefix)}</textarea></div>
  <div id="r2drop" style="margin:10px 0;padding:26px;border:2px dashed var(--rose);border-radius:14px;text-align:center;cursor:pointer">${r2S.busy?'올리는 중…':'여기에 zip · 파일을 끌어다 놓거나 눌러서 고르세요<br><small class="mu">zip은 풀어서 안의 파일들을 올려요 (알집 alz · egg는 안 돼요)</small>'}</div><input type="file" id="r2file" multiple hidden>
- <p id="r2log" class="mu">${esc(r2S.log)}</p>
+ <p class="mu" style="display:flex;gap:8px;align-items:center"><span id="r2log">${esc(r2S.log)}</span>${r2S.busy?'<button type="button" class="tb" id="r2stop" style="border-color:#e5484d;color:#e5484d;font-weight:700">■ 중지</button>':''}</p>
  ${r2S.files.length?`<div class="row" style="margin:6px 0"><button type="button" class="tb" id="r2copy">주소 전체 복사 (${r2S.files.filter(f=>!f.err).length}개)</button></div><div style="max-height:320px;overflow:auto;font-size:12px">${r2S.files.map(f=>`<div style="padding:2px 0${f.err?';color:#e5484d':''}">${f.err?'✕ '+esc(f.key)+' — '+esc(f.err):`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a> <span class="mu">${mb(f.size)}</span>`}</div>`).join('')}</div>`:''}</section>
  <details${c.hasKey?'':' open'}><summary>설정 ${c.hasKey?'· 열쇠 들어 있음':'· 열쇠를 넣어 주세요'}</summary>
  <p class="mu" style="font-size:12px">Cloudflare → R2 → 「API 토큰 관리」에서 「개체 읽기 및 쓰기」 토큰을 만들면 나오는 <b>액세스 키 ID</b>와 <b>비밀 액세스 키</b>를 여기에 붙여 넣어요. 이 컴퓨터에만 저장돼요.</p>
@@ -1012,9 +1012,10 @@ function renderR2(b){
  <button type="button" class="tb" id="r2save">설정 저장</button></div></details></div>`;
  const pf=$('#r2prefix');pf.oninput=()=>{r2S.prefix=pf.value.trim();try{localStorage.setItem('bsm-r2prefix',r2S.prefix)}catch(x){}};
  const dz=$('#r2drop'),fi=$('#r2file');
- const go=async fs=>{for(const f of fs){if(f&&f.size)await r2Send(f)}};
+ const go=async fs=>{r2S.stopAll=false;for(const f of fs){if(r2S.stopAll)break;if(f&&f.size)await r2Send(f)}};
  dz.onclick=()=>{if(!r2S.busy)fi.click()};fi.onchange=e=>{const fs=[...e.target.files];e.target.value='';go(fs)};
  dz.ondragover=e=>{e.preventDefault();e.stopPropagation()};dz.ondrop=e=>{e.preventDefault();e.stopPropagation();go([...(e.dataTransfer?.files||[])])};
+ const st=$('#r2stop');if(st)st.onclick=()=>{r2S.stopAll=true;r2S.ac?.abort();st.disabled=true;st.textContent='멈추는 중…'};
  const cp=$('#r2copy');if(cp)cp.onclick=()=>{navigator.clipboard.writeText(r2S.files.filter(f=>!f.err).map(f=>f.url).join('\n'));cp.textContent='복사했어요'};
  $('#r2save').onclick=async()=>{const q={key:$('#r2k').value,secret:$('#r2s').value,bucket:$('#r2b').value,public:$('#r2p').value};const r=await fetch('/api/r2/config',{method:'POST',body:JSON.stringify(q)});if(r.ok){r2S.cfg=await r.json();note(r2S.cfg.hasKey?'R2 설정을 저장했어요.':'저장했어요. 열쇠 두 칸을 모두 넣어야 올릴 수 있어요.');renderDock()}else note('저장 실패: '+await r.text())};
 }
