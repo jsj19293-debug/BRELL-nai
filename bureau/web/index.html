@@ -442,7 +442,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.11';
+const VER='브렐 메신저 3.14.12';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1435,6 +1435,12 @@ async function ask(r,body,hop=0,ctx=null){
  }
  delete m.pending;delete m.st;m.at=Date.now();
  busy.delete(r.id);r.doing='';
+ // 안전 필터에 걸린 세션 → 걸린 세션은 버리고 새 세션으로 한 번만 알아서 다시 보낸다(지난 대화는 넘기지 않음). 새 세션에서도 걸리면 멈추고 알린다.
+ let refire=false;
+ if(m.flagged&&!r._fr){r._fr=1;refire=true;m.err='';m.flagged=false;delete m.retry;m.t='(이 방 세션이 안전 필터에 걸려서 새 세션으로 이어서 보냈어요)';m.sys=1}
+ else if(m.flagged){delete r._fr;m.err='새 세션에서도 안전 필터에 걸렸어요. 보낸 말 자체가 걸리는 것 같아요. 말을 바꿔서 보내 주세요.'}
+ else if(!m.err)delete r._fr;
+ if(refire){if(gm&&gr){const i=M(gr).indexOf(gm);if(i>=0)M(gr).splice(i,1)}if(rooms.has(r.id))save(r);renderAll();setTimeout(()=>ask(r,body,hop,ctx),300);return}
  if(m.via==='cli'&&!m.err&&!busy.size&&LOCAL&&!REMOTE&&projUuid(proj())){clearTimeout(window.__csT);window.__csT=setTimeout(()=>claudeSync(true).catch(()=>{}),1500)}
  if(cur!==r.id||document.hidden)r.unread=true;
  if(rooms.has(r.id))save(r);
