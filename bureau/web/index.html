@@ -392,6 +392,15 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
   </div>
  </form>
 </div>
+<div id="tdlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="tdlgt">
+ <div class="box">
+  <h2 id="tdlgt">임시 방 만들기</h2>
+  <label>방 이름<input id="tname2" placeholder="예: 긴급 마무리팀"></label>
+  <div><b style="font-size:14px">들어갈 부서장</b> <small style="color:#a897b8">처음 고른 사람이 담당</small><div id="tmem" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>
+  <label>할 일<textarea id="ttask" rows="4" placeholder="예: 동창회 마지막 점검 및 수정 보완"></textarea></label>
+  <div class="btns"><button type="button" data-close>닫기</button><button type="button" class="ok" id="tgo">만들고 보내기</button></div>
+ </div>
+</div>
 <div id="bdlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="bdlgt">
  <div class="box">
   <h2 id="bdlgt">기본 사항</h2>
@@ -433,7 +442,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.6';
+const VER='브렐 메신저 3.14.7';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -529,8 +538,9 @@ const shown=m=>strip(m.t).replace(HB,'').replace(JB,'').replace(GB,'').replace(T
 const JB=/\[\[짬처리\]\]([\s\S]*?)(?:\[\[\/짬처리\]\]|$)/g;
 const parseJjam=t=>[...(t||'').matchAll(JB)].map(x=>x[1].trim()).filter(Boolean);
 const GB=/\[\[부\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/부\]\]|$)/g;
-const TB=/\[\[임시방\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/임시방\]\]|$)/g;
-const parseTmp=t=>[...(t||'').matchAll(TB)].map(x=>({h:x[1].trim(),t:x[2].trim()})).filter(h=>h.t);
+const TB=/\[\[임시방\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/([^\]]*)\]\]|$)/g;
+// 닫는 칸을 [[/할 일]]처럼 써도 받는다
+const parseTmp=t=>[...(t||'').matchAll(TB)].map(x=>{const a=x[2].trim().replace(/^할\s*일$/,''),c=(x[3]||'').trim();return {h:x[1].trim(),t:[a,c&&c!=='임시방'?c:''].filter(Boolean).join('\n')||'방 사람끼리 나눠서 진행하고 서로 진행을 확인한다'}});
 const parseGroupOrders=t=>[...(t||'').matchAll(GB)].map(x=>({to:x[1].trim(),t:x[2].trim()})).filter(h=>h.t);
 const RB=/\[\[보고\]\]([\s\S]*?)(?:\[\[\/보고\]\]|$)/g;
 const parseRep=t=>[...(t||'').matchAll(RB)].map(x=>x[1].trim()).filter(Boolean);
@@ -591,7 +601,7 @@ function renderList(){
   return `<li class="${w?'wait':''}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(r,r.unread||w,m?.r==='bot'?m.emo:'기본')}<span class="who"><b>${esc(r.name)}<small>${esc(r.dept)}</small>${gb}</b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${w?'<span class="tag w">답 기다림</span>':b?'<span class="tag b">작업 중</span>':''}</span></button></li>`;
  };
  const gs=items.filter(r=>G(r)).sort((a,b)=>(!!G(b).tmp-!!G(a).tmp)),ps=items.filter(r=>!G(r));
- $('#list').innerHTML=(gs.length?'<li class="sec">그룹 (부 단톡방)</li>'+gs.map(li).join(''):'')+(ps.length?'<li class="sec">개인</li>'+ps.map(li).join(''):'')||`<li style="padding:16px;color:#a897b8;font-size:14px">${filter==='wait'?'기다리는 답이 없어요.':'지금 일하는 방이 없어요.'}</li>`;
+ $('#list').innerHTML=(gs.length?'<li class="sec">그룹 (부 단톡방) <button type="button" id="tmpnew" style="margin-left:6px;border:1.5px solid #e0245e;color:#e0245e;background:none;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;cursor:pointer">+ 임시 방</button></li>'+gs.map(li).join(''):'')+(ps.length?'<li class="sec">개인</li>'+ps.map(li).join(''):'')||`<li style="padding:16px;color:#a897b8;font-size:14px">${filter==='wait'?'기다리는 답이 없어요.':'지금 일하는 방이 없어요.'}</li>`;
  renderSub();
 }
 function renderTop(){
@@ -1353,17 +1363,17 @@ function groupOrder(g,fromName,text,hop,ret){
  if(busy.has(lead.id))(lead.q||(lead.q=[])).push({body,hop,ctx});
  else ask(lead,body,hop,ctx);
 }
-function makeTmp(from,o,hop){
+function makeTmp(from,o,hop,me){
  const [nm,ms]=o.h.split(/[|｜]/);
  const mem=[...new Set(String(ms||'').split(/[,·、\s]+/).map(n=>findRoom(n)).filter(x=>x&&!G(x)&&x.id!=='harin').map(x=>x.id))];
  if(!mem.length)return '';
  const id='gt-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
  const g={id,name:(nm||'임시 방').trim().slice(0,30),members:mem,lead:mem[0],role:o.t.replace(/\s+/g,' ').slice(0,80),tmp:1};
  GROUPS.unshift(g);rooms.set(id,groupBase(id));
- const gr=rooms.get(id);M(gr).push({r:'peer',from:from.id,to:g.lead,t:o.t,at:Date.now()});gr.unread=true;save(gr);
- groupOrder(g,from.name,o.t,hop,from.name);
- return g.name;
-}
+ const gr=rooms.get(id);M(gr).push(me?{r:'me',t:o.t,at:Date.now()}:{r:'peer',from:from.id,to:g.lead,t:o.t,at:Date.now()});gr.unread=!me;save(gr);
+ groupOrder(g,me?'대표님':from.name,o.t,hop,me?null:from.name);
+ return id;
+ }
 // 그룹 단톡방의 지금 모습(하는 중인 답 포함)을 메신저 서버에 올려 둔다 → 같은 방 부서장이 일하는 도중에 서로 진행을 볼 수 있다
 const gLivePush={};
 function pushGLive(gid){if(gLivePush[gid])return;gLivePush[gid]=setTimeout(()=>{delete gLivePush[gid];const g=GROUPS.find(x=>x.id===gid),gr=rooms.get(gid);if(!g||!gr)return;
@@ -1421,7 +1431,7 @@ async function ask(r,body,hop=0,ctx=null){
  if(m.jjam?.length&&!m.err)sendJjam(r,m);
  if(gm){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
  const tms=r.id==='harin'&&!m.err?parseTmp(m.t):[];
- if(tms.length&&!m.tmpDone){m.tmpDone=1;m.tmpSent=tms.map(o=>makeTmp(r,o,hop+1)).filter(Boolean);save(r)}
+ if(tms.length&&!m.tmpDone){m.tmpDone=1;m.tmpSent=tms.map(o=>makeTmp(r,o,hop+1)).filter(Boolean).map(id=>rooms.get(id)?.name);save(r)}
  const gos=parseGroupOrders(m.t);
  if(gos.length&&!m.err){const sentG=[];for(const o of gos){const g=GROUPS.find(x=>x.name===o.to.replace(/\s/g,'')||o.to.includes(x.name));if(g){const gr=rooms.get(g.id);M(gr).push({r:'peer',from:r.id,to:g.lead,t:o.t,at:Date.now()});save(gr);groupOrder(g,r.name,o.t,hop+1,r.name);sentG.push(g.name)}}m.gsent=sentG;save(r)}
  if(hs.length){
@@ -1467,6 +1477,8 @@ async function send(text){
  return send2(r,text,att);
 }
 function send2(r,text,att){
+ const tms=parseTmp(text);
+ if(tms.length){const ids=tms.map(o=>makeTmp(r,o,0,1)).filter(Boolean);$('#text').value='';grow();if(ids.length){openRoom(ids[0]);note('임시 방을 만들었어요')}else note('임시 방에 넣을 부서장 이름을 못 찾았어요');renderAll();return}
  const g=G(r);
  if(g){M(r).push({r:'me',t:text,at:Date.now(),att});r.unread=false;$('#text').value='';grow();save(r);renderAll();groupOrder(g,'대표님',text+attNote(att),0,null);return}
  const mode=r.mode||'chat';
@@ -1491,7 +1503,7 @@ function openRoom(id){
 }
 function grow(){const t=$('#text');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'}
 
-$('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)openRoom(b.dataset.id)});
+$('#list').addEventListener('click',e=>{if(e.target.closest('#tmpnew')){openTmpDlg();return}const b=e.target.closest('button[data-id]');if(b)openRoom(b.dataset.id)});
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filter=b.dataset.f;document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
 $('#proj').onchange=e=>{P=e.target.value;try{localStorage.setItem(LSC,P)}catch(x){}localSave();renderAll()};
 $('#back').onclick=()=>{$('#app').classList.remove('in');cur=null;renderAll()};
@@ -1634,6 +1646,12 @@ $('#jform').addEventListener('submit',e=>{
 });
 $('#jdel').onclick=()=>{if(!pDelArm){pDelArm=true;$('#jdel').textContent='한 번 더 누르면 삭제 (대화는 남아요)';return}projs.delete(pEdit.id);saveP(pEdit,true);P='base';try{localStorage.setItem(LSC,P)}catch(x){}$('#jdlg').classList.remove('on');renderAll()};
 
+let tPick=[];
+function openTmpDlg(){tPick=[];$('#tname2').value='';$('#ttask').value='';drawTmem();open('#tdlg');setTimeout(()=>$('#tname2').focus(),50)}
+function drawTmem(){$('#tmem').innerHTML=[...rooms.values()].filter(x=>!G(x)&&!x.deleted&&x.id!=='harin').sort((a,b)=>a.order-b.order).map(x=>{const i=tPick.indexOf(x.id);return `<button type="button" data-t="${esc(x.id)}" style="border-radius:999px;padding:5px 11px;border:1.5px solid ${i>=0?'#e0245e':'#d9cfe3'};background:${i>=0?'#e0245e':'none'};color:${i>=0?'#fff':'inherit'};cursor:pointer">${i===0?'★ ':''}${esc(x.name)}</button>`}).join('');$('#tmem').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.t,i=tPick.indexOf(id);i>=0?tPick.splice(i,1):tPick.push(id);drawTmem()})}
+$('#tgo').onclick=()=>{if(!tPick.length){note('부서장을 한 명 이상 골라 주세요');return}const t=$('#ttask').value.trim();if(!t){note('할 일을 적어 주세요');return}
+ const id=makeTmp(rooms.get('harin')||{id:'harin',name:'문하린'},{h:($('#tname2').value.trim()||'임시 방')+'|'+tPick.map(id=>rooms.get(id).name).join(','),t},0,1);
+ $('#tdlg').classList.remove('on');if(id){openRoom(id);renderAll()}};
 $('#basebtn').onclick=async()=>{open('#bdlg');try{$('#basetxt').textContent=await basics()}catch(e){$('#basetxt').textContent='기본 사항 파일을 못 불러왔어요.'}};
 const SETUP_ICON={run:'⏳',ok:'✅',need:'🔑',fail:'❌',none:'➖'};
 let setupBusy=false;
