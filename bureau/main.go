@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.8"
+const version = "브렐 메신저 3.14.9"
 
 var (
 	lastPing = time.Now()
@@ -432,6 +432,11 @@ var embedded = len(os.Args) > 1 && os.Args[1] == "--embedded"
 func main() {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
+		if l := takeOver(); l != nil {
+			ln, err = l, nil
+		}
+	}
+	if err != nil {
 		// 이미 켜져 있으면 창만 연다
 		if !embedded {
 			openApp("http://" + addr + "/")
@@ -548,6 +553,7 @@ func main() {
 	loadRemote()
 	go startTunnel()
 	go autoUpdate()
+	go keepCopy()
 	go http.Serve(ln, guard(mux))
 	if !embedded {
 		openApp("http://" + addr + "/")
