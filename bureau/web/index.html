@@ -251,7 +251,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
    <option value="app">Claude 앱</option>
   </select>
   <span id="fsz" role="group" aria-label="글자 크기"><button type="button" class="tb" data-fs="-1" aria-label="글자 작게">가−</button><button type="button" class="tb" data-fs="1" aria-label="글자 크게">가+</button></span>
-  <button id="grill" class="tb" type="button" title="세션을 새로 바꾸고, 지금까지 한 일을 인수인계해서 새 세션이 이어 가게 해요">🔥 불판 갈기</button>
+  <button id="grill" class="tb" type="button" title="세션을 완전히 새로 바꿔요. 앞의 대화·인수인계는 새 세션에 넘기지 않아요">🔥 불판 갈기</button>
   <button id="dkopen" class="tb" type="button" title="채팅창 옆에 미리보기 칸 열기/닫기">미리보기 칸</button>
   <button id="edit" class="tb" type="button">설정</button>
  </div>
@@ -443,7 +443,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.13';
+const VER='브렐 메신저 3.14.14';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -499,7 +499,7 @@ function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stri
 const proj=()=>projs.get(P)||projs.get('base');
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
-const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc'];
+const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
  if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
@@ -1160,7 +1160,7 @@ B: (선택지)
 [[/선택]]`;
 async function chatPrompt(r){
  const pj=proj();
- const hist=M(r).filter(m=>!m.pending&&!m.err).slice(-24).map(m=>(m.r==='me'?'대표님':m.r==='peer'?(rooms.get(m.from)?.name||'다른 부서장')+'(넘긴 일)':r.name)+': '+(m.relay&&m.r==='bot'?'(Claude 앱 답) ':'')+strip(m.t)).join('\n\n');
+ const hist=M(r).filter(m=>!m.pending&&!m.err&&!m.sys&&!(m.at<=cutAt(r))).slice(-24).map(m=>(m.r==='me'?'대표님':m.r==='peer'?(rooms.get(m.from)?.name||'다른 부서장')+'(넘긴 일)':r.name)+': '+(m.relay&&m.r==='bot'?'(Claude 앱 답) ':'')+strip(m.t)).join('\n\n');
  return `너는 BRELL(제작자, "대표님")의 19세 이상 성인 캐릭터챗 제작팀 부서장 "${r.name}"(${r.dept})이다. 사내 메신저로 대표님과 이야기한다.
 출신 작품: ${r.work||'-'}
 말투: ${r.tone}
@@ -1191,7 +1191,7 @@ ${r.name}로서 마지막 말(대표님 또는 넘긴 일)에 답한다. 이름�
 }
 // 세션이 새로 시작될 때(다른 컴퓨터로 옮김 · 세션 기록 없음) 이 방의 지난 대화를 같이 넘겨 기억이 끊기지 않게 한다
 function pastTalk(r,cur,cap=40000){
- const all=M(r).filter(x=>x!==cur&&x.t&&!x.pending),i=all.length-1;
+ const all=M(r).filter(x=>x!==cur&&x.t&&!x.pending&&!x.sys&&!(x.at<=cutAt(r))),i=all.length-1; // 불판 간 앞의 대화는 넘기지 않는다
  const past=all.slice(0,i>=0&&all[i].r==='me'?i:all.length); // 마지막 내 말은 지금 보내는 말이라 뺀다
  if(!past.length)return '';
  const who=x=>x.r==='me'?'대표님':x.r==='peer'?'다른 부서장 알림':r.name;
@@ -1680,10 +1680,14 @@ function drawTmem(){$('#tmem').innerHTML=[...rooms.values()].filter(x=>!G(x)&&!x
 $('#tgo').onclick=()=>{if(!tPick.length){note('부서장을 한 명 이상 골라 주세요');return}const t=$('#ttask').value.trim();if(!t){note('할 일을 적어 주세요');return}
  const id=makeTmp(rooms.get('harin')||{id:'harin',name:'문하린'},{h:($('#tname2').value.trim()||'임시 방')+'|'+tPick.map(id=>rooms.get(id).name).join(','),t},0,1);
  $('#tdlg').classList.remove('on');if(id){openRoom(id);renderAll()}};
+const cutAt=r=>(r.cut||{})[P]||0; // 이 방·이 프로젝트에서 마지막으로 불판 간 시각
 function grillRoom(r){
- if(!r||!r.sids?.[SK()])return false;
- // 바로 새 세션: 지금 세션 번호만 버린다. 다음에 보내는 말부터 새 세션(이 방 대화 기록은 평소처럼 앞에 붙여 줌)
- delete r.sids[SK()];delete r.noPast;M(r).push({r:'bot',t:'🔥 불판 갈았어요. 다음 말부터 새 세션이에요.',at:Date.now(),sys:1});save(r);return true}
+ if(!r)return false;
+ // 진짜 새 세션: 계정 1·2 세션을 모두 버리고, 불판 간 시각(r.cut) 앞의 대화는 새 세션에 하나도 붙이지 않는다(인수인계·요약·필터 걸린 말 포함). 화면의 글은 지우지 않는다.
+ const had=Object.keys(r.sids||{}).some(k=>k===P||k===P+'#2');
+ if(!had&&cutAt(r)&&!M(r).some(x=>!x.sys&&x.at>cutAt(r)))return false;
+ if(r.sids){delete r.sids[P];delete r.sids[P+'#2']}delete r.noPast;delete r._grill;const now=Date.now();(r.cut||(r.cut={}))[P]=now;
+ M(r).push({r:'bot',t:'🔥 불판 갈았어요. 다음 말부터 완전히 새 세션이에요(앞의 대화는 넘기지 않아요).',at:now,sys:1});save(r);return true}
 $('#grill').onclick=()=>{const r=rooms.get(cur);if(!r)return;const g=G(r);
  const n=g?g.members.filter(id=>grillRoom(rooms.get(id))).length:(grillRoom(r)?1:0);
  note(n?(g?`${n}명 불판 갈았어요 · 다음 말부터 새 세션`:'불판 갈았어요 · 다음 말부터 새 세션'):'이미 새 세션이에요');renderAll()};
