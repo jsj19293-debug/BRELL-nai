@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.3';
+const VER='브렐 메신저 3.14.4';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -666,6 +666,7 @@ function bubble(r,m){
  if(m.hand?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent=m.handNote||('→ '+(m.handSent?.length?m.handSent.join(', ')+'에게 넘김 (바로 시작했어요)':m.hand.join(', ')+'에게 넘기려 했지만 그 부서장을 못 찾았어요'));d.append(s)}
  if(m.gsent?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent='→ '+m.gsent.join(', ')+' 그룹에 일을 내렸어요 (그룹 방에서 진행이 보여요)';d.append(s)}
  if(m.jjam?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent='→ GPT 짬처리로 보냄 '+(m.jjam.join('').length>6000?'(지시문이 길어서 앞부분만 넣었어요. 전체는 복사돼 있으니 ChatGPT 입력칸에 Ctrl+V)':'(ChatGPT 창에서 보내기만 누르면 돼요. 결과는 이 방에 붙여 주세요)');d.append(s);const b=document.createElement('button');b.type='button';b.className='tb';b.textContent='GPT에 다시 보내기';b.style.marginTop='6px';b.onclick=()=>sendJjam(r,m);d.append(b)}
+ if(m.flagged&&m.retry&&!m.pending){const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent='새 세션으로 다시 보내기';b.onclick=()=>{delete r.sids[SK()];r.noPast=1;const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
  if(m.limit&&m.retry&&!m.pending){const o=acct()===2?1:2;const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent=acct()===m.acct?`계정 ${o}로 바꾸고 다시 보내기`:`계정 ${acct()}로 다시 보내기`;b.onclick=()=>{if(acct()===m.acct)setAcct(o);const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
  if(m.via==='cli'&&!m.pending){const s=document.createElement('small');s.textContent='PC Claude Code'+(m.acct?' · 계정 '+m.acct:'');d.append(s)}
  const t=document.createElement('div');t.className='t';t.textContent=m.pending?'':hm(m.at);
@@ -1363,12 +1364,13 @@ async function ask(r,body,hop=0,ctx=null){
    const msg=(now?now+'\n\n':'')+body;
    const fresh=!r.sids[SK()],old=!fresh&&(r.iv||{})[P]!==VER,gap=!fresh&&!(r.rc||{})[r.sids[SK()]]; // gap: 이 세션이 이 방의 지난 대화를 아직 못 받았다(다른 컴퓨터에서 새로 시작된 세션)
    m.acct=acct();
-   try{m.t=await runCli(r,fresh?cliIntro(r)+pastTalk(r,m)+'\n\n'+msg:(old?`[메신저 규칙 갱신 · ${VER}]\n${HAND(r)}\n\n`:'')+(gap?pastTalk(r,m,20000).trim()+'\n\n':'')+msg,m);}
+   const np=r.noPast;delete r.noPast;
+   try{m.t=await runCli(r,fresh?cliIntro(r)+(np?'':pastTalk(r,m))+'\n\n'+msg:(old?`[메신저 규칙 갱신 · ${VER}]\n${HAND(r)}\n\n`:'')+(gap?pastTalk(r,m,20000).trim()+'\n\n':'')+msg,m);}
    catch(e0){
     // 저장된 세션 번호가 이 컴퓨터·이 계정에 없으면(다른 컴퓨터에서 옴, 계정을 새로 로그인함) 새 세션으로 바로 다시 보낸다. 지난 대화는 같이 넘긴다.
     if(fresh||!/No conversation found|session ID/i.test(String(e0?.message||e0)))throw e0;
     delete r.sids[SK()];m.t='';m.st='세션을 새로 시작하는 중…';liveUpdate(r,m);
-    m.t=await runCli(r,cliIntro(r)+pastTalk(r,m)+'\n\n'+msg,m);
+    m.t=await runCli(r,cliIntro(r)+(np?'':pastTalk(r,m))+'\n\n'+msg,m);
    }
    (r.iv||(r.iv={}))[P]=VER;if(r.sids[SK()])(r.rc||(r.rc={}))[r.sids[SK()]]=1;
   }else{
@@ -1385,6 +1387,7 @@ async function ask(r,body,hop=0,ctx=null){
   if(/not logged in|\/login/i.test(String(e?.message||''))){m.err='이 컴퓨터의 Claude Code가 로그인이 안 돼 있어요. 아래 「PC 연결」 → 「계정 1 로그인」을 눌러 한 번 로그인해 주세요.';note('Claude 로그인이 필요해요: 「PC 연결」 → 「계정 1 로그인」')}
   if(e?.code==='not_granted')sample=null;
   if(e?.limit){const o=acct()===2?1:2;m.err=`계정 ${acct()} 한도가 찼어요. 계정 ${o}로 바꿔서 다시 보낼 수 있어요.`;m.limit=true;m.retry=body;note(`계정 ${acct()} 한도가 찼어요. 왼쪽 위 「계정 ${o}」로 바꿔 주세요.`)}
+  if(/safeguards flagged/i.test(String(e?.message||''))){m.err='이 방의 대화(세션)가 Anthropic 안전 필터에 걸렸어요. 이 세션은 무슨 말을 보내도 계속 막혀요. 아래 버튼으로 새 세션에서 다시 보내 주세요. 새 세션에는 지난 대화를 넘기지 않아요.';m.flagged=true;m.retry=body}
   if(m.t&&e?.name==='AbortError'){m.err='';m.t+='\n(멈춤)';hs=finish(r,m)}
  }
  delete m.pending;delete m.st;m.at=Date.now();
