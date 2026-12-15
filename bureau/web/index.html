@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.2';
+const VER='브렐 메신저 3.14.3';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1479,7 +1479,8 @@ const WK=['일','월','화','수','목','금','토'];
 const limHm=d=>{const h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return (h<12?'오전 ':'오후 ')+((h%12)||12)+':'+m};
 const winLen=k=>/five_hour/.test(k)?5*3600:7*86400;
 const winName=k=>({five_hour:'5시간',seven_day:'이번 주',seven_day_opus:'이번 주 · Opus',seven_day_sonnet:'이번 주 · Sonnet'})[k]||k.replace(/_/g,' ');
-function paceOf(k,w,now){const len=winLen(k),st=w.resetsAt-len,el=Math.max(1,now-st),u=w.util;
+function paceOf(k,w,now){if(w.resetsAt&&w.resetsAt<=now){const rs=new Date(w.resetsAt*1000);return {pct:0,reset:`${limHm(rs)}에 초기화됐어요 · 새 값은 다음 답 때 받아요`,day:'',pace:'',warn:false,tick:0}} // 초기화 시각이 지난 값은 옛날 값이라 0%로 보여 준다
+ const len=winLen(k),st=w.resetsAt-len,el=Math.max(1,now-st),u=w.util;
  const day=Math.min(7,Math.floor(el/86400)+1),rs=new Date(w.resetsAt*1000);
  const reset=len>86400?`(${WK[rs.getDay()]}요일) ${limHm(rs)}에 초기화`:`${limHm(rs)}에 초기화`;
  let pace='';if(u>=1)pace='한도를 모두 썼어요';else if(u>0){const ex=st+el/u;if(ex<w.resetsAt){const d=new Date(ex*1000);pace=`이 속도라면 ${len>86400?WK[rs.getDay()]+'요일':''} 초기화 전에 ${len>86400?WK[d.getDay()]+'요일 ':''}${limHm(d).replace(/:\d\d$/,'시').replace(/ (\d+)시/,' $1시')}쯤 모두 소진돼요`}else pace='이 속도면 초기화 전까지 남아요'}
