@@ -8,7 +8,18 @@ pub struct BureauState(pub Mutex<Option<Child>>);
 
 pub fn start(app: &AppHandle) {
     let Ok(dir) = app.path().resource_dir() else { return };
-    let exe = dir.join("resources").join("BrellMessenger.exe");
+    let mut exe = dir.join("resources").join("BrellMessenger.exe");
+    // 메신저만 따로 받은 새 판(%APPDATA%\BrellMessenger\update)이 설치된 것보다 새것이면 그걸 띄운다
+    // → 메신저만 고쳐 넣은 것이 나이트메어를 다시 켜도 옛 판으로 돌아가지 않는다
+    if let Ok(ad) = std::env::var("APPDATA") {
+        let up = std::path::PathBuf::from(ad).join("BrellMessenger").join("update").join("BrellMessenger.exe");
+        let mt = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+        if let Some(u) = mt(&up) {
+            if mt(&exe).map_or(true, |b| u > b) {
+                exe = up;
+            }
+        }
+    }
     if !exe.exists() {
         return;
     }
