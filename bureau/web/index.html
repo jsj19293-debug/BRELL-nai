@@ -442,7 +442,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.10';
+const VER='브렐 메신저 3.14.11';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1430,7 +1430,7 @@ async function ask(r,body,hop=0,ctx=null){
   if(/not logged in|\/login/i.test(String(e?.message||''))){m.err='이 컴퓨터의 Claude Code가 로그인이 안 돼 있어요. 아래 「PC 연결」 → 「계정 1 로그인」을 눌러 한 번 로그인해 주세요.';note('Claude 로그인이 필요해요: 「PC 연결」 → 「계정 1 로그인」')}
   if(e?.code==='not_granted')sample=null;
   if(e?.limit){const o=acct()===2?1:2;m.err=`계정 ${acct()} 한도가 찼어요. 계정 ${o}로 바꿔서 다시 보낼 수 있어요.`;m.limit=true;m.retry=body;note(`계정 ${acct()} 한도가 찼어요. 왼쪽 위 「계정 ${o}」로 바꿔 주세요.`)}
-  if(/safeguards flagged/i.test(String(e?.message||''))){m.err='이 방의 대화(세션)가 Anthropic 안전 필터에 걸렸어요. 이 세션은 무슨 말을 보내도 계속 막혀요. 아래 버튼으로 새 세션에서 다시 보내 주세요. 새 세션에는 지난 대화를 넘기지 않아요.';m.flagged=true;m.retry=body}
+  if(/safeguards flagged/i.test(String(e?.message||''))){m.err='이 방의 대화(세션)가 Anthropic 안전 필터에 걸렸어요. 걸린 세션은 이 방에서 버렸어요: 다음에 보내는 말은 자동으로 새 세션으로 가요(지난 대화는 넘기지 않음). 방금 말을 다시 보내려면 아래 버튼을 누르세요.';m.flagged=true;m.retry=body;delete r.sids[SK()];r.noPast=1;save(r)}
   if(m.t&&e?.name==='AbortError'){m.err='';m.t+='\n(멈춤)';hs=finish(r,m)}
  }
  delete m.pending;delete m.st;m.at=Date.now();
