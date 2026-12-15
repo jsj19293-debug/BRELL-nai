@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.18"
+const version = "브렐 메신저 3.14.19"
 
 var (
 	lastPing = time.Now()
@@ -530,6 +530,7 @@ func main() {
 	}
 	loadRemote()
 	go startTunnel()
+	retireOldWeb()
 	go autoUpdate()
 	go keepCopy()
 	go http.Serve(ln, guard(mux))
