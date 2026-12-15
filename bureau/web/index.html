@@ -167,6 +167,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 #fsz{display:flex;gap:4px}
 #fsz .tb{min-width:44px;padding:0 8px;font-weight:700}
 #list li.grp{margin:4px 2px 8px;border:1.5px solid var(--gc,#b98cff);border-radius:18px;background:color-mix(in srgb,var(--gc,#b98cff) 10%,transparent)}
+#list li.grp.tmp{border:2px solid #e0245e;background:color-mix(in srgb,#e0245e 8%,transparent)}
 #list li.grp>button{border-radius:16px 16px 0 0}
 #list .mem{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 10px 10px}
 #list .mem button{width:auto;display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;font-size:12.5px;color:#f1e8f7}
@@ -432,7 +433,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.5';
+const VER='브렐 메신저 3.14.6';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -472,7 +473,7 @@ const GROUPS=[
  {id:'g-world',name:'세계관기획부',members:['seojin','miran'],lead:'miran',role:'시작상황·시나리오 + 기획·/그릴·소설'},
  {id:'g-cre',name:'크리에이티브부',members:['dain','seorin','sodam','sena'],lead:'dain',role:'SVG·캔바 디자인 + JSX + 홍보·윤문·PV + 표지 움짤'}
 ];
-const groupBase=id=>{const g=GROUPS.find(x=>x.id===id);if(!g)return null;const l=DEF.find(d=>d.id===g.lead)||{};return {id:g.id,type:'group',name:g.name,dept:'부 단톡방',color:l.color,role:g.role,mode:'cli',th:{},sids:{},apps:{},emo:'기본',order:-10+GROUPS.indexOf(g),unread:false}};
+const groupBase=id=>{const g=GROUPS.find(x=>x.id===id);if(!g)return null;const l=DEF.find(d=>d.id===g.lead)||{};return {id:g.id,type:'group',name:g.name,dept:g.tmp?'임시 방':'부 단톡방',color:l.color,role:g.role,mode:'cli',th:{},sids:{},apps:{},emo:'기본',order:(g.tmp?-100:-10)+GROUPS.indexOf(g),unread:false,...(g.tmp?{tmp:1,members:g.members,lead:g.lead}:{})}};
 const rooms=new Map(DEF.map(r=>[r.id,structuredClone(r)]).concat(GROUPS.map(g=>[g.id,groupBase(g.id)])));
 const G=r=>r&&r.type==='group'?GROUPS.find(x=>x.id===r.id):null;
 const projs=new Map([['base',{id:'base',name:'기본',link:'',folder:'',memo:''}],['kchat',{id:'kchat',name:'캐챗제작',link:'https://claude.ai/project/01a24dbb-e1f0-713b-ba50-e69a071e6e5a',folder:'~/캐챗제작',memo:''}],['ibyeol',{id:'ibyeol',name:'이별게임',link:'https://claude.ai/project/01a24537-9157-7322-a279-cc3f9f96074f',folder:'~/이별게임',memo:''}],['arcana',{id:'arcana',name:'아르카나 프로젝트',link:'https://claude.ai/project/01a18dc5-1614-768b-bb4a-73388a03c0c3',folder:'~/아르카나_프로젝트',memo:''}],['heum',{id:'heum',name:'흠ㅁ흠',link:'https://claude.ai/project/01a25019-4dc5-728a-840d-53882309771b',folder:'~/흠ㅁ흠',memo:''}],['miyeon',{id:'miyeon',name:'미연시 게임물',link:'https://claude.ai/project/01a22524-5d91-76b4-88ae-546bed18dc71',folder:'~/미연시_게임물',memo:''}],['netora',{id:'netora',name:'네토라세 3인 조교물',link:'https://claude.ai/project/01a21381-b015-777d-92a0-ad748a98352e',folder:'~/네토라세_3인_조교물',memo:''}],['sojae',{id:'sojae',name:'소재구상',link:'https://claude.ai/project/01a23317-2d96-7204-aa4c-bea1689fead1',folder:'~/소재구상',memo:''}],['jogyo',{id:'jogyo',name:'조교물',link:'https://claude.ai/project/01a21321-33ca-7450-a760-0058d7f1d3d1',folder:'~/조교물',memo:''}],['mahou',{id:'mahou',name:'마법소녀물',link:'https://claude.ai/project/01a1fcae-8e51-76bf-ae21-89438a370a05',folder:'~/마법소녀물',memo:''}],['yeogwan',{id:'yeogwan',name:'여관경영',link:'https://claude.ai/project/01a20610-e1cf-724a-99ff-19831b691aa2',folder:'~/여관경영',memo:''}],['esports',{id:'esports',name:'E스포츠 아카데미',link:'https://claude.ai/project/01a1f9ae-9b9a-7485-b71d-1baec07832d3',folder:'~/E스포츠_아카데미',memo:''}]]);
@@ -488,11 +489,12 @@ function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stri
 const proj=()=>projs.get(P)||projs.get('base');
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
-const KEEP=['iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc'];
+const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
  if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
- if(v.deleted){rooms.delete(v.id);if(cur===v.id)cur=null;return}
+ if(v.deleted){rooms.delete(v.id);const gi=GROUPS.findIndex(x=>x.id===v.id&&x.tmp);if(gi>=0)GROUPS.splice(gi,1);if(cur===v.id)cur=null;return}
+ if(v.tmp&&Array.isArray(v.members)&&!GROUPS.find(x=>x.id===v.id))GROUPS.unshift({id:v.id,name:v.name||'임시 방',members:v.members,lead:v.lead||v.members[0],role:v.role||'임시 작업방',tmp:1});
  const base=DEF.find(d=>d.id===v.id)||groupBase(v.id)||{};
  if(v.id==='hyeyeong'&&String(v.role||'').length>80)v={...v,role:base.role};
  rooms.set(v.id,{...structuredClone(base),...structuredClone(v),type:base.type,E:base.E,th:structuredClone(v.th||{}),sids:{...(v.sids||{})},apps:{...(v.apps||{})}});
@@ -523,10 +525,12 @@ function note(t){$('#note').textContent=t}
 const last=r=>{const ms=M(r);for(let i=ms.length-1;i>=0;i--)if(!ms[i].pending)return ms[i];return null};
 const strip=t=>(t||'').replace(/^\s*\[\[감정\s*[:：]\s*[^\]]*\]\]\s*/,'');
 const HB=/\[\[전달\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/전달\]\]|$)/g;
-const shown=m=>strip(m.t).replace(HB,'').replace(JB,'').replace(GB,'').replace(RB,'').split('[[선택]]')[0].trim();
+const shown=m=>strip(m.t).replace(HB,'').replace(JB,'').replace(GB,'').replace(TB,'').replace(RB,'').split('[[선택]]')[0].trim();
 const JB=/\[\[짬처리\]\]([\s\S]*?)(?:\[\[\/짬처리\]\]|$)/g;
 const parseJjam=t=>[...(t||'').matchAll(JB)].map(x=>x[1].trim()).filter(Boolean);
 const GB=/\[\[부\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/부\]\]|$)/g;
+const TB=/\[\[임시방\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/임시방\]\]|$)/g;
+const parseTmp=t=>[...(t||'').matchAll(TB)].map(x=>({h:x[1].trim(),t:x[2].trim()})).filter(h=>h.t);
 const parseGroupOrders=t=>[...(t||'').matchAll(GB)].map(x=>({to:x[1].trim(),t:x[2].trim()})).filter(h=>h.t);
 const RB=/\[\[보고\]\]([\s\S]*?)(?:\[\[\/보고\]\]|$)/g;
 const parseRep=t=>[...(t||'').matchAll(RB)].map(x=>x[1].trim()).filter(Boolean);
@@ -580,13 +584,13 @@ function renderList(){
    const who=m?(m.r==='me'?'나: ':(rooms.get(m.from)?.name||'')+': '):'';
    const pre=bz?g.members.filter(id=>busy.has(id)).map(id=>rooms.get(id)?.name).join('·')+' 작업 중…':m?who+(shown(m)||m.err||'').replace(/\s+/g,' '):g.role;
    const mem=g.members.map(id=>{const x=rooms.get(id)||{};return `<button type="button" data-id="${esc(id)}" class="${id===g.lead?'lead':''}${busy.has(id)?' bz':''}" title="${esc(x.name||'')} · ${esc(x.dept||'')}${id===g.lead?' · 담당':''}">${(()=>{const q=avSrc(x,'기본');return okSrc(q)?`<img alt="" src="${q}">`:''})()}${esc(x.name||id)}${id===g.lead?' ★':''}</button>`}).join('');
-   return `<li class="grp" style="--gc:${esc(l.color||'#b98cff')}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(l,r.unread,'기본')}<span class="who"><b>${esc(g.name)}<small>${g.members.length}명 · 담당 ${esc(l.name||'')}</small></b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${bz?'<span class="tag b">작업 중</span>':''}</span></button><div class="mem">${mem}</div></li>`}
+   return `<li class="grp${g.tmp?' tmp':''}" style="--gc:${esc(l.color||'#b98cff')}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(l,r.unread,'기본')}<span class="who"><b>${g.tmp?'⚡ ':''}${esc(g.name)}<small>${g.tmp?'임시 · ':''}${g.members.length}명 · 담당 ${esc(l.name||'')}</small></b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${bz?'<span class="tag b">작업 중</span>':''}</span></button><div class="mem">${mem}</div></li>`}
   const m=last(r),w=isWait(r),b=busy.has(r.id);
   const pre=b?'답 쓰는 중…':m?(m.r==='me'?'나: ':'')+(m.choice?.q||shown(m)||m.err||'').replace(/\s+/g,' '):r.role;
   const gb=GROUPS.filter(x=>x.members.includes(r.id)).map(x=>`<i class="gb" style="--gc:${esc((DEF.find(d=>d.id===x.lead)||{}).color||'#b98cff')}">${esc(x.name)}</i>`).join('');
   return `<li class="${w?'wait':''}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(r,r.unread||w,m?.r==='bot'?m.emo:'기본')}<span class="who"><b>${esc(r.name)}<small>${esc(r.dept)}</small>${gb}</b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${w?'<span class="tag w">답 기다림</span>':b?'<span class="tag b">작업 중</span>':''}</span></button></li>`;
  };
- const gs=items.filter(r=>G(r)),ps=items.filter(r=>!G(r));
+ const gs=items.filter(r=>G(r)).sort((a,b)=>(!!G(b).tmp-!!G(a).tmp)),ps=items.filter(r=>!G(r));
  $('#list').innerHTML=(gs.length?'<li class="sec">그룹 (부 단톡방)</li>'+gs.map(li).join(''):'')+(ps.length?'<li class="sec">개인</li>'+ps.map(li).join(''):'')||`<li style="padding:16px;color:#a897b8;font-size:14px">${filter==='wait'?'기다리는 답이 없어요.':'지금 일하는 방이 없어요.'}</li>`;
  renderSub();
 }
@@ -603,6 +607,7 @@ function renderTop(){
   $('#tname').innerHTML=`${esc(g.name)}<small>그룹 · 담당 ${esc(l.name||'')}</small>`;
   $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+g.members.map(id=>{const x=rooms.get(id)||{};return `<span class="pill${busy.has(id)?' c':''}">${esc(x.name||id)} · ${esc(x.dept||'')}${busy.has(id)?' · 작업 중':''}</span>`}).join('');
   $('#tper').textContent=g.role;
+  if(g.tmp){const b=document.createElement('button');b.type='button';b.className='pill';b.style.cssText='border:1px solid #e0245e;color:#e0245e;cursor:pointer';b.textContent='임시 방 닫기';b.onclick=()=>{if(g.members.some(id=>busy.has(id))){note('일하는 사람이 있어서 아직 못 닫아요');return}if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='한 번 더 누르면 닫혀요';return}const gr=rooms.get(g.id);rooms.delete(g.id);GROUPS.splice(GROUPS.indexOf(g),1);save(gr,true);cur=null;$('#app').classList.remove('in');renderAll()};$('#tchips').append(b)}
   const b=g.members.some(id=>busy.has(id));
   $('#send').textContent=busy.has(g.lead)?'이어서 보내기':'그룹에 보내기';$('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=true;
   $('#hint').textContent=`담당 ${l.name||''}이(가) 받아서 소속 부서장에게 나눠 맡겨요. 하는 도중의 결과가 이 방에 실시간으로 올라와요 · 계정 ${acct()}`;
@@ -1066,7 +1071,7 @@ function renderAll(){renderProj();renderList();renderTop();renderMsgs()}
 let gLiveT=0;
 function liveUpdate(r,m){
  const lk=m._gm;
- if(lk){lk.gm.t=m.t;lk.gm.st=m.st;if(cur===lk.gr.id){const now=Date.now();if(now-gLiveT>250){gLiveT=now;renderMsgs()}}}
+ if(lk){lk.gm.t=m.t;lk.gm.st=m.st;pushGLive(lk.gr.id);if(cur===lk.gr.id){const now=Date.now();if(now-gLiveT>250){gLiveT=now;renderMsgs()}}}
  if(cur!==r.id)return;
  // 글자가 들어올 때마다 말풍선 전체를 다시 그리면 긴 답에서 화면이 버벅인다 → 0.15초에 한 번만 그린다
  m._lr=r;if(m._lt)return;
@@ -1120,7 +1125,7 @@ ${teamText(r)}
 할 일, 파일 경로, 지킬 것, 끝나면 누구에게 알릴지
 [[/전달]]
 그룹(부 단톡방): ${GROUPS.map(g=>`${g.name}(담당 ${rooms.get(g.lead)?.name||''} · ${g.members.map(id=>rooms.get(id)?.name).join('·')})`).join(' / ')}. 한 그룹 전체에 일을 내릴 때는 [[부:그룹 이름]] 할 일 [[/부]] 블록을 쓴다. 그 그룹 담당이 받아서 소속 부서장에게 나눠 맡기고, 진행은 그 그룹 단톡방에 실시간으로 올라온다.
-다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
+${r.id==='harin'?`일이 여러 부에 걸치거나 정해진 그룹과 사람이 다르면 임시 방을 판다: [[임시방:방 이름|이름1,이름2,이름3]] 할 일 [[/임시방]]. 처음 적은 사람이 그 방 담당이 되어 나눠 맡기고, 방 사람들은 병렬로 일하면서 서로 진행을 보고 같이 맞춘다. 임시 방은 그룹 목록 맨 위에 뜬다.\n`:''}다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
 Cloudflare R2(brell.uk)에 파일을 올릴 때는 파일을 읽어서 나르지 않는다. 메신저가 이 PC에서 바로 올린다(크기 제한 없음): PowerShell로 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47321/api/r2/upload -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{paths=@('올릴 파일·폴더·zip의 전체 경로');prefix='M12/'}|ConvertTo-Json))) 를 실행한다. zip은 풀어서 안의 파일들을 올리고, 폴더는 통째로 올린다. 응답 마지막 줄의 files에 올라간 주소(url)가 있다. 실패한 파일(err)이 있으면 그대로 보고한다.
 사이트에 로그인이 필요한 일(에덴·우마이·루나톡·젠잇·챗플 댓글에 답글 달기, 작품 화면에서 누르기 등)은 대표님께 로그인해 달라고 하지 않는다. Chrome 도구(mcp__claude-in-chrome__…)로 대표님 Chrome에 새 탭을 열어 직접 한다. 대표님 Chrome은 이미 로그인돼 있다. 메신저 전용 로그인 창을 띄우지 않는다. 답글은 하나 달 때마다 그 화면에서 실제로 달렸는지 확인하고, 같은 댓글에 두 번 달지 않는다. Chrome 도구가 안 보이면 그 사실만 한 줄로 알린다.
 나이트메어(이미지 앱)를 디버깅 포트 9222로 다룰 때, 프롬프트 칸이 접혀 있거나 캐릭터 패널이 닫혀 있어서 값이 안 들어가면 대표님께 열어 달라고 하지 않는다. 화면 대신 Runtime.evaluate로 window.__nm 을 쓴다(화면이 닫혀 있어도 된다): __nm.gen.getState()의 setBasePrompt·setAdditionalPrompt·setDetailPrompt·setNegativePrompt·generate(), __nm.chars.getState()의 characters·addCharacter({name,prompt,negative,enabled})·updateCharacter(id,{prompt,negative,enabled})·removeCharacter(id). 캐릭터 프롬프트에서 의상은 외형 뒤에 줄을 바꿔 「#의상프롬」 한 줄을 넣고 그 아래에 적는다. 빌려 쓴 칸은 끝에 원래대로 되돌린다.
@@ -1325,7 +1330,7 @@ function finish(r,m){
  return hs;
 }
 const findRoom=n=>{n=(n||'').replace(/[「」"'\s]/g,'');return [...rooms.values()].find(x=>x.name===n||x.dept===n||n.startsWith(x.name)||n.includes(x.name))};
-function groupLog(gid,n){const g=rooms.get(gid);if(!g)return '';return M(g).filter(x=>!x.pending&&!x.err).slice(-(n||8)).map(x=>(x.r==='me'?'대표님':(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+': '+strip(x.t).replace(HB,'').replace(GB,'').replace(/\s+/g,' ').slice(0,260)).join('\n')}
+function groupLog(gid,n){const g=rooms.get(gid);if(!g)return '';return M(g).filter(x=>!x.pending&&!x.err).slice(-(n||8)).map(x=>(x.r==='me'?'대표님':(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+': '+strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(0,260)).join('\n')}
 function deliver(from,h,hop,ctx){
  const t=findRoom(h.to);
  if(!t||t.id===from.id||G(t))return '';
@@ -1336,18 +1341,36 @@ function deliver(from,h,hop,ctx){
  if(ctx?.g){const g=GROUPS.find(x=>x.id===ctx.g),gr=rooms.get(ctx.g);
   M(gr).push({r:'peer',from:from.id,to:t.id,t:h.t,at:Date.now()});save(gr);
   const lead=rooms.get(g.lead);
-  body=`[${g.name} 그룹 일 · ${from.name}이 맡김]\n${h.t}\n\n지금까지 ${g.name} 단톡방:\n${groupLog(ctx.g)}\n\n하는 도중 중요한 결과가 나오면 답에 바로 적는다(단톡방에 실시간으로 보인다). 끝나면 결과를 ${t.id===g.lead?'[[보고]] 블록으로 보고함에 낸다(문하린에게 [[전달]]로 돌려보내지 않는다)':`[[전달:${lead.name}]] 블록으로 ${lead.name}에게 보고한다`}.`}
+  body=`[${g.name} 그룹 일 · ${from.name}이 맡김]\n${h.t}\n\n지금까지 ${g.name} 단톡방:\n${groupLog(ctx.g)}\n\n같은 방: ${g.members.map(id=>{const x=rooms.get(id);return x.name+(busy.has(id)?'(작업 중'+(x.doing?': '+x.doing:'')+')':'')}).join(', ')}.\n${gliveHow(g)}\n하는 도중 중요한 결과가 나오면 답에 바로 적는다(단톡방에 실시간으로 보인다). 끝나면 결과를 ${t.id===g.lead?'[[보고]] 블록으로 보고함에 낸다(문하린에게 [[전달]]로 돌려보내지 않는다)':`[[전달:${lead.name}]] 블록으로 ${lead.name}에게 보고한다`}.`}
  if(busy.has(t.id))(t.q||(t.q=[])).push({body,hop,ctx});
  else ask(t,body,hop,ctx);
  return t.name;
 }
 function groupOrder(g,fromName,text,hop,ret){
  const gr=rooms.get(g.id),lead=rooms.get(g.lead);
- const body=`[${g.name} 그룹 · ${fromName} 지시]\n${text}\n\n너는 「${g.name}」 그룹 담당이다. 소속: ${g.members.map(id=>{const x=rooms.get(id);return x.name+'('+x.dept+': '+x.role+')'}).join(', ')}.\n이 일을 소속 부서장에게 나눠 맡긴다: 맡길 사람마다 [[전달:이름]] 블록을 쓴다(네 몫은 네가 직접 한다). 나눈 뒤 누가 무엇을 맡았는지 한 줄씩 적는다. 소속 부서장의 진행과 결과는 이 그룹 단톡방에 실시간으로 올라온다. 모두 끝나면 하나로 정리해서 ${ret?`[[전달:${ret}]] 블록으로 ${ret}에게`:'대표님께'} 보고한다.`;
+ const body=`[${g.name} 그룹 · ${fromName} 지시]\n${text}\n\n너는 「${g.name}」 그룹 담당이다. 소속: ${g.members.map(id=>{const x=rooms.get(id);return x.name+'('+x.dept+': '+x.role+')'}).join(', ')}.\n이 일을 소속 부서장에게 나눠 맡긴다: 맡길 사람마다 [[전달:이름]] 블록을 쓴다(네 몫은 네가 직접 한다). 나눈 뒤 누가 무엇을 맡았는지 한 줄씩 적는다. 소속 부서장의 진행과 결과는 이 그룹 단톡방에 실시간으로 올라온다. ${gliveHow(g)} 모두 끝나면 하나로 정리해서 ${ret?`[[전달:${ret}]] 블록으로 ${ret}에게`:'대표님께'} 보고한다.`;
  const ctx={g:g.id};
  if(busy.has(lead.id))(lead.q||(lead.q=[])).push({body,hop,ctx});
  else ask(lead,body,hop,ctx);
 }
+function makeTmp(from,o,hop){
+ const [nm,ms]=o.h.split(/[|｜]/);
+ const mem=[...new Set(String(ms||'').split(/[,·、\s]+/).map(n=>findRoom(n)).filter(x=>x&&!G(x)&&x.id!=='harin').map(x=>x.id))];
+ if(!mem.length)return '';
+ const id='gt-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ const g={id,name:(nm||'임시 방').trim().slice(0,30),members:mem,lead:mem[0],role:o.t.replace(/\s+/g,' ').slice(0,80),tmp:1};
+ GROUPS.unshift(g);rooms.set(id,groupBase(id));
+ const gr=rooms.get(id);M(gr).push({r:'peer',from:from.id,to:g.lead,t:o.t,at:Date.now()});gr.unread=true;save(gr);
+ groupOrder(g,from.name,o.t,hop,from.name);
+ return g.name;
+}
+// 그룹 단톡방의 지금 모습(하는 중인 답 포함)을 메신저 서버에 올려 둔다 → 같은 방 부서장이 일하는 도중에 서로 진행을 볼 수 있다
+const gLivePush={};
+function pushGLive(gid){if(gLivePush[gid])return;gLivePush[gid]=setTimeout(()=>{delete gLivePush[gid];const g=GROUPS.find(x=>x.id===gid),gr=rooms.get(gid);if(!g||!gr)return;
+ const st=g.members.map(id=>{const x=rooms.get(id)||{};return `- ${x.name}: ${busy.has(id)?'작업 중'+(x.doing?' ('+x.doing+')':''):'쉬는 중'}`}).join('\n');
+ const log=M(gr).slice(-14).map(x=>(x.r==='me'?'대표님':(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+(x.pending?' (쓰는 중)':'')+': '+(x.err?'[오류] '+x.err:strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(-1200))).join('\n');
+ fetch('/api/glive?g='+encodeURIComponent(gid),{method:'POST',body:`[${g.name} · ${new Date().toTimeString().slice(0,5)}]\n${st}\n\n${log}`}).catch(()=>{})},2000)}
+const gliveHow=g=>`같은 방 사람들은 각자 동시에 일한다. 일하는 도중 다른 사람 진행·결과가 필요하면 PowerShell로 Invoke-RestMethod 'http://127.0.0.1:47321/api/glive?g=${g.id}' 를 실행해 이 방의 지금 모습(누가 무엇을 하는 중인지, 쓰는 중인 답 포함)을 본다. 겹치거나 막히는 일이 있으면 [[전달:이름]]으로 그 사람에게 바로 말한다. 다른 사람 몫을 대신 하지 않는다.`;
 async function ask(r,body,hop=0,ctx=null){
  let mode=r.mode||'chat';
  if(mode==='app')mode=canPC()?'cli':'chat';
@@ -1396,7 +1419,9 @@ async function ask(r,body,hop=0,ctx=null){
  if(cur!==r.id||document.hidden)r.unread=true;
  if(rooms.has(r.id))save(r);
  if(m.jjam?.length&&!m.err)sendJjam(r,m);
- if(gm){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr)}
+ if(gm){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
+ const tms=r.id==='harin'&&!m.err?parseTmp(m.t):[];
+ if(tms.length&&!m.tmpDone){m.tmpDone=1;m.tmpSent=tms.map(o=>makeTmp(r,o,hop+1)).filter(Boolean);save(r)}
  const gos=parseGroupOrders(m.t);
  if(gos.length&&!m.err){const sentG=[];for(const o of gos){const g=GROUPS.find(x=>x.name===o.to.replace(/\s/g,'')||o.to.includes(x.name));if(g){const gr=rooms.get(g.id);M(gr).push({r:'peer',from:r.id,to:g.lead,t:o.t,at:Date.now()});save(gr);groupOrder(g,r.name,o.t,hop+1,r.name);sentG.push(g.name)}}m.gsent=sentG;save(r)}
  if(hs.length){

@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.5"
+const version = "브렐 메신저 3.14.6"
 
 var (
 	lastPing = time.Now()
@@ -473,6 +473,7 @@ func main() {
 	mux.HandleFunc("/api/open", handleOpen)
 	mux.HandleFunc("/api/save", handleSave)
 	mux.HandleFunc("/api/load", handleLoad)
+	mux.HandleFunc("/api/glive", handleGLive)
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		lastPing, pinged = time.Now(), true
@@ -559,4 +560,22 @@ func main() {
 			return
 		}
 	}
+}
+
+// 그룹·임시 방의 지금 모습. 메신저 화면이 2초마다 올리고, 같은 방 부서장이 일하는 도중 읽는다.
+var gLive sync.Map
+
+func handleGLive(w http.ResponseWriter, r *http.Request) {
+	g := r.URL.Query().Get("g")
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	if r.Method == http.MethodPost {
+		b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		gLive.Store(g, string(b))
+		return
+	}
+	if v, ok := gLive.Load(g); ok {
+		io.WriteString(w, v.(string))
+		return
+	}
+	io.WriteString(w, "아직 이 방에 올라온 진행이 없어요.")
 }
