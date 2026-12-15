@@ -102,6 +102,7 @@ func monRun() {
 	// 로그인 없이 읽히는 것부터 (Chrome 안 띄움)
 	monDropBadUumai()
 	edenOK := monEdenHTTP()
+	babeGot := monBabeHTTP() // 바베챗 정확한 대화수 (로그인 없이)
 	if cm, ok := monUumaiCommentsHTTP(); ok {
 		monApply("uumai", nil, cm, "")
 	}
@@ -132,6 +133,9 @@ func monRun() {
 	}
 	if err != nil {
 		for _, pl := range []string{"luna", "genit", "chatple", "babe"} {
+			if pl == "babe" && babeGot != nil {
+				continue
+			}
 			monApply(pl, nil, nil, "Chrome을 못 띄워서 못 읽었어요")
 		}
 		if !edenOK {
@@ -238,16 +242,26 @@ func monRun() {
 	}()
 
 	// 바베챗 (「캐릭터 관리」 목록의 대화수. 사이트가 반올림해서 보여 주는 값이다)
+	// 정확한 값을 API로 읽은 작품(babeGot)은 반올림 값으로 덮지 않고, API 검색에 안 나오는 작품만 여기서 채운다
 	func() {
 		p.Goto("https://babechat.ai/character/my")
 		r, err := monEval(p, "babe-list", nil)
 		if err != nil || r == nil || len(r.Works) == 0 {
+			if babeGot != nil {
+				return
+			}
 			setLogin("babe", true)
 			monApply("babe", nil, nil, "바베챗 캐릭터 관리를 못 읽었어요")
 			return
 		}
 		setLogin("babe", false)
-		monApply("babe", r.Works, nil, "")
+		rest := []monWorkIn{}
+		for _, w := range r.Works {
+			if !babeGot[w.Title] {
+				rest = append(rest, w)
+			}
+		}
+		monApply("babe", rest, nil, "")
 	}()
 
 	// 챗플
