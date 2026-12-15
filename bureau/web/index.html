@@ -432,7 +432,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.0';
+const VER='브렐 메신저 3.14.1';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -489,7 +489,7 @@ const proj=()=>projs.get(P)||projs.get('base');
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
 const KEEP=['iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc'];
-const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;return c});return o};
+const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
  if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
  if(v.deleted){rooms.delete(v.id);if(cur===v.id)cur=null;return}
@@ -1066,10 +1066,17 @@ function liveUpdate(r,m){
  const lk=m._gm;
  if(lk){lk.gm.t=m.t;lk.gm.st=m.st;if(cur===lk.gr.id){const now=Date.now();if(now-gLiveT>250){gLiveT=now;renderMsgs()}}}
  if(cur!==r.id)return;
- const el=$('#msgs').children[M(r).indexOf(m)]?.querySelector('.m');if(!el)return; // 그 답의 말풍선에만 쓴다 (맨 아래가 대표님 말풍선일 수 있다)
+ // 글자가 들어올 때마다 말풍선 전체를 다시 그리면 긴 답에서 화면이 버벅인다 → 0.15초에 한 번만 그린다
+ m._lr=r;if(m._lt)return;
+ m._lt=setTimeout(()=>{m._lt=null;liveDraw(m._lr,m)},150);
+}
+function liveDraw(r,m){
+ if(cur!==r.id)return;
+ const box=$('#msgs'),el=box.children[M(r).indexOf(m)]?.querySelector('.m');if(!el)return; // 그 답의 말풍선에만 쓴다 (맨 아래가 대표님 말풍선일 수 있다)
+ const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<160; // 대표님이 위를 보고 있으면 끌어내리지 않는다
  setBody(el,shown(m),true);
  if(m.st){const s=document.createElement('span');s.className='st';s.textContent=m.st;el.append(s)}
- $('#msgs').scrollTop=$('#msgs').scrollHeight;
+ if(atEnd)box.scrollTop=box.scrollHeight;
 }
 
 function parseChoice(t){
