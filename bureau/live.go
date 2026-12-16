@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -38,6 +39,17 @@ func (l *liveRun) send(text string) bool {
 	return true
 }
 
+// 대표님 말이 들어오면 지금 하던 차례를 멈춘다 (Agent SDK의 interrupt와 같은 control_request). 멈춘 뒤 바로 대표님 말을 읽는다.
+func (l *liveRun) interrupt() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.closed {
+		return
+	}
+	b, _ := json.Marshal(map[string]any{"type": "control_request", "request_id": "req_int_" + strconv.FormatInt(time.Now().UnixNano(), 36), "request": map[string]any{"subtype": "interrupt"}})
+	l.w.Write(append(b, '\n'))
+}
+
 func (l *liveRun) close() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -62,8 +74,9 @@ func (l *liveRun) activity(result bool) {
 
 func handleInject(w http.ResponseWriter, r *http.Request) {
 	var q struct {
-		Room string `json:"room"`
-		Text string `json:"text"`
+		Room   string `json:"room"`
+		Text   string `json:"text"`
+		Urgent bool   `json:"urgent"`
 	}
 	if r.Method != "POST" || json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&q) != nil || q.Room == "" || q.Text == "" {
 		http.Error(w, "bad", 400)
@@ -72,6 +85,9 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 	liveMu.Lock()
 	lr := liveRuns[q.Room]
 	liveMu.Unlock()
+	if lr != nil && q.Urgent {
+		lr.interrupt()
+	}
 	if lr == nil || !lr.send(q.Text) {
 		http.Error(w, "지금 일하는 중이 아니에요", 409)
 		return
