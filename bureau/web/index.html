@@ -463,7 +463,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.30';
+const VER='브렐 메신저 3.14.31';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -515,7 +515,9 @@ let P='kchat';try{P=localStorage.getItem(LSC)||'kchat'}catch(e){}
 let pc={cmd:'claude',cwd:'~/brell-work',mode:'bypassPermissions'};
 try{Object.assign(pc,JSON.parse(localStorage.getItem(LSPC)||'{}'))}catch(e){}
 const acct=()=>pc.account===2?2:1;
-const SK=()=>P+(acct()===2?'#2':'');
+const SK=r=>P+(r&&isGpt(r)?'#gpt':acct()===2?'#2':''); // GPT 세션은 Claude 계정과 따로 둔다
+const acLabel=(m,w)=>m.via==='cli'&&m.acct?(isGpt(w)?'GPT 계정1':'Claude 계정'+m.acct):''; // 이 답을 어느 계정으로 했는지
+const meh=t=>!strip(t||'').replace(/[\s.。…·,!?~\-]/g,''); // 「.」같이 빈 답
 function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}localSave();renderAcct();renderTop()}
 const proj=()=>projs.get(P)||projs.get('base');
 const M=r=>(r.th[P]||(r.th[P]=[]));
@@ -752,7 +754,7 @@ function renderTop(){
  $('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=mode!=='app';
  const h=$('#hint');
  if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
- else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pj.folder||pc.cwd} · ${r.sids[SK()]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
+ else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pj.folder||pc.cwd} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
  else h.textContent=r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':pj.link?`내 말을 복사하고 Claude 앱의 「${pj.name}」 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
 }
 function mdInline(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<i>$2</i>')}
@@ -801,7 +803,7 @@ function bubble(r,m){
  if(m.hand?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent=m.handNote||('→ '+(m.handSent?.length?m.handSent.join(', ')+'에게 넘김 (바로 시작했어요)':m.hand.join(', ')+'에게 넘기려 했지만 그 부서장을 못 찾았어요'));d.append(s)}
  if(m.gsent?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent='→ '+m.gsent.join(', ')+' 그룹에 일을 내렸어요 (그룹 방에서 진행이 보여요)';d.append(s)}
  if(m.jjam?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent='→ GPT 짬처리로 보냄 '+(m.jjam.join('').length>6000?'(지시문이 길어서 앞부분만 넣었어요. 전체는 복사돼 있으니 ChatGPT 입력칸에 Ctrl+V)':'(ChatGPT 창에서 보내기만 누르면 돼요. 결과는 이 방에 붙여 주세요)');d.append(s);const b=document.createElement('button');b.type='button';b.className='tb';b.textContent='GPT에 다시 보내기';b.style.marginTop='6px';b.onclick=()=>sendJjam(r,m);d.append(b)}
- if(m.flagged&&m.retry&&!m.pending){const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent='새 세션으로 다시 보내기';b.onclick=()=>{delete r.sids[SK()];r.noPast=1;const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
+ if(m.flagged&&m.retry&&!m.pending){const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent='새 세션으로 다시 보내기';b.onclick=()=>{delete r.sids[SK(r)];r.noPast=1;const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
  if(m.limit&&m.retry&&!m.pending){const o=acct()===2?1:2;const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent=acct()===m.acct?`계정 ${o}로 바꾸고 다시 보내기`:`계정 ${acct()}로 다시 보내기`;b.onclick=()=>{if(acct()===m.acct)setAcct(o);const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
  if(m.via==='cli'&&!m.pending){const s=document.createElement('small');s.textContent=isGpt(r)||isGpt(rooms.get(m.from))?'GPT (Codex)':'PC Claude Code'+(m.acct?' · 계정 '+m.acct:'');d.append(s)}
  const t=document.createElement('div');t.className='t';t.textContent=m.pending?'':hm(m.at);
@@ -811,7 +813,7 @@ function bubble(r,m){
   const c=document.createElement('div');c.className='col';
   const nm=document.createElement('div');nm.className='nm';
   if(peer){nm.innerHTML=`<b>${esc(who.name)}</b> → ${esc(m.to?rooms.get(m.to)?.name||'':r.name)} · ${grp?'맡김':'넘긴 일'}`}
-  else{nm.textContent=who.name+(grp?' · '+(who.dept||''):'');if(m.emo&&who.E){const em=document.createElement('em');em.textContent=e;nm.append(em)}}
+  else{nm.textContent=who.name+(grp?' · '+(who.dept||''):'');{const al=acLabel(m,who);if(al){const em=document.createElement('em');em.textContent=al;nm.append(em)}}}
   c.append(nm);
   const src=full(who,e);
   if(!peer&&src&&m.emo&&m.emo!=='기본'&&!who.av){const im=document.createElement('img');im.className='stk';im.alt=r.name+' '+e;im.src=src;c.append(im)}
@@ -1344,7 +1346,7 @@ function cliIntro(r){
 너는 BRELL(제작자, "대표님")의 19세 이상 성인 캐릭터챗 제작팀 부서장 "${r.name}"(${r.dept})이다. 지금 프로젝트는 「${pj.name}」이다.
 말투: ${r.tone}
 성격: ${r.persona}
-맡은 일: ${r.role} (맡은 명령: ${(r.cmds||[]).join(', ')})${HOW[r.id]?'\n일하는 방법: '+HOW[r.id]:''}
+맡은 일: ${r.role} (맡은 명령: ${(r.cmds||[]).join(', ')})${HOW[r.id]?'\n일하는 방법: '+HOW[r.id]:''}${isGpt(r)?'\n너는 GPT(Codex)로 돈다. 크롬·캔바처럼 브라우저나 캔바가 필요한 일은 직접 하지 않고 Claude 쪽 부서장에게 [[전달:이름]]으로 넘긴다.':''}
 일하기 전에 작업 폴더의 아래 파일을 읽고 그대로 따른다. 브렐 플러그인이 설치돼 있으면 그 스킬을 써도 된다.
 ${files.map(f=>'- '+f).join('\n')}
 프로젝트 메모·컨텍스트 파일 목록: .brell-messenger/project.md (일을 시작하기 전에 먼저 읽고, 거기 적힌 컨텍스트 파일 중 관련된 것을 읽는다)\n답은 메신저에 표시되니 짧게: 결과물 → 내가 정한 것 → 다음 할 일 1개. 만든 파일은 경로를 답에 적는다(메신저가 그 파일을 바로 미리보기로 보여 준다). JSX는 \`\`\`jsx 코드 블록이나 .jsx 파일 경로로 적으면 미리보기가 된다.
@@ -1436,14 +1438,14 @@ async function runCliLocal(r,text,m){
  const ac=new AbortController();busy.set(r.id,{kill:()=>ac.abort()});
  const pj=proj();
  m.st=isGpt(r)?'GPT(Codex) 시작 중…':'Claude Code 시작 중…';liveUpdate(r,m);
- const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:pj.folder||pc.cwd||'~/brell-work',mode:pc.mode||'acceptEdits',resume:r.sids[SK()]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
+ const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:pj.folder||pc.cwd||'~/brell-work',mode:pc.mode||'acceptEdits',resume:r.sids[SK(r)]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
  if(!resp.ok||!resp.body)throw new Error('PC 연결 실패 ('+resp.status+')');
  const rd=resp.body.getReader(),dec=new TextDecoder();
  let buf='',txt='',final=null,isErr=false,exitInfo=null,splitDone=false;const finals=[];
  // 대표님이 일하는 중에 이어서 보내면: 지금까지 쓴 답은 위에 그대로 두고, 그 뒤 답은 대표님 말 아래 새 말풍선에 쓴다
  const split=()=>{const pi=!!r._inj,gi=!!(r._injG&&m._gm);if(!pi&&!gi)return;r._inj=null;r._injG=false;const ms=M(r),i=ms.indexOf(m);if(i<0||(!gi&&i===ms.length-1))return;
   // 단톡방: 지금까지 쓴 답은 단톡방에 그대로 두고, 그 뒤 답은 대표님 말 아래 새 말풍선으로
-  if(gi){const {gm,gr}=m._gm,gms=M(gr),k=gms.indexOf(gm);if(k>=0&&k<gms.length-1){if(txt.trim())gms.splice(k,1,{r:'bot',from:r.id,t:txt,at:gm.at,emo:gm.emo});else gms.splice(k,1);gms.push(gm);gm.t='';gm.at=Date.now();save(gr);if(cur===gr.id)renderMsgs()}}
+  if(gi){const {gm,gr}=m._gm,gms=M(gr),k=gms.indexOf(gm);if(k>=0&&k<gms.length-1){if(!meh(txt))gms.splice(k,1,{r:'bot',from:r.id,t:txt,at:gm.at,emo:gm.emo,via:m.via,acct:m.acct});else gms.splice(k,1);gms.push(gm);gm.t='';gm.at=Date.now();save(gr);if(cur===gr.id)renderMsgs()}}
   if(txt.trim()){const head={r:'bot',t:txt,at:m.at,...(m.via?{via:m.via}:{}),...(m.acct?{acct:m.acct}:{}),...(m.g?{g:m.g}:{})};finish(r,head,r.run?.ctx||null);if(head.hand?.length)head.handNote='→ '+head.hand.join(', ')+'에게 넘겨요';ms.splice(i,1,head);Object.defineProperty(m,'_head',{value:head,enumerable:false,configurable:true})}else ms.splice(i,1);
   ms.push(m);m.at=Date.now();m.t='';txt='';finals.length=0;splitDone=true;if(cur===r.id)renderMsgs()};
  for(;;){
@@ -1453,7 +1455,7 @@ async function runCliLocal(r,text,m){
    const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
    let ev;try{ev=JSON.parse(line)}catch(e){continue}
    if(ev.type==='__exit'){exitInfo=ev;continue}
-   if(ev.session_id)r.sids[SK()]=ev.session_id;
+   if(ev.session_id)r.sids[SK(r)]=ev.session_id;
    if(ev.type==='stream_event'){
     const e=ev.event||{};
     if(e.type==='message_start'){split();if(txt)txt+='\n\n'} // 대표님이 중간에 보낸 말이 있으면 여기서 말풍선을 나눈다 → 그 뒤 답은 대표님 말 아래에
@@ -1581,17 +1583,17 @@ async function ask(r,body,hop=0,ctx=null){
   if(mode==='cli'){
    const now=teamNow(r);
    const msg=(now?now+'\n\n':'')+body;
-   const fresh=!r.sids[SK()],old=!fresh&&(r.iv||{})[P]!==VER,gap=!fresh&&!(r.rc||{})[r.sids[SK()]]; // gap: 이 세션이 이 방의 지난 대화를 아직 못 받았다(다른 컴퓨터에서 새로 시작된 세션)
+   const fresh=!r.sids[SK(r)],old=!fresh&&(r.iv||{})[P]!==VER,gap=!fresh&&!(r.rc||{})[r.sids[SK(r)]]; // gap: 이 세션이 이 방의 지난 대화를 아직 못 받았다(다른 컴퓨터에서 새로 시작된 세션)
    m.acct=acct();
    const np=r.noPast;delete r.noPast;
    try{m.t=await runCli(r,fresh?cliIntro(r)+(np?'':pastTalk(r,m))+'\n\n'+msg:(old?`[메신저 규칙 갱신 · ${VER}]\n${HAND(r)}\n\n`:'')+(gap?pastTalk(r,m,20000).trim()+'\n\n':'')+msg,m);}
    catch(e0){
     // 저장된 세션 번호가 이 컴퓨터·이 계정에 없으면(다른 컴퓨터에서 옴, 계정을 새로 로그인함) 새 세션으로 바로 다시 보낸다. 지난 대화는 같이 넘긴다.
-    if(fresh||!/No conversation found|session ID|no rollout found|thread\/resume/i.test(String(e0?.message||e0)))throw e0;
-    delete r.sids[SK()];m.t='';m.st='세션을 새로 시작하는 중…';liveUpdate(r,m);
+    if(fresh||!/No conversation found|session ID|no rollout found/i.test(String(e0?.message||e0)))throw e0;
+    delete r.sids[SK(r)];m.t='';m.st='세션을 새로 시작하는 중…';liveUpdate(r,m);
     m.t=await runCli(r,cliIntro(r)+(np?'':pastTalk(r,m))+'\n\n'+msg,m);
    }
-   (r.iv||(r.iv={}))[P]=VER;if(r.sids[SK()])(r.rc||(r.rc={}))[r.sids[SK()]]=1;
+   (r.iv||(r.iv={}))[P]=VER;if(r.sids[SK(r)])(r.rc||(r.rc={}))[r.sids[SK(r)]]=1;
   }else{
    if(!sample)throw {code:'none'};
    const ac=new AbortController();busy.set(r.id,{kill:()=>ac.abort()});
@@ -1606,14 +1608,14 @@ async function ask(r,body,hop=0,ctx=null){
   if(!isGpt(r)&&/not logged in|\/login/i.test(String(e?.message||''))){m.err='이 컴퓨터의 Claude Code가 로그인이 안 돼 있어요. 아래 「PC 연결」 → 「계정 1 로그인」을 눌러 한 번 로그인해 주세요.';note('Claude 로그인이 필요해요: 「PC 연결」 → 「계정 1 로그인」')}
   if(e?.code==='not_granted')sample=null;
   if(e?.limit){const o=acct()===2?1:2;m.err=`계정 ${acct()} 한도가 찼어요. 계정 ${o}로 바꿔서 다시 보낼 수 있어요.`;m.limit=true;m.retry=body;note(`계정 ${acct()} 한도가 찼어요. 왼쪽 위 「계정 ${o}」로 바꿔 주세요.`)}
-  if(/safeguards flagged/i.test(String(e?.message||''))){m.err='이 방의 대화(세션)가 Anthropic 안전 필터에 걸렸어요. 걸린 세션은 이 방에서 버렸어요: 다음에 보내는 말은 자동으로 새 세션으로 가요(지난 대화는 넘기지 않음). 방금 말을 다시 보내려면 아래 버튼을 누르세요.';m.flagged=true;m.retry=body;delete r.sids[SK()];r.noPast=1;save(r)}
+  if(/safeguards flagged/i.test(String(e?.message||''))){m.err='이 방의 대화(세션)가 Anthropic 안전 필터에 걸렸어요. 걸린 세션은 이 방에서 버렸어요: 다음에 보내는 말은 자동으로 새 세션으로 가요(지난 대화는 넘기지 않음). 방금 말을 다시 보내려면 아래 버튼을 누르세요.';m.flagged=true;m.retry=body;delete r.sids[SK(r)];r.noPast=1;save(r)}
   if(m.t&&e?.name==='AbortError'){m.err='';m.t+='\n(멈춤)';hs=finish(r,m,ctx)}
  }
  delete m.pending;delete m.st;m.at=Date.now();
  busy.delete(r.id);r.doing='';delete r.run;
  // 불판 갈기: 옛 세션이 쓴 인수인계를 들고 새 세션으로 이어 간다
  let regrill=null;
- if(r._grill){delete r._grill;if(m.flagged){m.flagged=false;delete m.retry;m.err='이 세션은 안전 필터에 걸려 있어서 인수인계를 못 받았어요. 세션은 새로 바꿔 놨어요(지난 대화 없이 시작).';delete r.sids[SK()];r.noPast=1}else if(!m.err){const h=((m.t.match(/\[\[인계\]\]([\s\S]*?)(?:\[\[\/인계\]\]|$)/)||[])[1]||strip(m.t)).trim();delete r.sids[SK()];r.noPast=1;regrill=h}}
+ if(r._grill){delete r._grill;if(m.flagged){m.flagged=false;delete m.retry;m.err='이 세션은 안전 필터에 걸려 있어서 인수인계를 못 받았어요. 세션은 새로 바꿔 놨어요(지난 대화 없이 시작).';delete r.sids[SK(r)];r.noPast=1}else if(!m.err){const h=((m.t.match(/\[\[인계\]\]([\s\S]*?)(?:\[\[\/인계\]\]|$)/)||[])[1]||strip(m.t)).trim();delete r.sids[SK(r)];r.noPast=1;regrill=h}}
  // 안전 필터에 걸린 세션 → 걸린 세션은 버리고 새 세션으로 한 번만 알아서 다시 보낸다(지난 대화는 넘기지 않음). 새 세션에서도 걸리면 멈추고 알린다.
  let refire=false;
  if(m.flagged&&!r._fr){r._fr=1;refire=true;m.err='';m.flagged=false;delete m.retry;m.t='(이 방 세션이 안전 필터에 걸려서 새 세션으로 이어서 보냈어요)';m.sys=1}
@@ -1626,7 +1628,8 @@ async function ask(r,body,hop=0,ctx=null){
  if(rooms.has(r.id))save(r);
  pushPhone(r,m,hop,ctx);
  if(m.jjam?.length&&!m.err)sendJjam(r,m);
- if(gm&&rooms.has(gr.id)){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
+ if(gm&&rooms.has(gr.id)&&!m.err&&meh(m.t)){const i=M(gr).indexOf(gm);if(i>=0)M(gr).splice(i,1);save(gr);pushGLive(gr.id)} // 안 불린 사람의 「.」 같은 빈 답은 단톡방에 안 올린다
+ else if(gm&&rooms.has(gr.id)){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo,via:m.via,acct:m.acct});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
  if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&y.name.length>=3&&tn.startsWith(y.name.slice(1))))?.id;if(id&&(a||d)&&!G(rooms.get(id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
  const tms=SECS.includes(r.id)&&!m.err?parseTmp(m.t):[];
  if(tms.length&&!m.tmpDone){m.tmpDone=1;m.tmpSent=tms.map(o=>makeTmp(r,o,hop+1)).filter(Boolean).map(id=>rooms.get(id)?.name);save(r)}

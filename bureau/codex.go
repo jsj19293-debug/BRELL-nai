@@ -79,19 +79,12 @@ func codexInstall(progress func(string)) error {
 	if runtime.GOOS != "windows" {
 		return fmt.Errorf("윈도우 PC에서만 설치해요")
 	}
-	cl := &http.Client{Timeout: 30 * time.Second}
-	rs, err := cl.Get("https://registry.npmjs.org/@openai/codex/latest")
-	if err != nil {
+	var meta struct{ Version string }
+	var err error
+	if meta.Version, err = codexLatest(); err != nil {
 		return err
 	}
-	var meta struct {
-		Version string `json:"version"`
-	}
-	json.NewDecoder(rs.Body).Decode(&meta)
-	rs.Body.Close()
-	if meta.Version == "" || !safeTok(meta.Version) {
-		return fmt.Errorf("Codex 최신 버전을 못 읽었어요")
-	}
+	cl := &http.Client{}
 	arch, triple := "x64", "x86_64-pc-windows-msvc"
 	if runtime.GOARCH == "arm64" {
 		arch, triple = "arm64", "aarch64-pc-windows-msvc"
@@ -99,7 +92,7 @@ func codexInstall(progress func(string)) error {
 	url := "https://registry.npmjs.org/@openai/codex/-/codex-" + meta.Version + "-win32-" + arch + ".tgz"
 	progress("Codex " + meta.Version + " 받는 중 (약 170MB)")
 	cl.Timeout = 20 * time.Minute
-	rs, err = cl.Get(url)
+	rs, err := cl.Get(url)
 	if err != nil {
 		return err
 	}
@@ -153,6 +146,35 @@ func codexInstall(progress func(string)) error {
 	}
 	progress("Codex " + meta.Version + " 설치함")
 	return nil
+}
+
+// npm에 올라온 Codex 최신 버전
+func codexLatest() (string, error) {
+	cl := &http.Client{Timeout: 30 * time.Second}
+	rs, err := cl.Get("https://registry.npmjs.org/@openai/codex/latest")
+	if err != nil {
+		return "", err
+	}
+	defer rs.Body.Close()
+	var meta struct {
+		Version string `json:"version"`
+	}
+	json.NewDecoder(rs.Body).Decode(&meta)
+	if meta.Version == "" || !safeTok(meta.Version) {
+		return "", fmt.Errorf("Codex 최신 버전을 못 읽었어요")
+	}
+	return meta.Version, nil
+}
+
+// 지금 PC의 Codex 버전 (codex --version → "codex-cli 0.178.0")
+func codexVersion() string {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	f := strings.Fields(string(func() []byte { b, _ := codexCommandCtx(ctx, "--version").Output(); return b }()))
+	if len(f) == 0 {
+		return ""
+	}
+	return f[len(f)-1]
 }
 
 // ---------- 로그인 ----------
@@ -219,7 +241,21 @@ func setupCodex(emit func(step, st, msg string)) {
 			return
 		}
 	}
-	emit("gpt", "ok", "GPT(Codex) 있음")
+	// 새 버전이 나왔으면 바꾼다 (GPT가 일하는 중이면 다음 점검 때)
+	if lv, err := codexLatest(); err == nil {
+		if cv := codexVersion(); cv != lv {
+			codexMu.Lock()
+			n := len(codexRuns)
+			codexMu.Unlock()
+			if n == 0 {
+				emit("gpt", "run", "GPT(Codex) "+cv+" → "+lv+" 업데이트 중")
+				if err := codexInstall(func(s string) { emit("gpt", "run", s) }); err != nil {
+					emit("gpt", "fail", "GPT(Codex) 업데이트 실패: "+err.Error())
+				}
+			}
+		}
+	}
+	emit("gpt", "ok", "GPT(Codex) 있음 "+codexVersion())
 	_, ok, _ := codexStatus()
 	if ok {
 		emit("gptlogin", "ok", "GPT 로그인됨 (ChatGPT 구독)")
@@ -440,8 +476,11 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		// 일하는 중에 들어온 말이 있으면 같은 세션으로 바로 이어 간다
 		cr.mu.Lock()
 		cut := cr.cut
-		if len(cr.q) > 0 && tid != "" {
+		if len(cr.q) > 0 {
 			prompt = strings.Join(cr.q, "\n\n")
+			if tid == "" { // 첫 차례가 세션도 못 열고 끝났으면 처음 말까지 같이 새 세션으로 보낸다
+				prompt = q.Prompt + "\n\n" + prompt
+			}
 			if cut {
 				prompt = "(대표님 말이 와서 하던 차례를 여기서 끊었다. 아래 말부터 읽고 답한 뒤, 필요하면 하던 일을 이어서 한다.)\n\n" + prompt
 			}
@@ -454,7 +493,7 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		cr.mu.Unlock()
 		break
 	}
-	if strings.Contains(strings.ToLower(lastErr), "not logged in") {
+	if le := strings.ToLower(lastErr); strings.Contains(le, "not logged in") || strings.Contains(le, "401") || strings.Contains(le, "unauthorized") || strings.Contains(le, "refresh token") || strings.Contains(le, "token expired") || strings.Contains(le, "log in again") || strings.Contains(le, "login again") {
 		lastErr = "GPT 로그인이 안 돼 있어요. 왼쪽 위 「GPT 연결」을 눌러 ChatGPT 계정으로 로그인해 주세요."
 	}
 	out(map[string]any{"type": "__exit", "code": code, "err": lastErr})
