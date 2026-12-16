@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -204,18 +205,50 @@ func handleBackupSave(w http.ResponseWriter, r *http.Request) {
 }
 
 // zip을 받아 세션 기록을 Claude 폴더에 풀고, data.json 내용을 돌려준다 (화면이 그걸 저장한다)
+// 대화 파일 불러오기 진행률 (화면이 0.5초마다 물어본다)
+var (
+	bkMu   sync.Mutex
+	bkProg = map[string]any{}
+)
+
+func bkSet(phase string, done, total int64) {
+	bkMu.Lock()
+	bkProg = map[string]any{"phase": phase, "done": done, "total": total}
+	bkMu.Unlock()
+}
+
+func handleBackupProgress(w http.ResponseWriter, r *http.Request) {
+	bkMu.Lock()
+	defer bkMu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(bkProg)
+}
+
+type bkCounter struct {
+	r           io.Reader
+	done, total int64
+}
+
+func (c *bkCounter) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.done += int64(n)
+	bkSet("recv", c.done, c.total)
+	return n, err
+}
+
 func handleBackupLoad(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		http.Error(w, "bad", 400)
 		return
 	}
+	defer bkSet("", 0, 0)
 	tmp, err := os.CreateTemp("", "bureau-backup-*.zip")
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
 	defer os.Remove(tmp.Name())
-	size, err := io.Copy(tmp, io.LimitReader(r.Body, 8<<30))
+	size, err := io.Copy(tmp, &bkCounter{r: io.LimitReader(r.Body, 8<<30), total: r.ContentLength})
 	if err != nil {
 		tmp.Close()
 		http.Error(w, "bad", 400)
@@ -227,12 +260,10 @@ func handleBackupLoad(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "대화 파일(zip)이 아니에요", 400)
 		return
 	}
-	// 이 컴퓨터에서 부서장이 일하는 폴더들 (경로가 옛 컴퓨터와 달라도 세션을 찾게 그 폴더 이름으로도 넣는다)
-	extra := map[string]bool{}
-	for _, d := range r.URL.Query()["dir"] {
-		if d = strings.TrimSpace(d); d != "" {
-			extra[claudeSlug(expand(d))] = true
-		}
+	// 이 컴퓨터의 기본 작업 폴더 (화면이 보내는 첫 dir). 기본 프로젝트 세션은 여기에도 넣는다
+	here := ""
+	if ds := r.URL.Query()["dir"]; len(ds) > 0 {
+		here = strings.TrimSpace(ds[0])
 	}
 	dirs := claudeDirs()
 	var data []byte
@@ -268,11 +299,40 @@ func handleBackupLoad(w http.ResponseWriter, r *http.Request) {
 	}
 	data, _ = json.Marshal(full)
 	folders := backupFolders(data)
-	for _, f := range folders {
-		extra[claudeSlug(expand(f))] = true
+	// 세션마다 실제로 쓰는 폴더 한 곳에만 넣는다 (예전엔 모든 프로젝트 폴더에 복사해서 기록이 수십 배로 불었다)
+	sidSlug := map[string]map[string]bool{}
+	{
+		var d struct {
+			Rooms []struct {
+				Sids map[string]string `json:"sids"`
+			} `json:"rooms"`
+		}
+		json.Unmarshal(data, &d)
+		for _, rm := range d.Rooms {
+			for k, sid := range rm.Sids {
+				pid := strings.SplitN(k, "#", 2)[0]
+				f := folders[pid]
+				if f == "" {
+					f = folders["base"]
+				}
+				if sidSlug[sid] == nil {
+					sidSlug[sid] = map[string]bool{}
+				}
+				sidSlug[sid][claudeSlug(expand(f))] = true
+				if here != "" && (pid == "base" || f == folders["base"]) {
+					sidSlug[sid][claudeSlug(expand(here))] = true
+				}
+			}
+		}
+	}
+	var total, done int64
+	for _, zf := range zr.File {
+		total += int64(zf.UncompressedSize64)
 	}
 	cn, wn := 0, 0
 	for _, zf := range zr.File {
+		done += int64(zf.UncompressedSize64)
+		bkSet("unzip", done, total)
 		name := filepath.ToSlash(zf.Name)
 		if name == "data.json" {
 			continue
@@ -327,7 +387,7 @@ func handleBackupLoad(w http.ResponseWriter, r *http.Request) {
 		content, _ := io.ReadAll(io.LimitReader(rc, 512<<20))
 		rc.Close()
 		targets := map[string]bool{slug: true}
-		for s := range extra {
+		for s := range sidSlug[sid] {
 			targets[s] = true
 		}
 		for s := range targets {

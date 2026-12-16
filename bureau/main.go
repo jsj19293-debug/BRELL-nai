@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.31"
+const version = "브렐 메신저 3.14.32"
 
 var (
 	lastPing = time.Now()
@@ -464,6 +464,7 @@ func main() {
 	mux.HandleFunc("/api/mon/reply", handleMonReply)
 	mux.HandleFunc("/api/backup/save", handleBackupSave)
 	mux.HandleFunc("/api/backup/load", handleBackupLoad)
+	mux.HandleFunc("/api/backup/progress", handleBackupProgress)
 	mux.HandleFunc("/api/r2/config", handleR2Config)
 	mux.HandleFunc("/api/r2/upload", handleR2Upload)
 	go writeExt()
