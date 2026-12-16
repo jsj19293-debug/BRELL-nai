@@ -192,8 +192,9 @@ func handleCodex(w http.ResponseWriter, r *http.Request) {
 			json.NewEncoder(w).Encode(map[string]any{"ok": false, "msg": "윈도우 PC에서만 돼요"})
 			return
 		}
-		// 새 창에서 codex login → 브라우저가 열리고 ChatGPT 계정으로 승인하면 끝. 창에 결과를 보여 준다.
-		ps := "$env:OPENAI_API_KEY=$null; $env:CODEX_API_KEY=$null; Write-Host 'GPT 연결: 브라우저가 열리면 ChatGPT 계정으로 로그인하고 승인하세요. API 키는 쓰지 않아요.' -ForegroundColor Yellow; & '" + codexBin() + "' login; Write-Host ''; Write-Host '--- GPT 로그인 상태 ---' -ForegroundColor Yellow; & '" + codexBin() + "' login status; Write-Host '로그인됐으면 이 창은 닫아도 돼요.' -ForegroundColor Yellow"
+		// 새 창에서 로그인. codex가 직접 여는 브라우저는 윈도우 「http 기본 프로그램」(엣지일 수 있음)이라,
+		// 기기 코드 방식으로 주소와 코드만 받아서 크롬으로 직접 연다(크롬이 없으면 기본 브라우저). 코드는 클립보드에 넣어 둔다.
+		ps := codexLoginPS(codexBin())
 		c := exec.Command("cmd", "/c", "start", "", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encPS(ps))
 		hide(c)
 		if err := c.Start(); err != nil {
@@ -457,4 +458,33 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		lastErr = "GPT 로그인이 안 돼 있어요. 왼쪽 위 「GPT 연결」을 눌러 ChatGPT 계정으로 로그인해 주세요."
 	}
 	out(map[string]any{"type": "__exit", "code": code, "err": lastErr})
+}
+
+// 로그인 창에서 도는 PowerShell (테스트하려고 따로 뺐다)
+func codexLoginPS(bin string) string {
+	bin = strings.ReplaceAll(bin, "'", "''")
+	return `$env:OPENAI_API_KEY=$null; $env:CODEX_API_KEY=$null
+Write-Host 'GPT 연결: 크롬이 열리면 ChatGPT 계정으로 로그인하고, 나오는 칸에 코드를 붙여 넣으세요(Ctrl+V). API 키는 안 써요.' -ForegroundColor Yellow
+function OpenChrome($u){ $c=@("$env:ProgramFiles\Google\Chrome\Application\chrome.exe","${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe","$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | ?{Test-Path $_} | Select-Object -First 1; if($c){ Start-Process -FilePath $c -ArgumentList @('--new-window',('"'+$u+'"')) } else { Start-Process $u } }
+function RunLogin($a){
+ $psi=New-Object Diagnostics.ProcessStartInfo; $psi.FileName='` + bin + `'; $psi.Arguments=$a; $psi.UseShellExecute=$false
+ $psi.RedirectStandardOutput=$true; $psi.RedirectStandardError=$true; $psi.CreateNoWindow=$true; $psi.StandardOutputEncoding=[Text.Encoding]::UTF8; $psi.StandardErrorEncoding=[Text.Encoding]::UTF8
+ $psi.EnvironmentVariables.Remove('OPENAI_API_KEY'); $psi.EnvironmentVariables.Remove('CODEX_API_KEY')
+ $p=[Diagnostics.Process]::Start($psi); $buf=''; $opened=$false
+ $o=$p.StandardOutput.ReadLineAsync(); $e=$p.StandardError.ReadLineAsync()
+ while($true){
+  $got=$false
+  if($o -and $o.IsCompleted){ $l=$o.Result; if($l -ne $null){ $buf+=$l+"` + "`n" + `"; Write-Host ($l -replace '\x1b\[[0-9;]*m',''); $o=$p.StandardOutput.ReadLineAsync(); $got=$true } else { $o=$null } }
+  if($e -and $e.IsCompleted){ $l=$e.Result; if($l -ne $null){ $buf+=$l+"` + "`n" + `"; Write-Host ($l -replace '\x1b\[[0-9;]*m',''); $e=$p.StandardError.ReadLineAsync(); $got=$true } else { $e=$null } }
+  $t=$buf -replace '\x1b\[[0-9;]*m',''
+  if(-not $opened -and $t -match '(https://auth\.openai\.com\S+|https://\S*openai\S+)'){ $u=$Matches[1]; if($a -notmatch 'device' -or $t -match '([A-Z0-9]{4,}-[A-Z0-9]{4,})'){ $opened=$true; if($t -match '([A-Z0-9]{4,}-[A-Z0-9]{4,})'){ $code=$Matches[1]; try{ Set-Clipboard $code }catch{}; Write-Host ''; Write-Host ('코드: '+$code+'  (클립보드에 넣어 뒀어요. 크롬 칸에 Ctrl+V)') -ForegroundColor Green }; OpenChrome $u } }
+  if($p.HasExited -and -not $o -and -not $e){ break }
+  if(-not $got){ Start-Sleep -Milliseconds 200 }
+ }
+ return @($p.ExitCode,$t)
+}
+$r=RunLogin 'login --device-auth'
+if($r[0] -ne 0){ Write-Host '기기 코드 방식이 안 돼서 일반 로그인으로 다시 열어요.' -ForegroundColor Yellow; $r=RunLogin 'login' }
+Write-Host ''; Write-Host '--- GPT 로그인 상태 ---' -ForegroundColor Yellow; & '` + bin + `' login status
+Write-Host '로그인됐으면 이 창은 닫아도 돼요.' -ForegroundColor Yellow`
 }
