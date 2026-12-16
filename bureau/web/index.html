@@ -458,7 +458,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.26';
+const VER='브렐 메신저 3.14.27';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -492,11 +492,9 @@ const REF_FILES=["SKILL.md","audit.md","canva/canva.md","checks.md","grill.md","
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const GROUPS=[
- {id:'g-world',name:'세계관기획부',members:['seojin','miran'],lead:'miran',role:'시작상황·시나리오 + 기획·/그릴·소설'}
-];
+const GROUPS=[]; // 고정 단톡방 없음 (대표님 지시 12/16: 세계관기획부까지 없앰). 일은 임시 방으로만
 // 대표님 지시(12/16)로 없앤 고정 단톡방. 저장 파일에 남은 대화는 지우지 않고 archived에 보관해 둔다
-const GONE_GROUPS=['g-seol','g-bae','g-cre'];let ARCH={};
+const GONE_GROUPS=['g-seol','g-bae','g-cre','g-world'];let ARCH={};
 const groupBase=id=>{const g=GROUPS.find(x=>x.id===id);if(!g)return null;const l=DEF.find(d=>d.id===g.lead)||{};return {id:g.id,type:'group',name:g.name,dept:g.tmp?'임시 방':'부 단톡방',color:l.color,role:g.role,mode:'cli',th:{},sids:{},apps:{},emo:'기본',order:(g.tmp?-100:-10)+GROUPS.indexOf(g),unread:false,...(g.tmp?{tmp:1,members:g.members,lead:g.lead}:{})}};
 const rooms=new Map(DEF.map(r=>[r.id,structuredClone(r)]).concat(GROUPS.map(g=>[g.id,groupBase(g.id)])));
 const G=r=>r&&r.type==='group'?GROUPS.find(x=>x.id===r.id):null;
@@ -1472,7 +1470,7 @@ function finish(r,m,ctx){
  return hs;
 }
 const findRoom=n=>{n=(n||'').replace(/[「」"'\s]/g,'');return [...rooms.values()].find(x=>x.name===n||x.dept===n||n.startsWith(x.name)||n.includes(x.name))};
-function groupLog(gid,n){const g=rooms.get(gid);if(!g)return '';return M(g).filter(x=>!x.pending&&!x.err).slice(-(n||8)).map(x=>(x.r==='me'?'대표님':(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+': '+strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(0,260)).join('\n')}
+function groupLog(gid,n){const g=rooms.get(gid);if(!g)return '';return M(g).filter(x=>!x.pending&&!x.err).slice(-(n||8)).map(x=>(x.r==='me'?'대표님'+(x.to?.length?'→'+x.to.map(i=>rooms.get(i)?.name).join('·'):''):(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+': '+strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(0,260)).join('\n')}
 function deliver(from,h,hop,ctx){
  const t=findRoom(h.to);
  if(!t||t.id===from.id||G(t))return '';
@@ -1553,9 +1551,9 @@ function makeTmp(from,o,hop,me){
 const gLivePush={};
 function pushGLive(gid){if(gLivePush[gid])return;gLivePush[gid]=setTimeout(()=>{delete gLivePush[gid];const g=GROUPS.find(x=>x.id===gid),gr=rooms.get(gid);if(!g||!gr)return;
  const st=g.members.map(id=>{const x=rooms.get(id)||{};return `- ${x.name}: ${busy.has(id)?'작업 중'+(x.doing?' ('+x.doing+')':''):'쉬는 중'}`}).join('\n');
- const log=M(gr).slice(-14).map(x=>(x.r==='me'?'대표님':(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+(x.pending?' (쓰는 중)':'')+': '+(x.err?'[오류] '+x.err:strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(-1200))).join('\n');
+ const log=M(gr).slice(-14).map(x=>(x.r==='me'?'대표님'+(x.to?.length?'→'+x.to.map(i=>rooms.get(i)?.name).join('·'):''):(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+(x.pending?' (쓰는 중)':'')+': '+(x.err?'[오류] '+x.err:strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(-1200))).join('\n');
  fetch('/api/glive?g='+encodeURIComponent(gid),{method:'POST',body:`[${g.name} · ${new Date().toTimeString().slice(0,5)}]\n${st}\n\n${log}`}).catch(()=>{})},2000)}
-const gliveHow=g=>`이 일은 「${g.name}」 단톡방 일이다. 네 답은 그대로 단톡방에 올라가고, 대표님은 단톡방만 본다. 개인방에서 따로 일하거나 보고하지 않는다. 진행·질문·막힌 것은 답에 써서 단톡방에서 말한다. 같은 방 사람들은 각자 동시에 일한다. 일하는 도중 다른 사람 진행·결과가 필요하면 PowerShell로 Invoke-RestMethod 'http://127.0.0.1:47321/api/glive?g=${g.id}' 를 실행해 이 방의 지금 모습(누가 무엇을 하는 중인지, 쓰는 중인 답 포함)을 본다. 겹치거나 막히는 일이 있으면 [[전달:이름]]으로 그 사람에게 바로 말한다. 다른 사람 몫을 대신 하지 않는다. 방 인원은 대표님이나 문하린만 바꾸고, 바뀌면 메신저가 「방 인원 변경」으로 알려 준다. 지금 방 사람: ${g.members.map(id=>rooms.get(id)?.name).join(', ')}. 이 명단에 없는 사람을 방 사람처럼 부르거나, 명단에 있는 사람을 빠졌다고 치지 않는다.`;
+const gliveHow=g=>`이 일은 「${g.name}」 단톡방 일이다. 네 답은 그대로 단톡방에 올라가고, 대표님은 단톡방만 본다. 개인방에서 따로 일하거나 보고하지 않는다. 진행·질문·막힌 것은 답에 써서 단톡방에서 말한다. 같은 방 사람들은 각자 동시에 일한다. 일하는 도중 다른 사람 진행·결과가 필요하면 PowerShell로 Invoke-RestMethod 'http://127.0.0.1:47321/api/glive?g=${g.id}' 를 실행해 이 방의 지금 모습(누가 무엇을 하는 중인지, 쓰는 중인 답 포함)을 본다. 겹치거나 막히는 일이 있으면 [[전달:이름]]으로 그 사람에게 바로 말한다. 다른 사람 몫을 대신 하지 않는다. 「대표님→이름」은 대표님이 그 사람만 불러서 한 말이다. 그 사람만 답하고, 너를 부른 말이 아니면 대답하지 않고 하던 일을 계속한다. 방 인원은 대표님이나 문하린만 바꾸고, 바뀌면 메신저가 「방 인원 변경」으로 알려 준다. 지금 방 사람: ${g.members.map(id=>rooms.get(id)?.name).join(', ')}. 이 명단에 없는 사람을 방 사람처럼 부르거나, 명단에 있는 사람을 빠졌다고 치지 않는다.`;
 async function ask(r,body,hop=0,ctx=null){
  let mode=r.mode||'chat';
  if(mode==='app')mode=canPC()?'cli':'chat';
@@ -1685,11 +1683,11 @@ function send2(r,text,att){
  const tms=parseTmp(text);
  if(tms.length){const ids=tms.map(o=>makeTmp(r,o,0,1)).filter(Boolean);$('#text').value='';grow();if(ids.length){openRoom(ids[0]);note('임시 방을 만들었어요')}else note('임시 방에 넣을 부서장 이름을 못 찾았어요');renderAll();return}
  const g=G(r);
- if(g){M(r).push({r:'me',t:text,at:Date.now(),att});r.unread=false;$('#text').value='';grow();save(r);renderAll();
+ if(g){const bm={r:'me',t:text,at:Date.now(),att};M(r).push(bm);r.unread=false;$('#text').value='';grow();save(r);renderAll();
   const mw=memberWords(g,text);{const ch=memberChange(g,mw.add,mw.del,'대표님');if(ch.length){note(ch.join(' · '));if(mw.only)return}} // 말로만이 아니라 방 명단을 실제로 바꾼다
   // 단톡방에서 이름을 부르면 그 사람이 바로 받아서 단톡방에 답한다 (담당을 거치지 않음, 일하는 중이면 이어 넣기)
   const called=g.members.filter(id=>!mw.add.includes(id)).filter(id=>{const n=rooms.get(id)?.name||'';return n&&(text.includes(n)||(n.length>=3&&new RegExp(n.slice(1)+'(아|야|씨|님|은|는|이|가|에게|한테|도|\\s|[,.?!]|$)').test(text)))});
-  if(called.length){called.forEach(id=>groupDirect(g,rooms.get(id),text+attNote(att)));return}
+  if(called.length){bm.to=called;save(r);called.forEach(id=>groupDirect(g,rooms.get(id),text+attNote(att)));return} // 이름 불린 사람만 답한다
   groupOrder(g,'대표님',text+attNote(att),0,null);
   g.members.filter(id=>id!==g.lead).forEach(id=>{const t=rooms.get(id);if(!t)return;
    pushWork(t,`[${g.name} 단톡방 · 대표님이 모두에게]\n${text+attNote(att)}\n\n같은 방: ${g.members.map(i=>rooms.get(i)?.name+(i===g.lead?'(담당)':'')).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n단톡방이다. 대표님 말에 네 입장에서 바로 짧게 답한다(알아들은 것, 네가 할 몫, 막히는 것). 일 나누기는 담당 ${rooms.get(g.lead)?.name}이 하니, 네 몫이 분명할 때만 바로 시작하고 아니면 담당이 [[전달]]로 줄 때까지 기다린다. 남의 몫을 하지 않는다.`,0,{g:g.id})});
