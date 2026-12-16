@@ -447,7 +447,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.23';
+const VER='브렐 메신저 3.14.24';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1805,11 +1805,15 @@ $('#tgo').onclick=()=>{if(!tPick.length){note('부서장을 한 명 이상 골�
  $('#tdlg').classList.remove('on');if(id){openRoom(id);renderAll()}};
 const cutAt=r=>(r.cut||{})[P]||0; // 이 방·이 프로젝트에서 마지막으로 불판 간 시각
 // 메신저가 다시 켜지면(업데이트·껐다 켜기) 끊긴 일과 줄 서 있던 말을 이어서 보낸다. 대표님이 멈춘 일은 이어 가지 않는다(멈추면 run이 지워진다).
-function resumeWork(){let n=0;
- rooms.forEach(r=>{if(busy.has(r.id))return;const x=r.run;
+async function resumeWork(){let n=0;
+ // 창이 여러 개(나이트메어 「부서장」 칸 + 메신저 창 등)여도 한 화면만 이어 가게 메신저에게 먼저 받아 간다
+ const claim=async(id,at)=>{try{return (await (await fetch('/api/share/claim',{method:'POST',body:JSON.stringify({room:id,at:at||0})})).json()).ok}catch(e){return false}};
+ for(const r of [...rooms.values()]){if(busy.has(r.id))continue;const x=r.run;
+  if((x&&x.p===P)||r.q?.length){if(!await claim(r.id,x?x.at:-1)){if(x)delete r.run;continue}}
+  (()=>{
   if(x&&x.p===P){delete r.run;M(r).push({r:'bot',t:'🔁 메신저가 다시 켜져서 끊긴 일을 이어서 해요.',at:Date.now(),sys:1});save(r);n++;
    ask(r,'[메신저가 다시 켜지면서 하던 일이 중간에 끊겼다. 아래 일을 이어서 마저 한다. 이미 끝낸 부분은 다시 하지 않고, 파일·작업 폴더에서 어디까지 됐는지 먼저 확인한다.]\n\n'+x.body,x.hop||0,x.ctx||null);return}
-  if(r.q?.length){const items=r.q.splice(0);save(r);n++;ask(r,items.map(y=>y.body).join('\n\n'),Math.max(...items.map(y=>y.hop||0)),items.find(y=>y.ctx)?.ctx||null)}});
+  if(r.q?.length){const items=r.q.splice(0);save(r);n++;ask(r,items.map(y=>y.body).join('\n\n'),Math.max(...items.map(y=>y.hop||0)),items.find(y=>y.ctx)?.ctx||null)}})()}
  if(n)note('🔁 끊긴 일 '+n+'개를 이어서 보냈어요')}
 // 단톡방 일이 도는 동안(누가 그 방 일을 하거나, 줄 서 있거나, 보고를 모으는 중) 소속 부서장의 개인방은 잠근다. 문하린도 예외 없음.
 function gActive(g){if(g.tmp)return true; // 임시 방은 있는 동안 내내 소속 인원의 개인방을 잠근다

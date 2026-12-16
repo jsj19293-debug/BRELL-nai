@@ -137,3 +137,30 @@ func handleShareRelay(w http.ResponseWriter, r *http.Request) {
 	shRelay = append(shRelay, b)
 	w.WriteHeader(204)
 }
+
+// POST /api/share/claim {room, at} — 메신저가 다시 켜진 뒤 끊긴 일 이어 가기를 한 화면만 하게 한다.
+// 그 방 일이 지금 돌고 있거나(다른 화면이 이미 이어 감), 같은 일(room+at)을 이미 누가 가져갔으면 거절.
+var shClaimed = map[string]bool{}
+
+func handleShareClaim(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Room string `json:"room"`
+		At   int64  `json:"at"`
+	}
+	if r.Method != "POST" || json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&q) != nil || q.Room == "" {
+		http.Error(w, "bad", 400)
+		return
+	}
+	liveMu.Lock()
+	busyRun := liveRuns[q.Room] != nil
+	liveMu.Unlock()
+	shMu.Lock()
+	k := q.Room + "|" + strconv.FormatInt(q.At, 10)
+	ok := !busyRun && !shClaimed[k]
+	if ok {
+		shClaimed[k] = true
+	}
+	shMu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]bool{"ok": ok})
+}
