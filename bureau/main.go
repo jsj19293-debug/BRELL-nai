@@ -43,6 +43,14 @@ func readWeb(rel string) ([]byte, error) {
 	return webFS.ReadFile("web/" + filepath.ToSlash(rel))
 }
 
+// 지금 내보내는 화면 파일의 표시. 덮어쓴 화면 파일이 있으면 그 파일의 시각·크기, 없으면 내장 화면.
+func webStamp() string {
+	if fi, err := os.Stat(filepath.Join(webDir(), "index.html")); err == nil {
+		return "o" + strconv.FormatInt(fi.ModTime().UnixNano(), 36) + "-" + strconv.FormatInt(fi.Size(), 36)
+	}
+	return "e"
+}
+
 // claude 명령을 못 찾으면 공식 설치 위치를 쓴다.
 func claudeCmd(c string) string {
 	if c != "" && c != "claude" {
@@ -463,11 +471,13 @@ func main() {
 	mux.HandleFunc("/api/share/relay", handleShareRelay)
 	mux.HandleFunc("/api/share/claim", handleShareClaim)
 	mux.HandleFunc("/api/glive", handleGLive)
+	mux.HandleFunc("/api/push/", handlePush) // 휴대폰 전용 알림
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		lastPing, pinged = time.Now(), true
 		mu.Unlock()
-		w.Header().Set("X-Boot", bootID) // 메신저가 다시 켜졌는지 화면이 알 수 있게
+		w.Header().Set("X-Boot", bootID)    // 메신저가 다시 켜졌는지 화면이 알 수 있게
+		w.Header().Set("X-Web", webStamp()) // 화면 파일이 바뀌었는지 (휴대폰이 새 화면을 바로 받게)
 		w.WriteHeader(204)
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
