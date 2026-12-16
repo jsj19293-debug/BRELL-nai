@@ -447,7 +447,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.22';
+const VER='브렐 메신저 3.14.23';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1171,8 +1171,9 @@ function renderMsgs(){
   e.innerHTML=`${avHtml(r,false,'기쁨')}<b>${esc(r.name)} · ${esc(r.dept)}</b>`;
   const p=document.createElement('div');p.textContent=`「${proj().name}」 프로젝트 대화예요. ${r.role}`;e.append(p);box.append(e);
  }
- if(G(r))ms.forEach(m=>box.append(bubble(r,m)));
- else{let lastG=null;ms.forEach(m=>{if(m.g&&rooms.has(m.g)){if(lastG!==m.g){lastG=m.g;const gr=rooms.get(m.g),b=document.createElement('button');b.type='button';b.className='tb';b.style.cssText='display:block;margin:8px auto;opacity:.8';b.textContent='📌 「'+gr.name+'」 단톡방에서 한 일 · 단톡방에서 보기';b.onclick=()=>openRoom(m.g);box.append(b)}return}lastG=null;box.append(bubble(r,m))})}
+ const bub=m=>{const el=bubble(r,m);el._m=m;return el}; // liveDraw가 그 답의 말풍선을 정확히 찾게
+ if(G(r))ms.forEach(m=>box.append(bub(m)));
+ else{let lastG=null;ms.forEach(m=>{if(m.g&&rooms.has(m.g)){if(lastG!==m.g){lastG=m.g;const gr=rooms.get(m.g),b=document.createElement('button');b.type='button';b.className='tb';b.style.cssText='display:block;margin:8px auto;opacity:.8';b.textContent='📌 「'+gr.name+'」 단톡방에서 한 일 · 단톡방에서 보기';b.onclick=()=>openRoom(m.g);box.append(b)}return}lastG=null;box.append(bub(m))})}
  {const lg=lockedBy(r),ta=$('#text');if(lg){const d=document.createElement('div');d.style.cssText='margin:10px auto;padding:10px 14px;border-radius:12px;background:#e0245e14;border:1px solid #e0245e55;text-align:center;max-width:420px';d.innerHTML=`🔒 「${esc(lg.name)}」 단톡방 일 중이라 개인방은 잠겨 있어요.<br>`;const b=document.createElement('button');b.type='button';b.className='tb';b.textContent='단톡방으로 가기';b.onclick=()=>openRoom(lg.id);d.append(b);box.append(d)}
   ta.disabled=!!lg;ta.placeholder=lg?`🔒 「${lg.name}」 단톡방 일 중 · 단톡방에서 말해 주세요`:'부서장에게 보낼 말 (Enter 보내기 · Shift+Enter 줄바꿈 · Ctrl+V로 스크린샷 붙여넣기)'}
  box.scrollTop=box.scrollHeight;
@@ -1198,7 +1199,7 @@ function liveUpdate(r,m){
 }
 function liveDraw(r,m){
  if(cur!==r.id)return;
- const box=$('#msgs'),el=box.children[M(r).indexOf(m)]?.querySelector('.m');if(!el)return; // 그 답의 말풍선에만 쓴다 (맨 아래가 대표님 말풍선일 수 있다)
+ const box=$('#msgs'),el=[...box.children].find(c=>c._m===m)?.querySelector('.m');if(!el)return; // 그 답의 말풍선에만 쓴다 (맨 아래가 대표님 말풍선일 수 있다)
  const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<160; // 대표님이 위를 보고 있으면 끌어내리지 않는다
  setBody(el,shown(m),true);
  if(m.st){const s=document.createElement('span');s.className='st';s.textContent=m.st;el.append(s)}
@@ -1414,8 +1415,10 @@ async function runCliLocal(r,text,m){
  const rd=resp.body.getReader(),dec=new TextDecoder();
  let buf='',txt='',final=null,isErr=false,exitInfo=null,splitDone=false;const finals=[];
  // 대표님이 일하는 중에 이어서 보내면: 지금까지 쓴 답은 위에 그대로 두고, 그 뒤 답은 대표님 말 아래 새 말풍선에 쓴다
- const split=()=>{if(!r._inj)return;r._inj=null;const ms=M(r),i=ms.indexOf(m);if(i<0||i===ms.length-1)return;
-  if(txt.trim()){const head={r:'bot',t:txt,at:m.at,...(m.via?{via:m.via}:{}),...(m.acct?{acct:m.acct}:{})};finish(r,head);if(head.hand?.length)head.handNote='→ '+head.hand.join(', ')+'에게 넘겨요';ms.splice(i,1,head);Object.defineProperty(m,'_head',{value:head,enumerable:false,configurable:true})}else ms.splice(i,1);
+ const split=()=>{const pi=!!r._inj,gi=!!(r._injG&&m._gm);if(!pi&&!gi)return;r._inj=null;r._injG=false;const ms=M(r),i=ms.indexOf(m);if(i<0||(!gi&&i===ms.length-1))return;
+  // 단톡방: 지금까지 쓴 답은 단톡방에 그대로 두고, 그 뒤 답은 대표님 말 아래 새 말풍선으로
+  if(gi){const {gm,gr}=m._gm,gms=M(gr),k=gms.indexOf(gm);if(k>=0&&k<gms.length-1){if(txt.trim())gms.splice(k,1,{r:'bot',from:r.id,t:txt,at:gm.at,emo:gm.emo});else gms.splice(k,1);gms.push(gm);gm.t='';gm.at=Date.now();save(gr);if(cur===gr.id)renderMsgs()}}
+  if(txt.trim()){const head={r:'bot',t:txt,at:m.at,...(m.via?{via:m.via}:{}),...(m.acct?{acct:m.acct}:{}),...(m.g?{g:m.g}:{})};finish(r,head,r.run?.ctx||null);if(head.hand?.length)head.handNote='→ '+head.hand.join(', ')+'에게 넘겨요';ms.splice(i,1,head);Object.defineProperty(m,'_head',{value:head,enumerable:false,configurable:true})}else ms.splice(i,1);
   ms.push(m);m.at=Date.now();m.t='';txt='';finals.length=0;splitDone=true;if(cur===r.id)renderMsgs()};
  for(;;){
   const {value,done}=await rd.read();if(done)break;
@@ -1473,7 +1476,7 @@ function deliver(from,h,hop,ctx){
 function pushWork(t,body,hop,ctx){
  if(!busy.has(t.id)){ask(t,body,hop,ctx);return}
  // 일하는 중이면 지금 하는 일에 바로 이어 넣는다 (안 되면 끝난 뒤 순서대로)
- if(LOCAL&&canPC()&&(t.mode||'cli')!=='app')fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:t.id,text:body})}).then(x=>{if(!x.ok)(t.q||(t.q=[])).push({body,hop,ctx})}).catch(()=>(t.q||(t.q=[])).push({body,hop,ctx}));
+ if(LOCAL&&canPC()&&(t.mode||'cli')!=='app')fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:t.id,text:body,urgent:/대표님/.test(body.slice(0,60))})}).then(x=>{if(!x.ok)(t.q||(t.q=[])).push({body,hop,ctx});else if(ctx?.g)t._injG=true}).catch(()=>(t.q||(t.q=[])).push({body,hop,ctx}));
  else (t.q||(t.q=[])).push({body,hop,ctx});
 }
 function groupDirect(g,t,text){

@@ -15,6 +15,8 @@ type liveRun struct {
 	w      io.WriteCloser
 	closed bool
 	t      *time.Timer
+	sent   int // 넣은 대표님 말 수
+	done   int // 끝난 차례(result) 수
 }
 
 var (
@@ -36,6 +38,7 @@ func (l *liveRun) send(text string) bool {
 	if _, err := l.w.Write(append(b, '\n')); err != nil {
 		return false
 	}
+	l.sent++
 	return true
 }
 
@@ -68,7 +71,13 @@ func (l *liveRun) activity(result bool) {
 		l.t = nil
 	}
 	if result && !l.closed {
-		l.t = time.AfterFunc(3*time.Second, l.close)
+		l.done++
+		// 아직 답하지 않은 말이 남아 있으면(멈춘 직후 넣은 대표님 말 등) 입력을 바로 닫지 않는다 → 그 말이 버려지지 않게
+		wait := 3 * time.Second
+		if l.done < l.sent {
+			wait = 45 * time.Second
+		}
+		l.t = time.AfterFunc(wait, l.close)
 	}
 }
 
