@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.27"
+const version = "브렐 메신저 3.14.28"
 
 var (
 	lastPing = time.Now()
@@ -115,6 +115,7 @@ type cliReq struct {
 	Prompt  string `json:"prompt"`
 	Account int    `json:"account"`
 	Room    string `json:"room"`
+	Engine  string `json:"engine"` // "codex"면 GPT 부서장
 	Project struct {
 		Name string `json:"name"`
 		Memo string `json:"memo"`
@@ -155,6 +156,10 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := syncRefs(cwd, q.Project.Name, q.Project.Memo); err != nil {
 		http.Error(w, "브렐 파일을 깔지 못했어요: "+err.Error(), 500)
+		return
+	}
+	if q.Engine == "codex" {
+		runCodex(w, r, q, cwd)
 		return
 	}
 	args := []string{"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", q.Mode}
@@ -471,7 +476,8 @@ func main() {
 	mux.HandleFunc("/api/share/relay", handleShareRelay)
 	mux.HandleFunc("/api/share/claim", handleShareClaim)
 	mux.HandleFunc("/api/glive", handleGLive)
-	mux.HandleFunc("/api/push/", handlePush) // 휴대폰 전용 알림
+	mux.HandleFunc("/api/push/", handlePush)   // 휴대폰 전용 알림
+	mux.HandleFunc("/api/codex/", handleCodex) // GPT 부서장 (Codex) 설치·로그인
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		lastPing, pinged = time.Now(), true

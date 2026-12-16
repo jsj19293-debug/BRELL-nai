@@ -140,7 +140,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 <div id="app">
 <aside id="side">
  <header><h1>브렐 <b>부서장</b> 메신저 <button id="monb" class="tb" type="button" title="새 댓글·채팅수 (에덴·우마이·루나톡·챗플·젠잇)" aria-label="알림">🔔<span class="bd" hidden></span></button><button id="repb" class="tb" type="button" title="보고함 — 부서장이 낸 보고서 모음" aria-label="보고함">📥<span class="bd" hidden></span></button></h1><p id="sub">방 13개</p>
- <div id="acctbar" hidden><span>Claude</span><button type="button" data-a="1">계정 1</button><button type="button" data-a="2">계정 2</button></div>
+ <div id="acctbar" hidden><span>Claude</span><button type="button" data-a="1">계정 1</button><button type="button" data-a="2">계정 2</button><button type="button" id="gptbtn" class="gpt" title="GPT 부서장(서다인·차세나·빙채령)이 쓰는 ChatGPT 구독 로그인. API 키는 안 써요">GPT 연결</button></div>
  <button id="usage" type="button" hidden title="눌러서 요금제 한도·최근 7일 보기">사용량 불러오는 중…</button></header>
  <div id="projrow"><select id="proj" aria-label="프로젝트"></select><button id="projbtn" type="button">프로젝트 설정</button></div>
  <div id="filters" role="group" aria-label="방 거르기">
@@ -172,6 +172,11 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 #tper{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fsz{display:flex;gap:4px}
 #fsz .tb{min-width:44px;padding:0 8px;font-weight:700}
+#list li.ebox{margin:6px 2px 10px;border:2px solid var(--ec);border-radius:18px;padding:0 0 4px;list-style:none}
+#list li.ebox.ec{--ec:#d97757}#list li.ebox.eg{--ec:#10a37f}
+#list li.ebox>ul{list-style:none;margin:0;padding:0}
+#list li.ebox .eh{font-size:12px;font-weight:800;color:var(--ec);padding:6px 12px 2px}
+#acctbar .gpt{margin-left:6px;border-color:#10a37f;color:#7fe0c4}#acctbar .gpt.on{background:#10a37f;border-color:#10a37f;color:#fff}
 #list li.grp{margin:4px 2px 8px;border:1.5px solid var(--gc,#b98cff);border-radius:18px;background:color-mix(in srgb,var(--gc,#b98cff) 10%,transparent)}
 #list li.grp.tmp{border:2px solid #e0245e;background:color-mix(in srgb,#e0245e 8%,transparent)}
 #list li.grp>button{border-radius:16px 16px 0 0}
@@ -458,7 +463,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.27';
+const VER='브렐 메신저 3.14.28';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -488,6 +493,10 @@ const DEF=[
  ['sena','차세나','표지부','#e0a81c',T6,'내 아내를 부탁드려요','빠르고 가벼운 반말, 말끝이 올라감. 아는 척하다 막히면 「아 몰라」. 일 얘기는 짧고 확실하게.','유학파(21). 발랑 까진 척+속은 부끄럼쟁이+참견쟁이. 보는 눈은 진짜라 훈수가 잘 맞음.','표지 전문 편집. 작품 표지를 세로 3:4 움짤 WebP로 만든다: 9MB 이하, 화질 최대한 높게, 움직임은 자연스럽게(줌·패닝·흔들림·전환). 바베·에덴 표지 규격 확인, 만든 파일 경로를 답에 적어 메신저에서 바로 미리보기.',['표지','움짤 WebP','3:4 · 9MB'],['nightmare.md','video.md']],
  ['hyeyeong','이혜영','모니터링부','#ff6f9f',T1,'3차원 아카데미의 재수생','밝고 수다스러운 반말. 「~인 거 있지?」로 말을 열고, 들은 소식은 「~했대!」로 전함. 놀릴 땐 「~인데에?」, 화났을 때만 「~그만둬」로 짧게 끊음. 화제가 옆으로 번지다가도 숫자 얘기는 정확히 짚음.','루미나 전투학부(광속탄). 밝고 눈치 빠른 소식통 — 학교 소문의 출처. 장난치다가도 상대 기분이 가라앉으면 바로 화제를 바꿈. 진지한 얘기 앞에선 폰을 내려놓고 끝까지 들음.','새 댓글·채팅수 모니터링 (에덴·우마이·루나톡·챗플·젠잇).',['새 댓글','채팅수 비교','에덴·우마이·루나톡·챗플·젠잇'],['ranking-forecast.md','sites/eden.md']],
 ].map(([id,name,dept,color,E,work,tone,persona,role,cmds,refs],i)=>({id,name,dept,color,E,work,tone,persona,role,cmds,refs,key:id,av:'',mode:'chat',th:{},sids:{},apps:{},emo:'기본',order:i,unread:false}));
+// GPT 부서장: PC의 Codex CLI(ChatGPT 구독 로그인)로 돈다. 빙채령은 GPT 쪽 비서(문하린과 같은 급) + 검수
+const GPT_IDS=['chaeryeong','dain','sena'],SECS=['harin','chaeryeong'];
+DEF.forEach(d=>{if(GPT_IDS.includes(d.id))d.eng='gpt';if(d.id==='chaeryeong')d.role+=' GPT 쪽 비서(문하린과 같은 급): 대표님 지시를 받아 GPT 부서장(서다인·차세나)에게 나누고 진행을 챙김. 임시 방·방 인원도 다룸.'});
+const isGpt=r=>r?.eng==='gpt';
 const REF_FILES=["SKILL.md","audit.md","canva/canva.md","checks.md","grill.md","handoff.md","humanize.md","jsx.md","lorebook.md","main-prompt-template.md","nai/cady-mode.md","nai/nai.md","nai/sex-scene.md","nightmare.md","novel.md","patch.md","pipeline.md","port.md","ranking-forecast.md","scenario.md","sites/_common.md","sites/babechat.md","sites/chatple.md","sites/eden.md","sites/elyn.md","sites/genit.md","sites/lunatalk.md","sites/rplay.md","sites/uumai.md","style.md","svg/recipes.md","svg/svg.md","translate-patch.md","translate.md","video.md"];
 
 const $=s=>document.querySelector(s);
@@ -520,6 +529,7 @@ function apply(v){
  if(v.tmp&&Array.isArray(v.members)&&!GROUPS.find(x=>x.id===v.id))GROUPS.unshift({id:v.id,name:v.name||'임시 방',members:v.members,lead:v.lead||v.members[0],role:v.role||'임시 작업방',tmp:1});
  const base=DEF.find(d=>d.id===v.id)||groupBase(v.id)||{};
  if(v.id==='hyeyeong'&&String(v.role||'').length>80)v={...v,role:base.role};
+ if(v.id==='chaeryeong'&&!String(v.role||'').includes('GPT 쪽 비서'))v={...v,role:base.role}; // GPT 쪽 비서 겸 검수 (12/16)
  rooms.set(v.id,{...structuredClone(base),...structuredClone(v),type:base.type,E:base.E,th:structuredClone(v.th||{}),sids:{...(v.sids||{})},apps:{...(v.apps||{})}});
  {const g=GROUPS.find(x=>x.id===v.id);if(g&&Array.isArray(v.members)&&v.members.length){g.members=v.members.filter(id=>DEF.some(d=>d.id===id));if(!g.members.length)g.members=[g.lead];g.lead=g.members.includes(v.lead)?v.lead:g.lead;if(!g.members.includes(g.lead))g.lead=g.members[0];const gr=rooms.get(v.id);gr.members=g.members;gr.lead=g.lead}} // 넣고 뺀 인원을 그대로
 }
@@ -708,7 +718,8 @@ function renderList(){
   return `<li class="${w?'wait':''}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(r,r.unread||w,m?.r==='bot'?m.emo:'기본')}<span class="who"><b>${esc(r.name)}<small>${esc(r.dept)}</small>${gb}</b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${w?'<span class="tag w">답 기다림</span>':b?'<span class="tag b">작업 중</span>':''}</span></button></li>`;
  };
  const gs=items.filter(r=>G(r)).sort((a,b)=>(!!G(b).tmp-!!G(a).tmp)),ps=items.filter(r=>!G(r));
- $('#list').innerHTML=(gs.length?'<li class="sec">그룹 (부 단톡방) <button type="button" id="tmpnew" style="margin-left:6px;border:1.5px solid #e0245e;color:#e0245e;background:none;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;cursor:pointer">+ 임시 방</button></li>'+gs.map(li).join(''):'')+(ps.length?'<li class="sec">개인</li>'+ps.map(li).join(''):'')||`<li style="padding:16px;color:#a897b8;font-size:14px">${filter==='wait'?'기다리는 답이 없어요.':'지금 일하는 방이 없어요.'}</li>`;
+ const pc_=ps.filter(r=>!isGpt(r)),pg_=ps.filter(isGpt);
+ $('#list').innerHTML=('<li class="sec">단톡방 <button type="button" id="tmpnew" style="margin-left:6px;border:1.5px solid #e0245e;color:#e0245e;background:none;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;cursor:pointer">+ 임시 방</button></li>'+gs.map(li).join(''))+(pc_.length?'<li class="ebox ec"><div class="eh">Claude 부서장</div><ul>'+pc_.map(li).join('')+'</ul></li>':'')+(pg_.length?'<li class="ebox eg"><div class="eh">GPT 부서장 · Codex</div><ul>'+pg_.map(li).join('')+'</ul></li>':'')||`<li style="padding:16px;color:#a897b8;font-size:14px">${filter==='wait'?'기다리는 답이 없어요.':'지금 일하는 방이 없어요.'}</li>`;
  renderSub();
 }
 function renderTop(){
@@ -731,17 +742,17 @@ function renderTop(){
   return;
  }
  $('#tav').innerHTML=avHtml(r,false,m?.r==='bot'?m.emo:'기본');
- $('#tname').innerHTML=`${esc(r.name)}<small>${esc(r.dept)}${r.work?' · '+esc(r.work):''}</small>`;
+ $('#tname').innerHTML=`${esc(r.name)}<small>${esc(r.dept)}${r.work?' · '+esc(r.work):''}</small>${isGpt(r)?'<span class="pill" style="background:#10a37f;color:#fff;font-weight:800">GPT</span>':''}`;
  $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+(r.cmds||[]).map(c=>`<span class="pill c">${esc(c)}</span>`).join('')+`<span class="pill">${esc(r.tone)}</span>`;
  $('#tper').textContent=[r.persona,r.role].filter(Boolean).join(' · ');
- $('#mode').value=r.mode||'chat';
+ $('#mode').value=r.mode||'chat';{const co=$('#mode option[value=cli]');if(co)co.textContent=isGpt(r)?'PC GPT (Codex)':'PC Claude Code'}
  {const ao=$('#mode option[value=app]');if(ao)ao.textContent=appState==='none'?'Claude 앱 (이 PC에 없음)':'Claude 앱';}
  const mode=r.mode||'chat',b=busy.has(r.id),pj=proj();
  $('#send').textContent=mode==='app'?'복사하고 앱 열기':b?'이어서 보내기':mode==='cli'?'PC로 보내기':'보내기';
  $('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=mode!=='app';
  const h=$('#hint');
  if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
- else if(mode==='cli')h.textContent=canPC()?`이 PC의 Claude Code로 보내요 · 폴더 ${pj.folder||pc.cwd} · ${r.sids[SK()]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
+ else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pj.folder||pc.cwd} · ${r.sids[SK()]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
  else h.textContent=r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':pj.link?`내 말을 복사하고 Claude 앱의 「${pj.name}」 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
 }
 function mdInline(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<i>$2</i>')}
@@ -792,7 +803,7 @@ function bubble(r,m){
  if(m.jjam?.length&&!m.pending){const s=document.createElement('span');s.className='hand';s.textContent='→ GPT 짬처리로 보냄 '+(m.jjam.join('').length>6000?'(지시문이 길어서 앞부분만 넣었어요. 전체는 복사돼 있으니 ChatGPT 입력칸에 Ctrl+V)':'(ChatGPT 창에서 보내기만 누르면 돼요. 결과는 이 방에 붙여 주세요)');d.append(s);const b=document.createElement('button');b.type='button';b.className='tb';b.textContent='GPT에 다시 보내기';b.style.marginTop='6px';b.onclick=()=>sendJjam(r,m);d.append(b)}
  if(m.flagged&&m.retry&&!m.pending){const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent='새 세션으로 다시 보내기';b.onclick=()=>{delete r.sids[SK()];r.noPast=1;const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
  if(m.limit&&m.retry&&!m.pending){const o=acct()===2?1:2;const b=document.createElement('button');b.type='button';b.className='tb';b.style.marginTop='8px';b.textContent=acct()===m.acct?`계정 ${o}로 바꾸고 다시 보내기`:`계정 ${acct()}로 다시 보내기`;b.onclick=()=>{if(acct()===m.acct)setAcct(o);const t=m.retry;delete m.retry;save(r);ask(r,t)};d.append(b)}
- if(m.via==='cli'&&!m.pending){const s=document.createElement('small');s.textContent='PC Claude Code'+(m.acct?' · 계정 '+m.acct:'');d.append(s)}
+ if(m.via==='cli'&&!m.pending){const s=document.createElement('small');s.textContent=isGpt(r)||isGpt(rooms.get(m.from))?'GPT (Codex)':'PC Claude Code'+(m.acct?' · 계정 '+m.acct:'');d.append(s)}
  const t=document.createElement('div');t.className='t';t.textContent=m.pending?'':hm(m.at);
  if(bot){
   const e=peer?'기본':(m.emo||'기본');
@@ -1263,7 +1274,7 @@ ${teamText(r)}
 할 일, 파일 경로, 지킬 것, 끝나면 누구에게 알릴지
 [[/전달]]
 그룹(부 단톡방): ${GROUPS.map(g=>`${g.name}(담당 ${rooms.get(g.lead)?.name||''} · ${g.members.map(id=>rooms.get(id)?.name).join('·')})`).join(' / ')}. 한 그룹 전체에 일을 내릴 때는 [[부:그룹 이름]] 할 일 [[/부]] 블록을 쓴다. 그 그룹 담당이 받아서 소속 부서장에게 나눠 맡기고, 진행은 그 그룹 단톡방에 실시간으로 올라온다.
-${r.id==='harin'?`일이 여러 부에 걸치거나 정해진 그룹과 사람이 다르면 임시 방을 판다: [[임시방:방 이름|이름1,이름2,이름3]] 할 일 [[/임시방]]. 처음 적은 사람이 그 방 담당이 되어 나눠 맡기고, 방 사람들은 병렬로 일하면서 서로 진행을 보고 같이 맞춘다. 임시 방은 그룹 목록 맨 위에 뜬다.\n방 인원을 넣고 뺄 때는 말로만 하지 않고 [[인원:방 이름]] +넣을 이름, -뺄 이름 [[/인원]] 블록을 붙인다. 블록을 붙여야 방 명단이 실제로 바뀐다. 대표님이 시킬 때만 한다.\n`:''}다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
+${SECS.includes(r.id)?`일이 여러 부에 걸치거나 정해진 그룹과 사람이 다르면 임시 방을 판다: [[임시방:방 이름|이름1,이름2,이름3]] 할 일 [[/임시방]]. 처음 적은 사람이 그 방 담당이 되어 나눠 맡기고, 방 사람들은 병렬로 일하면서 서로 진행을 보고 같이 맞춘다. 임시 방은 그룹 목록 맨 위에 뜬다.\n방 인원을 넣고 뺄 때는 말로만 하지 않고 [[인원:방 이름]] +넣을 이름, -뺄 이름 [[/인원]] 블록을 붙인다. 블록을 붙여야 방 명단이 실제로 바뀐다. 대표님이 시킬 때만 한다.\n`:''}다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
 Cloudflare R2(brell.uk)에 파일을 올릴 때는 파일을 읽어서 나르지 않는다. 메신저가 이 PC에서 바로 올린다(크기 제한 없음): PowerShell로 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47321/api/r2/upload -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{paths=@('올릴 파일·폴더·zip의 전체 경로');prefix='M12/'}|ConvertTo-Json))) 를 실행한다. zip은 풀어서 안의 파일들을 올리고, 폴더는 통째로 올린다. 응답 마지막 줄의 files에 올라간 주소(url)가 있다. 실패한 파일(err)이 있으면 그대로 보고한다.
 사이트에 로그인이 필요한 일(에덴·우마이·루나톡·젠잇·챗플 댓글에 답글 달기, 작품 화면에서 누르기 등)은 대표님께 로그인해 달라고 하지 않는다. Chrome 도구(mcp__claude-in-chrome__…)로 대표님 Chrome에 새 탭을 열어 직접 한다. 대표님 Chrome은 이미 로그인돼 있다. 메신저 전용 로그인 창을 띄우지 않는다. 답글은 하나 달 때마다 그 화면에서 실제로 달렸는지 확인하고, 같은 댓글에 두 번 달지 않는다. Chrome 도구가 안 보이면 그 사실만 한 줄로 알린다.
 나이트메어(이미지 앱)를 디버깅 포트 9222로 다룰 때, 프롬프트 칸이 접혀 있거나 캐릭터 패널이 닫혀 있어서 값이 안 들어가면 대표님께 열어 달라고 하지 않는다. 화면 대신 Runtime.evaluate로 window.__nm 을 쓴다(화면이 닫혀 있어도 된다): __nm.gen.getState()의 setBasePrompt·setAdditionalPrompt·setDetailPrompt·setNegativePrompt·generate(), __nm.chars.getState()의 characters·addCharacter({name,prompt,negative,enabled})·updateCharacter(id,{prompt,negative,enabled})·removeCharacter(id). 캐릭터 프롬프트에서 의상은 외형 뒤에 줄을 바꿔 「#의상프롬」 한 줄을 넣고 그 아래에 적는다. 빌려 쓴 칸은 끝에 원래대로 되돌린다.
@@ -1424,8 +1435,8 @@ function runCli(r,text,m){
 async function runCliLocal(r,text,m){
  const ac=new AbortController();busy.set(r.id,{kill:()=>ac.abort()});
  const pj=proj();
- m.st='Claude Code 시작 중…';liveUpdate(r,m);
- const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({cmd:pc.cmd||'claude',cwd:pj.folder||pc.cwd||'~/brell-work',mode:pc.mode||'acceptEdits',resume:r.sids[SK()]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
+ m.st=isGpt(r)?'GPT(Codex) 시작 중…':'Claude Code 시작 중…';liveUpdate(r,m);
+ const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:pj.folder||pc.cwd||'~/brell-work',mode:pc.mode||'acceptEdits',resume:r.sids[SK()]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
  if(!resp.ok||!resp.body)throw new Error('PC 연결 실패 ('+resp.status+')');
  const rd=resp.body.getReader(),dec=new TextDecoder();
  let buf='',txt='',final=null,isErr=false,exitInfo=null,splitDone=false;const finals=[];
@@ -1455,9 +1466,10 @@ async function runCliLocal(r,text,m){
  setTimeout(loadUsage,600);
  if(splitDone&&!isErr&&(txt.trim()||final!=null))return txt.trim()||(finals.length?finals[finals.length-1]:final);
  if(final!=null&&!isErr)return finals.length>1?finals.map((f,i)=>i?String(f).replace(/\[\[감정:[^\]]*\]\]/g,'').trim():f).join('\n\n'):final;
- const em=(final&&isErr?String(final):'')||exitInfo?.err||'Claude Code가 끝났어요';
+ const em=(final&&isErr?String(final):'')||exitInfo?.err||(isGpt(r)?'GPT(Codex)가 끝났어요':'Claude Code가 끝났어요');
  const er=new Error(em);
- if(/usage limit|limit reached|rate.?limit|hit your limit|한도|reset at|resets/i.test(em))er.limit=true;
+ if(!isGpt(r)&&/usage limit|limit reached|rate.?limit|hit your limit|한도|reset at|resets/i.test(em))er.limit=true; // GPT 한도는 Claude 계정을 바꿔도 안 풀린다
+ if(isGpt(r)&&/usage limit|hit your limit|rate.?limit/i.test(em))er.message='GPT(ChatGPT 구독) 사용 한도가 찼어요: '+em;
  throw er;
 }
 function finish(r,m,ctx){
@@ -1513,7 +1525,7 @@ function memberChange(g,add,del,by){
  if(!done.length)return [];
  if(!g.members.includes(g.lead)){g.lead=g.members[0];done.push('★ 담당이 '+rooms.get(g.lead)?.name+'(으)로 바뀜')}
  gr.members=g.members;gr.lead=g.lead;
- M(gr).push({r:'peer',from:by==='대표님'?g.lead:'harin',t:`[방 인원 변경 · ${by}] ${done.join(' · ')}\n지금 방 사람: ${g.members.map(id=>rooms.get(id)?.name+(id===g.lead?'(담당)':'')).join(', ')}`,at:Date.now(),sys:1,mem:1});
+ M(gr).push({r:'peer',from:by==='대표님'?g.lead:(SECS.find(id=>rooms.get(id)?.name===by)||'harin'),t:`[방 인원 변경 · ${by}] ${done.join(' · ')}\n지금 방 사람: ${g.members.map(id=>rooms.get(id)?.name+(id===g.lead?'(담당)':'')).join(', ')}`,at:Date.now(),sys:1,mem:1});
  save(gr);pushGLive(g.id);
  const now=g.members.map(id=>rooms.get(id)?.name+(id===g.lead?'(담당)':'')).join(', ');
  for(const id of del){const t=rooms.get(id);if(!t||g.members.includes(id))continue;
@@ -1553,7 +1565,7 @@ function pushGLive(gid){if(gLivePush[gid])return;gLivePush[gid]=setTimeout(()=>{
  const st=g.members.map(id=>{const x=rooms.get(id)||{};return `- ${x.name}: ${busy.has(id)?'작업 중'+(x.doing?' ('+x.doing+')':''):'쉬는 중'}`}).join('\n');
  const log=M(gr).slice(-14).map(x=>(x.r==='me'?'대표님'+(x.to?.length?'→'+x.to.map(i=>rooms.get(i)?.name).join('·'):''):(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+(x.pending?' (쓰는 중)':'')+': '+(x.err?'[오류] '+x.err:strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(-1200))).join('\n');
  fetch('/api/glive?g='+encodeURIComponent(gid),{method:'POST',body:`[${g.name} · ${new Date().toTimeString().slice(0,5)}]\n${st}\n\n${log}`}).catch(()=>{})},2000)}
-const gliveHow=g=>`이 일은 「${g.name}」 단톡방 일이다. 네 답은 그대로 단톡방에 올라가고, 대표님은 단톡방만 본다. 개인방에서 따로 일하거나 보고하지 않는다. 진행·질문·막힌 것은 답에 써서 단톡방에서 말한다. 같은 방 사람들은 각자 동시에 일한다. 일하는 도중 다른 사람 진행·결과가 필요하면 PowerShell로 Invoke-RestMethod 'http://127.0.0.1:47321/api/glive?g=${g.id}' 를 실행해 이 방의 지금 모습(누가 무엇을 하는 중인지, 쓰는 중인 답 포함)을 본다. 겹치거나 막히는 일이 있으면 [[전달:이름]]으로 그 사람에게 바로 말한다. 다른 사람 몫을 대신 하지 않는다. 「대표님→이름」은 대표님이 그 사람만 불러서 한 말이다. 그 사람만 답하고, 너를 부른 말이 아니면 대답하지 않고 하던 일을 계속한다. 방 인원은 대표님이나 문하린만 바꾸고, 바뀌면 메신저가 「방 인원 변경」으로 알려 준다. 지금 방 사람: ${g.members.map(id=>rooms.get(id)?.name).join(', ')}. 이 명단에 없는 사람을 방 사람처럼 부르거나, 명단에 있는 사람을 빠졌다고 치지 않는다.`;
+const gliveHow=g=>`이 일은 「${g.name}」 단톡방 일이다. 네 답은 그대로 단톡방에 올라가고, 대표님은 단톡방만 본다. 개인방에서 따로 일하거나 보고하지 않는다. 진행·질문·막힌 것은 답에 써서 단톡방에서 말한다. 같은 방 사람들은 각자 동시에 일한다. 일하는 도중 다른 사람 진행·결과가 필요하면 PowerShell로 Invoke-RestMethod 'http://127.0.0.1:47321/api/glive?g=${g.id}' 를 실행해 이 방의 지금 모습(누가 무엇을 하는 중인지, 쓰는 중인 답 포함)을 본다. 겹치거나 막히는 일이 있으면 [[전달:이름]]으로 그 사람에게 바로 말한다. 다른 사람 몫을 대신 하지 않는다. 「대표님→이름」은 대표님이 그 사람만 불러서 한 말이다. 그 사람만 답하고, 너를 부른 말이 아니면 대답하지 않고 하던 일을 계속한다. 방 인원은 대표님이나 비서(문하린·빙채령)만 바꾸고, 바뀌면 메신저가 「방 인원 변경」으로 알려 준다. 지금 방 사람: ${g.members.map(id=>rooms.get(id)?.name).join(', ')}. 이 명단에 없는 사람을 방 사람처럼 부르거나, 명단에 있는 사람을 빠졌다고 치지 않는다.`;
 async function ask(r,body,hop=0,ctx=null){
  let mode=r.mode||'chat';
  if(mode==='app')mode=canPC()?'cli':'chat';
@@ -1591,7 +1603,7 @@ async function ask(r,body,hop=0,ctx=null){
   if(!shown(m)&&!m.choice&&!hs.length)m.err='답이 비어 있어요.';
  }catch(e){
   m.err=e?.code==='none'?'이 화면에서는 메신저 답을 받을 수 없어요.':e?.code==='not_granted'?'Claude 연결을 허락해야 답을 받을 수 있어요.':e?.code==='rate_limited'?'요청이 많아요. 잠깐 쉬었다가 다시 보내 주세요.':e?.name==='AbortError'?'멈췄어요.':'답을 못 받았어요: '+(e?.message||e?.code||'알 수 없는 오류');
-  if(/not logged in|\/login/i.test(String(e?.message||''))){m.err='이 컴퓨터의 Claude Code가 로그인이 안 돼 있어요. 아래 「PC 연결」 → 「계정 1 로그인」을 눌러 한 번 로그인해 주세요.';note('Claude 로그인이 필요해요: 「PC 연결」 → 「계정 1 로그인」')}
+  if(!isGpt(r)&&/not logged in|\/login/i.test(String(e?.message||''))){m.err='이 컴퓨터의 Claude Code가 로그인이 안 돼 있어요. 아래 「PC 연결」 → 「계정 1 로그인」을 눌러 한 번 로그인해 주세요.';note('Claude 로그인이 필요해요: 「PC 연결」 → 「계정 1 로그인」')}
   if(e?.code==='not_granted')sample=null;
   if(e?.limit){const o=acct()===2?1:2;m.err=`계정 ${acct()} 한도가 찼어요. 계정 ${o}로 바꿔서 다시 보낼 수 있어요.`;m.limit=true;m.retry=body;note(`계정 ${acct()} 한도가 찼어요. 왼쪽 위 「계정 ${o}」로 바꿔 주세요.`)}
   if(/safeguards flagged/i.test(String(e?.message||''))){m.err='이 방의 대화(세션)가 Anthropic 안전 필터에 걸렸어요. 걸린 세션은 이 방에서 버렸어요: 다음에 보내는 말은 자동으로 새 세션으로 가요(지난 대화는 넘기지 않음). 방금 말을 다시 보내려면 아래 버튼을 누르세요.';m.flagged=true;m.retry=body;delete r.sids[SK()];r.noPast=1;save(r)}
@@ -1615,8 +1627,8 @@ async function ask(r,body,hop=0,ctx=null){
  pushPhone(r,m,hop,ctx);
  if(m.jjam?.length&&!m.err)sendJjam(r,m);
  if(gm&&rooms.has(gr.id)){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
- if(r.id==='harin'&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&y.name.length>=3&&tn.startsWith(y.name.slice(1))))?.id;if(id&&(a||d)&&!G(rooms.get(id)))(d?del:add).push(id)}memberChange(g,add,del,'문하린')}save(r)}}
- const tms=r.id==='harin'&&!m.err?parseTmp(m.t):[];
+ if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&y.name.length>=3&&tn.startsWith(y.name.slice(1))))?.id;if(id&&(a||d)&&!G(rooms.get(id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
+ const tms=SECS.includes(r.id)&&!m.err?parseTmp(m.t):[];
  if(tms.length&&!m.tmpDone){m.tmpDone=1;m.tmpSent=tms.map(o=>makeTmp(r,o,hop+1)).filter(Boolean).map(id=>rooms.get(id)?.name);save(r)}
  const gos=parseGroupOrders(m.t);
  if(gos.length&&!m.err){const sentG=[];for(const o of gos){const g=GROUPS.find(x=>x.name===o.to.replace(/\s/g,'')||o.to.includes(x.name));if(g){const gr=rooms.get(g.id);M(gr).push({r:'peer',from:r.id,to:g.lead,t:o.t,at:Date.now()});save(gr);groupOrder(g,r.name,o.t,hop+1,r.name);sentG.push(g.name)}}m.gsent=sentG;save(r)}
@@ -1718,7 +1730,15 @@ $('#list').addEventListener('click',e=>{if(e.target.closest('#tmpnew')){openTmpD
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filter=b.dataset.f;document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
 $('#proj').onchange=e=>{P=e.target.value;try{localStorage.setItem(LSC,P)}catch(x){}localSave();renderAll()};
 $('#back').onclick=()=>{$('#app').classList.remove('in');cur=null;renderAll()};
-function renderAcct(){document.querySelectorAll('#acctbar button').forEach(b=>b.classList.toggle('on',+b.dataset.a===acct()))}
+function renderAcct(){document.querySelectorAll('#acctbar button[data-a]').forEach(b=>b.classList.toggle('on',+b.dataset.a===acct()))}
+// GPT 연결: Claude 계정 버튼처럼 한 번 누르면 된다 (없으면 메신저가 Codex를 깔고, ChatGPT 로그인 창을 연다)
+let gptOk=false;
+async function gptStatus(){if(!LOCAL||REMOTE)return;try{const j=await fetch('/api/codex/status').then(r=>r.json());gptOk=!!j.loggedIn;const b=$('#gptbtn');b.classList.toggle('on',gptOk);b.textContent=gptOk?'GPT 연결됨':j.found?'GPT 로그인':'GPT 연결';b.title=gptOk?'GPT 부서장(서다인·차세나·빙채령) 준비됨 · '+(j.out||''):(j.found?'누르면 ChatGPT 로그인 창이 열려요':'누르면 Codex를 깔고 ChatGPT 로그인 창을 열어요 (처음 한 번 1~3분)')}catch(e){}}
+$('#gptbtn').onclick=async e=>{const b=e.currentTarget;if(!LOCAL||REMOTE){note('PC 메신저에서만 돼요');return}
+ if(gptOk){note('GPT 연결돼 있어요 (ChatGPT 구독). 다시 로그인하려면 한 번 더 누르세요');gptOk=false;return}
+ b.disabled=true;b.textContent='GPT 준비 중…';
+ try{const j=await fetch('/api/codex/login',{method:'POST'}).then(r=>r.json());note(j.msg||'');if(j.ok){let n=0;const t=setInterval(async()=>{await gptStatus();if(gptOk||++n>60)clearInterval(t)},5000)}}catch(x){note('GPT 연결 실패: '+x.message)}
+ b.disabled=false;gptStatus()};
 $('#acctbar').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)setAcct(+b.dataset.a)});
 const kt=n=>n>=1e6?(n/1e6).toFixed(1)+'백만':n>=1e4?(n/1e4).toFixed(1)+'만':String(n||0);
 let usageData={},usageScan={};
@@ -1905,6 +1925,7 @@ async function runSetup(auto){
     lines.set(e.step,(SETUP_ICON[e.st]||'•')+' '+e.msg);
     if(e.step==='app'){appState=e.st;renderTop()}
     if(e.step==='login'&&e.st==='need')note('Claude Code 로그인이 필요해요. 열린 파란 창에서 로그인해 주세요.');
+    if(e.step==='gptlogin'){gptStatus();if(e.st==='need')note('GPT 로그인이 필요해요. 왼쪽 위 「GPT 연결」을 눌러 주세요.')}
     o.textContent=[...lines.values()].join('\n');
     if(auto&&e.st==='need')open('#pdlg');
    }}
@@ -2010,7 +2031,7 @@ if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Co
    if(b)boot=b}catch(e){down++;if(down>=1)$('#note').textContent='메신저에 다시 연결하는 중…'}};
   setInterval(ping,4000);ping();if(REMOTE)document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()}); // 휴대폰 앱을 다시 열면 바로 새 판인지 본다
   try{const d=JSON.parse(sessionStorage.getItem('bsm-draft')||'null');sessionStorage.removeItem('bsm-draft');if(d&&d.t){setTimeout(()=>{if(d.room&&rooms.has(d.room)&&cur!==d.room&&typeof openRoom==='function')openRoom(d.room);$('#text').value=d.t},300)}}catch(x){}}
- $('#psetup').hidden=REMOTE;$('#acctbar').hidden=false;renderAcct();loadUsage();setInterval(()=>{if(!document.hidden)loadUsage()},DOCKED?120000:20000);
+ $('#psetup').hidden=REMOTE;$('#acctbar').hidden=false;renderAcct();gptStatus();loadUsage();setInterval(()=>{if(!document.hidden)loadUsage()},DOCKED?120000:20000);
  if(REMOTE){$('#pcbtn').hidden=true;setupAppInstall();setupPush();note('휴대폰 연결 · 답은 PC의 Claude Code가 만들어요.')}else loadRemote();
  setInterval(shPoll,2500);setInterval(shLivePost,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)shPoll()});
  // 켤 때 Claude Code가 없으면 연결 점검을 저절로 돌린다

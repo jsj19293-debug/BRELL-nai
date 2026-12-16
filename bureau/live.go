@@ -91,6 +91,14 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad", 400)
 		return
 	}
+	if handled, ok := codexInject(q.Room, q.Text, q.Urgent); handled { // GPT 부서장
+		if !ok {
+			http.Error(w, "지금 일하는 중이 아니에요", 409)
+			return
+		}
+		io.WriteString(w, `{"ok":true}`)
+		return
+	}
 	liveMu.Lock()
 	lr := liveRuns[q.Room]
 	liveMu.Unlock()
