@@ -447,7 +447,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.20';
+const VER='브렐 메신저 3.14.21';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -482,11 +482,10 @@ const REF_FILES=["SKILL.md","audit.md","canva/canva.md","checks.md","grill.md","
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GROUPS=[
- {id:'g-seol',name:'설계부',members:['charnel','ihyeon','seorin'],lead:'charnel',role:'캐릭터 시트·로어북·발동 키·세계관 보강 + 메인 프롬프트 + JSX'},
- {id:'g-bae',name:'배포부',members:['sepiria','castiella','hyeyoung'],lead:'hyeyoung',role:'에덴 번역·이식·사이트 운영·/패치 반영'},
- {id:'g-world',name:'세계관기획부',members:['seojin','miran'],lead:'miran',role:'시작상황·시나리오 + 기획·/그릴·소설'},
- {id:'g-cre',name:'크리에이티브부',members:['dain','seorin','sodam','sena'],lead:'dain',role:'SVG·캔바 디자인 + JSX + 홍보·윤문·PV + 표지 움짤'}
+ {id:'g-world',name:'세계관기획부',members:['seojin','miran'],lead:'miran',role:'시작상황·시나리오 + 기획·/그릴·소설'}
 ];
+// 대표님 지시(12/16)로 없앤 고정 단톡방. 저장 파일에 남은 대화는 지우지 않고 archived에 보관해 둔다
+const GONE_GROUPS=['g-seol','g-bae','g-cre'];let ARCH={};
 const groupBase=id=>{const g=GROUPS.find(x=>x.id===id);if(!g)return null;const l=DEF.find(d=>d.id===g.lead)||{};return {id:g.id,type:'group',name:g.name,dept:g.tmp?'임시 방':'부 단톡방',color:l.color,role:g.role,mode:'cli',th:{},sids:{},apps:{},emo:'기본',order:(g.tmp?-100:-10)+GROUPS.indexOf(g),unread:false,...(g.tmp?{tmp:1,members:g.members,lead:g.lead}:{})}};
 const rooms=new Map(DEF.map(r=>[r.id,structuredClone(r)]).concat(GROUPS.map(g=>[g.id,groupBase(g.id)])));
 const G=r=>r&&r.type==='group'?GROUPS.find(x=>x.id===r.id):null;
@@ -506,6 +505,7 @@ const M=r=>(r.th[P]||(r.th[P]=[]));
 const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
+ if(v&&GONE_GROUPS.includes(v.id)){if(!v.deleted)ARCH[v.id]=v;return}
  if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
  if(v.deleted){rooms.delete(v.id);const gi=GROUPS.findIndex(x=>x.id===v.id&&x.tmp);if(gi>=0)GROUPS.splice(gi,1);if(cur===v.id)cur=null;return}
  if(v.tmp&&Array.isArray(v.members)&&!GROUPS.find(x=>x.id===v.id))GROUPS.unshift({id:v.id,name:v.name||'임시 방',members:v.members,lead:v.lead||v.members[0],role:v.role||'임시 작업방',tmp:1});
@@ -517,8 +517,8 @@ function applyP(v){if(!v||!v.id)return;if(v.deleted){if(v.id!=='base')projs.dele
 try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(apply)}catch(e){}
 try{JSON.parse(localStorage.getItem(LSP)||'[]').forEach(applyP)}catch(e){}
 function lsPut(key,data){try{const all=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>x.id!==data.id);all.push(data);localStorage.setItem(key,JSON.stringify(all))}catch(e){}}
-const snapshot=()=>JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,saved:new Date().toISOString()});
-let lsT=null;function localSave(){if(!LOCAL)return;clearTimeout(lsT);lsT=setTimeout(()=>{lsT=null;const body=JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS});shSave(body)},400)}
+const snapshot=()=>JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,archived:ARCH,saved:new Date().toISOString()});
+let lsT=null;function localSave(){if(!LOCAL)return;clearTimeout(lsT);lsT=setTimeout(()=>{lsT=null;const body=JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,archived:ARCH});shSave(body)},400)}
 // ---------- PC·휴대폰 화면 맞추기 ----------
 // 저장 번호(shRev)를 같이 보내고, 그사이 다른 화면이 저장했으면(409) 먼저 받아 합친 뒤 다시 저장한다 → 서로 덮어써서 대화가 사라지지 않는다.
 const SHC=Math.random().toString(36).slice(2,10);let shRev='',shPull=null,shPC=false;
@@ -1453,6 +1453,7 @@ function groupLog(gid,n){const g=rooms.get(gid);if(!g)return '';return M(g).filt
 function deliver(from,h,hop,ctx){
  const t=findRoom(h.to);
  if(!t||t.id===from.id||G(t))return '';
+ if(!ctx?.g){const lg=lockedBy(t);if(lg)ctx={g:lg.id}} // 임시 방에 들어가 있는 사람에게 넘기는 일은 그 방에서 한다
  M(t).push({r:'peer',from:from.id,t:h.t,at:Date.now(),...(ctx?.g&&rooms.has(ctx.g)?{g:ctx.g}:{})});
  if(cur!==t.id||document.hidden)t.unread=true;
  save(t);
@@ -1805,7 +1806,8 @@ function resumeWork(){let n=0;
   if(r.q?.length){const items=r.q.splice(0);save(r);n++;ask(r,items.map(y=>y.body).join('\n\n'),Math.max(...items.map(y=>y.hop||0)),items.find(y=>y.ctx)?.ctx||null)}});
  if(n)note('🔁 끊긴 일 '+n+'개를 이어서 보냈어요')}
 // 단톡방 일이 도는 동안(누가 그 방 일을 하거나, 줄 서 있거나, 보고를 모으는 중) 소속 부서장의 개인방은 잠근다. 문하린도 예외 없음.
-function gActive(g){return !!(GPEND[g.id]?.length)||[...new Set([...g.members,g.lead])].some(id=>{const x=rooms.get(id);return x&&(x.run?.ctx?.g===g.id||x.q?.some(y=>y.ctx?.g===g.id))})}
+function gActive(g){if(g.tmp)return true; // 임시 방은 있는 동안 내내 소속 인원의 개인방을 잠근다
+ return !!(GPEND[g.id]?.length)||[...new Set([...g.members,g.lead])].some(id=>{const x=rooms.get(id);return x&&(x.run?.ctx?.g===g.id||x.q?.some(y=>y.ctx?.g===g.id))})}
 function lockedBy(r){if(!r||G(r))return null;return GROUPS.find(g=>(g.members.includes(r.id)||g.lead===r.id)&&gActive(g))||null}
 function grillRoom(r){
  if(!r)return false;
@@ -1899,6 +1901,7 @@ function icon(){
 if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Code나 Claude 앱으로 받아요.');
  const mo=$('#mode');mo.querySelector('option[value=chat]').remove();
  fetch('/api/load').then(r=>{shRev=r.headers.get('X-Rev')||'';return r.json()}).then(d=>{
+  if(d.archived&&typeof d.archived==='object')ARCH={...d.archived,...ARCH};
   // 설정은 PC 쪽 파일에 둔다 — 창(브라우저)이 바뀌어도 그대로
   if(d.pc&&typeof d.pc==='object'){Object.assign(pc,d.pc);try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}renderAcct?.()}
   if(Array.isArray(d.reports)){const have=new Set(REPS.map(x=>x.id));d.reports.forEach(x=>{if(x&&x.id&&!have.has(x.id))REPS.push(x)});REPS.sort((a,b)=>a.at-b.at);try{localStorage.setItem('bsm-rep',JSON.stringify(REPS))}catch(x){}renderRepBadge()}
@@ -1909,7 +1912,7 @@ if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Co
    if(down){down=0;$('#note').textContent=''}
    if(b&&boot&&b!==boot){try{sessionStorage.setItem('bsm-draft',JSON.stringify({room:cur,t:$('#text').value}))}catch(x){}
     note('메신저가 새로 켜졌어요. 화면을 다시 붙이는 중…');clearTimeout(lsT);
-    try{await fetch('/api/save',{method:'POST',body:JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS})})}catch(x){}
+    try{await fetch('/api/save',{method:'POST',body:JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,archived:ARCH})})}catch(x){}
     location.reload();return}
    if(b)boot=b}catch(e){down++;if(down>=1)$('#note').textContent='메신저에 다시 연결하는 중…'}};
   setInterval(ping,4000);ping();
