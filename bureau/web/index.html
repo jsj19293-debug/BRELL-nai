@@ -150,7 +150,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
  </div>
  <ul id="list"></ul>
  <footer>
-  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="pushon" type="button" hidden title="부서장 답이 오면 휴대폰에 알림을 띄워요">🔔 알림 켜기</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 대화·프로젝트·보고함을 파일 하나로 저장해요. 컴퓨터를 바꿀 때 이 파일을 들고 가세요">대화 저장하기</button><button id="bkload" type="button" title="저장해 둔 파일에서 대화를 불러와요">대화 불러오기</button><button id="r2btn" type="button" title="Cloudflare R2에 파일·폴더·zip을 크기 제한 없이 바로 올려요">☁ R2 올리기</button><input id="bkfile" type="file" accept=".zip,.json,application/zip,application/json" hidden><button id="updnow" type="button" title="GitHub에 올라간 최신 메신저를 바로 받아요 (일하는 부서장이 있으면 기다려요)">지금 업데이트</button><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
+  <div class="row"><button id="basebtn" type="button">기본 사항</button><button id="ctxbtn" type="button">컨텍스트</button><button id="pcbtn" type="button">PC 연결</button><button id="appinst" type="button" hidden>📲 앱으로 설치</button><button id="pushon" type="button" hidden title="부서장 답이 오면 휴대폰에 알림을 띄워요">🔔 알림 켜기</button><button id="add" type="button">방 추가</button><button id="bksave" type="button" title="지금 프로젝트 하나(대화·방·세션·컨텍스트·작업 폴더)를 파일로 저장해요. 다른 컴퓨터로 옮길 때 들고 가세요">프로젝트 저장하기</button><button id="bkload" type="button" title="저장해 둔 프로젝트 파일을 불러와요. 그 프로젝트만 바뀌고 다른 프로젝트는 그대로예요">프로젝트 불러오기</button><button id="r2btn" type="button" title="Cloudflare R2에 파일·폴더·zip을 크기 제한 없이 바로 올려요">☁ R2 올리기</button><input id="bkfile" type="file" accept=".zip,.json,application/zip,application/json" hidden><button id="updnow" type="button" title="GitHub에 올라간 최신 메신저를 바로 받아요 (일하는 부서장이 있으면 기다려요)">지금 업데이트</button><button id="resetall" type="button" title="모든 방의 대화 기록과 Claude 세션을 비워요 (쌓인 기록 때문에 토큰이 드는 걸 막아요)">전체 리셋</button></div>
   <button id="install" type="button" hidden>프로그램으로 설치</button>
   <p id="note">부서장은 내 작품 11개에서 고른 여성 캐릭터예요. 답마다 표정이 바뀌어요.</p>
  </footer>
@@ -198,6 +198,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 .g .av{width:42px;height:42px;font-size:15px;box-shadow:0 0 0 2px var(--c)}
 .g .col{display:grid;gap:4px;justify-items:start}
 .g .nm{font-size:13px;color:var(--mute)}
+.nm .stt{margin-inline-start:8px;font-size:13px;font-weight:700}
 .g .nm em{font-style:normal;color:var(--rose);margin-inline-start:6px;font-size:12px}
 .stk{width:128px;height:128px;border-radius:18px;object-fit:cover;object-position:50% 15%;border:1px solid var(--line);background:#fff;display:block}
 .m{padding:11px 15px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs,15.5px);width:fit-content;max-width:100%}
@@ -463,7 +464,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.32';
+const VER='브렐 메신저 3.14.33';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -504,7 +505,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const GROUPS=[]; // 고정 단톡방 없음 (대표님 지시 12/16: 세계관기획부까지 없앰). 일은 임시 방으로만
 // 대표님 지시(12/16)로 없앤 고정 단톡방. 저장 파일에 남은 대화는 지우지 않고 archived에 보관해 둔다
 const GONE_GROUPS=['g-seol','g-bae','g-cre','g-world'];let ARCH={};
-const groupBase=id=>{const g=GROUPS.find(x=>x.id===id);if(!g)return null;const l=DEF.find(d=>d.id===g.lead)||{};return {id:g.id,type:'group',name:g.name,dept:g.tmp?'임시 방':'부 단톡방',color:l.color,role:g.role,mode:'cli',th:{},sids:{},apps:{},emo:'기본',order:(g.tmp?-100:-10)+GROUPS.indexOf(g),unread:false,...(g.tmp?{tmp:1,members:g.members,lead:g.lead}:{})}};
+const groupBase=id=>{const g=GROUPS.find(x=>x.id===id);if(!g)return null;const l=DEF.find(d=>d.id===g.lead)||{};return {id:g.id,type:'group',name:g.name,dept:g.tmp?'임시 방':'부 단톡방',color:l.color,role:g.role,mode:'cli',th:{},sids:{},apps:{},emo:'기본',order:(g.tmp?-100:-10)+GROUPS.indexOf(g),unread:false,...(g.tmp?{tmp:1,members:g.members,lead:g.lead,...(g.p?{p:g.p}:{})}:{})}};
 const rooms=new Map(DEF.map(r=>[r.id,structuredClone(r)]).concat(GROUPS.map(g=>[g.id,groupBase(g.id)])));
 const G=r=>r&&r.type==='group'?GROUPS.find(x=>x.id===r.id):null;
 const projs=new Map([['base',{id:'base',name:'기본',link:'',folder:'',memo:''}],['kchat',{id:'kchat',name:'캐챗제작',link:'https://claude.ai/project/01a24dbb-e1f0-713b-ba50-e69a071e6e5a',folder:'~/캐챗제작',memo:''}],['ibyeol',{id:'ibyeol',name:'이별게임',link:'https://claude.ai/project/01a24537-9157-7322-a279-cc3f9f96074f',folder:'~/이별게임',memo:''}],['arcana',{id:'arcana',name:'아르카나 프로젝트',link:'https://claude.ai/project/01a18dc5-1614-768b-bb4a-73388a03c0c3',folder:'~/아르카나_프로젝트',memo:''}],['heum',{id:'heum',name:'흠ㅁ흠',link:'https://claude.ai/project/01a25019-4dc5-728a-840d-53882309771b',folder:'~/흠ㅁ흠',memo:''}],['miyeon',{id:'miyeon',name:'미연시 게임물',link:'https://claude.ai/project/01a22524-5d91-76b4-88ae-546bed18dc71',folder:'~/미연시_게임물',memo:''}],['netora',{id:'netora',name:'네토라세 3인 조교물',link:'https://claude.ai/project/01a21381-b015-777d-92a0-ad748a98352e',folder:'~/네토라세_3인_조교물',memo:''}],['sojae',{id:'sojae',name:'소재구상',link:'https://claude.ai/project/01a23317-2d96-7204-aa4c-bea1689fead1',folder:'~/소재구상',memo:''}],['jogyo',{id:'jogyo',name:'조교물',link:'https://claude.ai/project/01a21321-33ca-7450-a760-0058d7f1d3d1',folder:'~/조교물',memo:''}],['mahou',{id:'mahou',name:'마법소녀물',link:'https://claude.ai/project/01a1fcae-8e51-76bf-ae21-89438a370a05',folder:'~/마법소녀물',memo:''}],['yeogwan',{id:'yeogwan',name:'여관경영',link:'https://claude.ai/project/01a20610-e1cf-724a-99ff-19831b691aa2',folder:'~/여관경영',memo:''}],['esports',{id:'esports',name:'E스포츠 아카데미',link:'https://claude.ai/project/01a1f9ae-9b9a-7485-b71d-1baec07832d3',folder:'~/E스포츠_아카데미',memo:''}]]);
@@ -517,18 +518,22 @@ try{Object.assign(pc,JSON.parse(localStorage.getItem(LSPC)||'{}'))}catch(e){}
 const acct=()=>pc.account===2?2:1;
 const SK=r=>P+(r&&isGpt(r)?'#gpt':acct()===2?'#2':''); // GPT 세션은 Claude 계정과 따로 둔다
 const acLabel=(m,w)=>m.via==='cli'&&m.acct?(isGpt(w)?'GPT 계정1':'Claude 계정'+m.acct):''; // 이 답을 어느 계정으로 했는지
+const stat=id=>{const x=rooms.get(id);if(!x)return '';if(x.rest)return '🟢 휴식 중';if(busy.has(id)){const e=(String(last(x)?.t||'').match(/\[작업\s?중\s*[-–:·]?\s*([^\]\n]*)\]/)||[])[1];return '🔴 작업 중'+(e?.trim()?' · '+e.trim():'')}return '🔵 대기 중'}; // 계정 뒤 상태
 const meh=t=>!strip(t||'').replace(/[\s.。…·,!?~\-]/g,''); // 「.」같이 빈 답
 function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}localSave();renderAcct();renderTop()}
 const proj=()=>projs.get(P)||projs.get('base');
+// 프로젝트 작업 폴더: 따로 정한 폴더가 없으면 기본 폴더 안에 프로젝트 이름으로 따로 둔다 (컨텍스트·파일이 프로젝트끼리 섞이지 않게)
+const pfold=p=>p?.folder||((pc.cwd||'~/brell-work')+(p&&p.id!=='base'?'/'+String(p.name||p.id).replace(/[\\/:*?"<>|]/g,'_').trim():''));
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
-const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q'];
+const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q','rest','p'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
  if(v&&GONE_GROUPS.includes(v.id)){if(!v.deleted)ARCH[v.id]=v;return}
  if(!v||!v.id||busy.has(v.id)||writing.has(v.id))return;
  if(v.deleted){rooms.delete(v.id);const gi=GROUPS.findIndex(x=>x.id===v.id&&x.tmp);if(gi>=0)GROUPS.splice(gi,1);if(cur===v.id)cur=null;return}
- if(v.tmp&&Array.isArray(v.members)&&!GROUPS.find(x=>x.id===v.id))GROUPS.unshift({id:v.id,name:v.name||'임시 방',members:v.members,lead:v.lead||v.members[0],role:v.role||'임시 작업방',tmp:1});
+ if(v.tmp&&Array.isArray(v.members)&&!GROUPS.find(x=>x.id===v.id)){if(!v.p){const ks=Object.keys(v.th||{}).filter(k=>(v.th[k]||[]).length);if(ks.length===1)v.p=ks[0]} // 예전 방: 대화가 있는 프로젝트 하나에만 속하게
+  GROUPS.unshift({id:v.id,name:v.name||'임시 방',members:v.members,lead:v.lead||v.members[0],role:v.role||'임시 작업방',tmp:1,...(v.p?{p:v.p}:{})})}
  const base=DEF.find(d=>d.id===v.id)||groupBase(v.id)||{};
  if(v.id==='hyeyeong'&&String(v.role||'').length>80)v={...v,role:base.role};
  if(v.id==='chaeryeong'&&!String(v.role||'').includes('GPT 쪽 비서'))v={...v,role:base.role}; // GPT 쪽 비서 겸 검수 (12/16)
@@ -538,9 +543,13 @@ function apply(v){
 function applyP(v){if(!v||!v.id)return;if(v.deleted){if(v.id!=='base')projs.delete(v.id);return}projs.set(v.id,{id:v.id,name:v.name||'프로젝트',link:v.link||'',folder:v.folder||'',memo:v.memo||''})}
 try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(apply)}catch(e){}
 try{JSON.parse(localStorage.getItem(LSP)||'[]').forEach(applyP)}catch(e){}
-function lsPut(key,data){try{const all=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>x.id!==data.id);all.push(data);localStorage.setItem(key,JSON.stringify(all))}catch(e){}}
+// 저장할 때마다 브라우저 저장소 전체(수 MB)를 풀고 다시 쓰면 렉이 걸린다 → 모아 두었다가 1초에 한 번만 쓴다
+const lsPend={};let lsPT=null;
+function lsFlush(){lsPT=null;for(const[key,m]of Object.entries(lsPend)){delete lsPend[key];try{const all=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>!m.has(x.id));all.push(...m.values());localStorage.setItem(key,JSON.stringify(all))}catch(e){}}}
+function lsPut(key,data){(lsPend[key]||(lsPend[key]=new Map())).set(data.id,data);if(!lsPT)lsPT=setTimeout(lsFlush,1000)}
+addEventListener('pagehide',()=>{if(lsPT){clearTimeout(lsPT);lsFlush()}});
 const snapshot=()=>JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,archived:ARCH,saved:new Date().toISOString()});
-let lsT=null;function localSave(){if(!LOCAL)return;clearTimeout(lsT);lsT=setTimeout(()=>{lsT=null;const body=JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,archived:ARCH});shSave(body)},400)}
+let lsT=null;function localSave(){if(!LOCAL)return;clearTimeout(lsT);lsT=setTimeout(()=>{lsT=null;const body=JSON.stringify({rooms:[...rooms.values()].map(ser).concat([...deadRooms].map(id=>({id,deleted:true}))),projs:[...projs.values()],dead:[...deadProjs],pc,prefs:{P,fs:+(localStorage.getItem('bsm-fs')||0)||undefined,dkw:+(localStorage.getItem('bsm-dkw')||0)||undefined},reports:REPS,archived:ARCH});shSave(body)},800)}
 // ---------- PC·휴대폰 화면 맞추기 ----------
 // 저장 번호(shRev)를 같이 보내고, 그사이 다른 화면이 저장했으면(409) 먼저 받아 합친 뒤 다시 저장한다 → 서로 덮어써서 대화가 사라지지 않는다.
 const SHC=Math.random().toString(36).slice(2,10);let shRev='',shPull=null,shPC=false;
@@ -691,7 +700,8 @@ const isRemote=s=>/^https:\/\/brell\.uk\/[A-Za-z0-9_\/]+\.webp$/.test(s||'')||/^
 const okSrc=s=>isRemote(s)||/^[ef]\/[a-z]+_\d+\.jpg$/.test(s||'')||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s||'');
 const avSrc=(r,e)=>r.av||face(r,e||r.emo||'기본');
 const avHtml=(r,dot,e)=>{const s=avSrc(r,e),rm=isRemote(s);return `<span class="av${rm?' rcw':''}" style="--c:${col6(r.color)}">${okSrc(s)?`<img alt=""${rm?' class="rc"':''} src="${s}">`:esc((r.name||'?').slice(0,1))}${dot?'<i></i>':''}</span>`};
-const sorted=()=>[...rooms.values()].sort((a,b)=>(isWait(b)-isWait(a))||((last(b)?.at||0)-(last(a)?.at||0))||(a.order-b.order));
+const inP=r=>{const g=G(r);return !g||!g.p||g.p===P}; // 임시 방은 만든 프로젝트에서만 보인다
+const sorted=()=>[...rooms.values()].filter(inP).sort((a,b)=>(isWait(b)-isWait(a))||((last(b)?.at||0)-(last(a)?.at||0))||(a.order-b.order));
 
 function renderProj(){
  $('#proj').innerHTML=[...projs.values()].map(p=>`<option value="${esc(p.id)}"${p.id===P?' selected':''}>${esc(p.name)}</option>`).join('');
@@ -716,7 +726,7 @@ function renderList(){
    return `<li class="grp${g.tmp?' tmp':''}" style="--gc:${esc(l.color||'#b98cff')}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(l,r.unread,'기본')}<span class="who"><b>${g.tmp?'⚡ ':''}${esc(g.name)}<small>${g.tmp?'임시 · ':''}${g.members.length}명 · 담당 ${esc(l.name||'')}</small></b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${bz?'<span class="tag b">작업 중</span>':''}</span></button><div class="mem">${mem}</div></li>`}
   const m=last(r),w=isWait(r),b=busy.has(r.id);
   const pre=b?'답 쓰는 중…':m?(m.r==='me'?'나: ':'')+(m.choice?.q||shown(m)||m.err||'').replace(/\s+/g,' '):r.role;
-  const gb=GROUPS.filter(x=>x.members.includes(r.id)).map(x=>`<i class="gb" style="--gc:${esc((DEF.find(d=>d.id===x.lead)||{}).color||'#b98cff')}">${esc(x.name)}</i>`).join('');
+  const gb=GROUPS.filter(x=>(!x.p||x.p===P)&&x.members.includes(r.id)).map(x=>`<i class="gb" style="--gc:${esc((DEF.find(d=>d.id===x.lead)||{}).color||'#b98cff')}">${esc(x.name)}</i>`).join('');
   return `<li class="${w?'wait':''}"><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===cur}">${avHtml(r,r.unread||w,m?.r==='bot'?m.emo:'기본')}<span class="who"><b>${esc(r.name)}<small>${esc(r.dept)}</small>${gb}</b><span>${esc(pre)}</span></span><span class="meta">${esc(ago(m?.at))}${w?'<span class="tag w">답 기다림</span>':b?'<span class="tag b">작업 중</span>':''}</span></button></li>`;
  };
  const gs=items.filter(r=>G(r)).sort((a,b)=>(!!G(b).tmp-!!G(a).tmp)),ps=items.filter(r=>!G(r));
@@ -735,9 +745,11 @@ function renderTop(){
   const l=rooms.get(g.lead)||{};
   $('#tav').innerHTML=avHtml(l,false,'기본');
   $('#tname').innerHTML=`${esc(g.name)}<small>그룹 · 담당 ${esc(l.name||'')}</small>`;
-  $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+g.members.map(id=>{const x=rooms.get(id)||{};return `<span class="pill${busy.has(id)?' bz':''}">${esc(x.name||id)} · ${esc(x.dept||'')}${busy.has(id)?' · 작업 중':''}</span>`}).join('');
+  $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+g.members.map(id=>{const x=rooms.get(id)||{};return `<span class="pill${busy.has(id)?' bz':''}" data-uc="${esc(id)}"${busy.has(id)?' style="cursor:pointer" title="누르면 긴급 부르기"':''}>${stat(id).slice(0,2)} ${esc(x.name||id)} · ${esc(x.dept||'')}${busy.has(id)?' · 작업 중':x.rest?' · 휴식':''}</span>`}).join('');
+  $('#tchips').querySelectorAll('[data-uc]').forEach(b=>b.onclick=()=>{const x=rooms.get(b.dataset.uc);if(x&&busy.has(x.id))urgentCall(x)});
   $('#tper').textContent=g.role;
-  if(g.tmp){const b=document.createElement('button');b.type='button';b.className='pill';b.style.cssText='border:1px solid #e0245e;color:#e0245e;cursor:pointer';const armed=window.__tArm&&window.__tArm.id===g.id&&Date.now()-window.__tArm.at<8000;b.textContent=armed?'한 번 더 누르면 삭제돼요':'🗑 방 삭제';b.onclick=()=>{if(!(window.__tArm&&window.__tArm.id===g.id&&Date.now()-window.__tArm.at<8000)){window.__tArm={id:g.id,at:Date.now()};b.textContent='한 번 더 누르면 삭제돼요';return}window.__tArm=null;const gr=rooms.get(g.id);rooms.delete(g.id);GROUPS.splice(GROUPS.indexOf(g),1);save(gr,true);cur=null;$('#app').classList.remove('in');renderAll()};$('#tchips').append(b)}
+  if(g.tmp){const b=document.createElement('button');b.type='button';b.className='pill';b.style.cssText='border:1px solid #e0245e;color:#e0245e;cursor:pointer';const armed=window.__tArm&&window.__tArm.id===g.id&&Date.now()-window.__tArm.at<8000;b.textContent=armed?'한 번 더 누르면 삭제돼요':'🗑 방 삭제';b.onclick=()=>{if(!(window.__tArm&&window.__tArm.id===g.id&&Date.now()-window.__tArm.at<8000)){window.__tArm={id:g.id,at:Date.now()};b.textContent='한 번 더 누르면 삭제돼요';return}window.__tArm=null;const gr=rooms.get(g.id);const other=!g.p&&Object.keys(gr.th||{}).find(k=>k!==P&&(gr.th[k]||[]).length);if(other){delete gr.th[P];g.p=gr.p=other;save(gr);cur=null;$('#app').classList.remove('in');renderAll();return} // 다른 프로젝트에도 대화가 있는 예전 방: 이 프로젝트에서만 지운다
+ rooms.delete(g.id);GROUPS.splice(GROUPS.indexOf(g),1);save(gr,true);cur=null;$('#app').classList.remove('in');renderAll()};$('#tchips').append(b)}
   const b=g.members.some(id=>busy.has(id));
   $('#send').textContent=busy.has(g.lead)?'이어서 보내기':'그룹에 보내기';$('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=true;
   $('#hint').textContent=`담당 ${l.name||''}이(가) 받아서 소속 부서장에게 나눠 맡겨요. 하는 도중의 결과가 이 방에 실시간으로 올라와요 · 계정 ${acct()}`;
@@ -754,7 +766,7 @@ function renderTop(){
  $('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=mode!=='app';
  const h=$('#hint');
  if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
- else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pj.folder||pc.cwd} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
+ else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pfold(pj)} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
  else h.textContent=r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':pj.link?`내 말을 복사하고 Claude 앱의 「${pj.name}」 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
 }
 function mdInline(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<i>$2</i>')}
@@ -813,7 +825,9 @@ function bubble(r,m){
   const c=document.createElement('div');c.className='col';
   const nm=document.createElement('div');nm.className='nm';
   if(peer){nm.innerHTML=`<b>${esc(who.name)}</b> → ${esc(m.to?rooms.get(m.to)?.name||'':r.name)} · ${grp?'맡김':'넘긴 일'}`}
-  else{nm.textContent=who.name+(grp?' · '+(who.dept||''):'');{const al=acLabel(m,who);if(al){const em=document.createElement('em');em.textContent=al;nm.append(em)}}}
+  else{nm.textContent=who.name+(grp?' · '+(who.dept||''):'');{const al=acLabel(m,who);if(al){const em=document.createElement('em');em.textContent=al;nm.append(em)}
+   if(who.id&&!G(who)&&[...M(r)].reverse().find(x=>x.r==='bot'&&(x.from||r.id)===who.id)===m){const sp=document.createElement('span');sp.className='stt';sp.textContent=stat(who.id);nm.append(sp)}}
+  if(grp&&who.id&&busy.has(who.id)){w.style.cursor='pointer';w.title='누르면 긴급 부르기';w.onclick=()=>urgentCall(who)}}
   c.append(nm);
   const src=full(who,e);
   if(!peer&&src&&m.emo&&m.emo!=='기본'&&!who.av){const im=document.createElement('img');im.className='stk';im.alt=r.name+' '+e;im.src=src;c.append(im)}
@@ -830,7 +844,7 @@ function filesIn(t){
  for(const x of (t||'').matchAll(/(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/])?(?:[\w.\-()가-힣]+[\\/])*[\w.\-()가-힣]+\.(?:webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?)\b/gi)){const p=x[0];if(![...out].some(o=>o.endsWith(p)||p.endsWith(o)))out.add(p)}
  return [...out].filter(p=>!/^https?:/.test(p)).slice(0,8);
 }
-const fileUrl=p=>'/api/file?p='+encodeURIComponent(p)+'&cwd='+encodeURIComponent(proj().folder||pc.cwd||'~/brell-work');
+const fileUrl=p=>'/api/file?p='+encodeURIComponent(p)+'&cwd='+encodeURIComponent(pfold(proj()));
 const mb=n=>n>=1048576?(n/1048576).toFixed(2)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 function extras(m){
  const box=document.createElement('div');box.className='xtra';
@@ -964,7 +978,7 @@ $('#dkopt').addEventListener('click',e=>{const it=dk.items.find(x=>x.id===dk.cur
  if(b.dataset.act==='src'){it.showSrc=!it.showSrc;renderDock();return}
  const seg=b.closest('.seg');if(seg){it[seg.dataset.key]=b.dataset.v;renderDock()}});
 // ---------- 컨텍스트 창 ----------
-const ctxApi=(q='')=>'/api/ctx?folder='+encodeURIComponent(proj().folder||pc.cwd||'~/brell-work')+q;
+const ctxApi=(q='')=>'/api/ctx?folder='+encodeURIComponent(pfold(proj()))+q;
 function openCtx(){if(LOCAL&&!REMOTE&&projUuid(proj()))claudeSync(true).then(()=>{const c=dk.items.find(x=>x.kind==='ctx');if(c&&dk.cur===c.id&&!c.draft)renderDock()}).catch(e=>note('Claude 연동: '+e.message));const ex=dk.items.find(x=>x.kind==='ctx');if(ex){dk.cur=ex.id;ex.proj=P;$('#app').classList.add('dk');renderDock();return}
  openDock({kind:'ctx',title:'컨텍스트 · '+proj().name,proj:P})}
 async function renderCtx(b,it){
@@ -974,25 +988,28 @@ async function renderCtx(b,it){
  it.files=j.files||[];
  const box=document.createElement('div');box.id='ctx';
  box.innerHTML=`<div class="cl"><div class="st">「${esc(proj().name)}」 · ${esc(j.dir||'')}<br>부서장은 일하기 전에 여기 파일 목록을 보고 관련 파일을 읽어요.${projUuid(proj())?'<br>「⇅ Claude와 맞추기」: 메신저가 (🔔 「로그인 관리」에서 한 번 로그인한) Claude 프로젝트 파일을 받아 오고, 여기서 고친 파일은 Claude 프로젝트에 올려요. 창을 열 때와 부서장이 일을 마칠 때 저절로도 맞춰요. ':''}</div>
-  <div class="row"><button type="button" class="tb" data-a="sync" style="border-color:var(--rose);font-weight:700" ${projUuid(proj())?'':'disabled title="프로젝트 설정에 Claude 프로젝트 링크가 없어요"'}>⇅ Claude와 맞추기</button><button type="button" class="tb" data-a="new">＋ 새 파일</button><button type="button" class="tb" data-a="up">파일 넣기</button><button type="button" class="tb" data-a="ext">Claude 로그인</button></div>
-  <ul>${it.files.map(f=>`<li><button type="button" data-n="${esc(f.name)}" aria-current="${f.name===it.sel}">${esc(f.name)}<small>${mb(f.size)} · ${new Date(f.mtime*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></button></li>`).join('')||'<li class="st">아직 파일이 없어요. 「＋ 새 파일」이나 「파일 넣기」, 또는 파일을 여기로 끌어다 놓으세요.</li>'}</ul></div>
-  <div class="ce">${it.sel?`<div class="hd2"><b>${esc(it.sel)}</b><span class="st" id="ctxst"></span><button type="button" class="tb" data-a="ren">이름 바꾸기</button><button type="button" class="tb" data-a="del">지우기</button></div><textarea spellcheck="false" id="ctxta" placeholder="불러오는 중…"></textarea><div class="row"><button type="button" class="tb" data-a="save" style="border-color:var(--rose)">저장 (Ctrl+S)</button><button type="button" class="tb" data-a="revert">되돌리기</button></div>`:'<p class="st" style="align-self:center;text-align:center">왼쪽에서 파일을 고르면 여기서 보고 고칠 수 있어요.</p>'}</div>
+  <div class="row"><button type="button" class="tb" data-a="sync" style="border-color:var(--rose);font-weight:700" ${projUuid(proj())?'':'disabled title="프로젝트 설정에 Claude 프로젝트 링크가 없어요"'}>⇅ Claude와 맞추기</button><button type="button" class="tb" data-a="new">＋ 새 파일</button><button type="button" class="tb" data-a="tidy" title="문하린이 파일 이름을 「제목 VerX.Y」로 정리하고 옛 판은 백업으로 보내요">🧹 문하린에게 정리 맡기기</button><button type="button" class="tb" data-a="up">파일 넣기</button><button type="button" class="tb" data-a="ext">Claude 로그인</button></div>
+  <ul>${it.files.map(f=>`<li><button type="button" data-n="${esc(f.name)}" aria-current="${f.name===it.sel}">${esc(f.name)}<small>${mb(f.size)} · ${new Date(f.mtime*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></button></li>`).join('')||'<li class="st">아직 파일이 없어요. 「＋ 새 파일」이나 「파일 넣기」, 또는 파일을 여기로 끌어다 놓으세요.</li>'}</ul>${(j.bk||[]).length?`<div class="st" style="margin-top:10px">🗄 백업 (옛 판 · 부서장은 평소에 안 읽어요)</div><ul>${j.bk.map(f=>`<li><button type="button" data-b="${esc(f.name)}" aria-current="${f.name===it.bsel}" style="opacity:.75">${esc(f.name)}<small>${mb(f.size)}</small></button></li>`).join('')}</ul>`:''}</div>
+  <div class="ce">${it.bsel?`<div class="hd2"><b>🗄 ${esc(it.bsel)}</b><span class="st">백업 판 · 읽기만</span><button type="button" class="tb" data-a="bkout" style="border-color:var(--rose);font-weight:700">이 판 꺼내기 (새 버전으로)</button></div><textarea spellcheck="false" id="ctxbk" readonly placeholder="불러오는 중…"></textarea>`:it.sel?`<div class="hd2"><b>${esc(it.sel)}</b><span class="st" id="ctxst"></span><button type="button" class="tb" data-a="ren">이름 바꾸기</button><button type="button" class="tb" data-a="del">지우기</button></div><textarea spellcheck="false" id="ctxta" placeholder="불러오는 중…"></textarea><div class="row"><button type="button" class="tb" data-a="save" style="border-color:var(--rose)">저장 (Ctrl+S)</button><button type="button" class="tb" data-a="revert">되돌리기</button></div>`:'<p class="st" style="align-self:center;text-align:center">왼쪽에서 파일을 고르면 여기서 보고 고칠 수 있어요.</p>'}</div>
   <input type="file" multiple hidden accept=".md,.txt,.json,.html,.htm,.jsx,.tsx,.csv,.yaml,.yml">`;
  b.replaceChildren(box);
  const ta=box.querySelector('#ctxta'),st=()=>box.querySelector('#ctxst');
+ {const tb=box.querySelector('#ctxbk');if(tb){try{const r=await fetch(ctxApi('&bk=1&name='+encodeURIComponent(it.bsel)));tb.value=r.ok?await r.text():'(못 읽었어요)'}catch(e){tb.value='(못 읽었어요)'}}}
  if(ta){try{const r=await fetch(ctxApi('&name='+encodeURIComponent(it.sel)));if(!r.ok)throw 0;it.orig=await r.text()}catch(e){it.orig=''}
   ta.value=it.draft??it.orig;ta.placeholder='';const dirty=()=>{it.draft=ta.value;st().textContent=ta.value!==it.orig?'● 저장 안 됨':''};dirty();ta.oninput=dirty;
   ta.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();box.querySelector('[data-a=save]').click()}}}
- const post=async q=>{const r=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:proj().folder||pc.cwd||'~/brell-work',...q})});if(!r.ok)throw new Error(await r.text());};
+ const post=async q=>{const r=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:pfold(proj()),...q})});if(!r.ok)throw new Error(await r.text());};
  const up=async files=>{let n=0;for(const f of files){try{if(!/\.(md|txt|json|html?|jsx|tsx|csv|ya?ml)$/i.test(f.name)){note(f.name+': .md .txt .json .html .jsx .csv만 넣을 수 있어요');continue}await post({name:f.name.replace(/[\\/:*?"<>|]/g,'_'),text:await f.text()});n++}catch(e){note(f.name+': '+e.message)}}if(n){note(`컨텍스트 파일 ${n}개를 넣었어요.`);renderDock()}};
  box.querySelector('input[type=file]').onchange=e=>{up([...e.target.files]);e.target.value=''};
  box.ondragover=e=>{e.preventDefault();box.classList.add('drop')};box.ondragleave=()=>box.classList.remove('drop');
  box.ondrop=e=>{e.preventDefault();box.classList.remove('drop');up([...e.dataTransfer.files])};
- box.onclick=async e=>{const f=e.target.closest('button[data-n]');if(f){if(it.sel&&it.draft!=null&&it.draft!==it.orig&&!confirm('저장하지 않은 내용이 있어요. 버리고 다른 파일을 열까요?'))return;it.sel=f.dataset.n;it.draft=null;renderDock();return}
+ box.onclick=async e=>{const f=e.target.closest('button[data-n]');{const bb=e.target.closest('button[data-b]');if(bb){it.bsel=bb.dataset.b;it.sel=null;it.draft=null;renderDock();return}}if(f){it.bsel=null;if(it.sel&&it.draft!=null&&it.draft!==it.orig&&!confirm('저장하지 않은 내용이 있어요. 버리고 다른 파일을 열까요?'))return;it.sel=f.dataset.n;it.draft=null;renderDock();return}
   const a=e.target.closest('button[data-a]')?.dataset.a;if(!a)return;
   try{
    if(a==='ext'){const r=await fetch('/api/mon/login?site=claude',{method:'POST'});note(r.ok?'메신저 전용 창에 claude.ai를 열었어요. 거기서 한 번 로그인하고 창을 닫으면, 그다음부터 「⇅ Claude와 맞추기」가 그 로그인으로 돌아요.':'메신저 창 연결 포트가 안 열려 있어요. 메신저를 껐다 켜 주세요.');return}
    if(a==='sync'){const bt=box.querySelector('[data-a=sync]');bt.disabled=true;bt.textContent='맞추는 중…';try{await claudeSync(false)}catch(e){if(/로그인이 아직/.test(e.message)){await fetch('/api/mon/login?site=claude',{method:'POST'}).catch(()=>{});note('Claude 로그인 창을 열었어요. 거기서 로그인하고 창을 닫은 뒤 「⇅ Claude와 맞추기」를 한 번 더 눌러 주세요.');return}throw e}finally{renderDock()}return}
+   if(a==='bkout'){await post({name:it.bsel,bk:true});note(it.bsel+' 을(를) 새 버전으로 꺼냈어요. 지금 판은 백업으로 옮겨요.');it.bsel=null;renderDock();return}
+   if(a==='tidy'){const h=rooms.get('harin');if(!h)return;ask(h,`[컨텍스트 정리 · 대표님 지시]\n「${proj().name}」 프로젝트의 컨텍스트 폴더(${pfold(proj())}/컨텍스트)를 정리한다.\n- 파일 이름을 「제목 VerX.Y.md」로 바꾼다. 제목은 내용에 맞게(메인프롬프트 / JSX 틀 / 에덴 양식 / 로어북 양식처럼). 버전이 없던 파일은 Ver0.1부터.\n- 같은 내용의 판이 여러 개면 가장 새것만 최신 번호로 두고, 나머지는 낮은 번호로 둔다(메신저가 옛 판을 「컨텍스트/백업」으로 옮긴다).\n- 내용은 고치지 않는다. 지우지 않는다.\n끝나면 바뀐 이름을 「옛 이름 → 새 이름」으로 적는다.`,0,null);openRoom('harin');note('문하린에게 컨텍스트 정리를 맡겼어요');return}
    if(a==='new'){let n=prompt('새 파일 이름 (.md로 끝나면 좋아요)','작업개요.md');if(!n)return;n=n.trim();if(!/\.[a-z]+$/i.test(n))n+='.md';await post({name:n,text:''});it.sel=n;it.draft=null;renderDock()}
    else if(a==='up')box.querySelector('input[type=file]').click();
    else if(a==='save'){await post({name:it.sel,text:ta.value});it.orig=ta.value;it.draft=null;note(it.sel+' 저장했어요. 이전 판은 「.이전 판」 폴더에 남겨요.');renderDock()}
@@ -1008,13 +1025,13 @@ const SYK='bsm-ctxsync-';
 function syncMap(pid){try{return JSON.parse(localStorage.getItem(SYK+pid)||'{}')}catch(e){return {}}}
 function setSyncMap(pid,m){try{localStorage.setItem(SYK+pid,JSON.stringify(m))}catch(e){}}
 const ctxName=n=>String(n||'').split('/').pop().replace(/[\\/:*?"<>|]/g,'_');
-async function ctxPost(q){const r=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:proj().folder||pc.cwd||'~/brell-work',...q})});if(!r.ok)throw new Error(await r.text())}
+async function ctxPost(q){const r=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:pfold(proj()),...q})});if(!r.ok)throw new Error(await r.text())}
 async function ctxGet(n){const r=await fetch(ctxApi('&name='+encodeURIComponent(n)));return r.ok?r.text():null}
 async function claudeSync(silent){
  const p=proj(),pid=projUuid(p);
  if(!pid){if(!silent)note('이 프로젝트에 Claude 프로젝트 링크가 없어요. 「프로젝트 설정」에 claude.ai/project/… 링크를 넣어 주세요.');return}
  if(!LOCAL||REMOTE){if(!silent)note('Claude 연동은 PC 메신저에서만 돼요.');return}
- const q=await fetch('/api/sync/req',{method:'POST',body:JSON.stringify({pid,folder:p.folder||pc.cwd||'~/brell-work',name:p.name})}).then(r=>r.json());
+ const q=await fetch('/api/sync/req',{method:'POST',body:JSON.stringify({pid,folder:pfold(p),name:p.name})}).then(r=>r.json());
  if(!q.ext){window.__extMissing=true;if(!silent)note('Chrome에 「브렐 연동」이 아직 안 켜져 있어요. Chrome만 켜 두면 돼요.');}
  for(let k=0;k<(q.ext?90:40);k++){await new Promise(r=>setTimeout(r,1500));
   const s=await fetch('/api/sync/status?id='+q.id).then(r=>r.json()).catch(()=>({}));window.__extMissing=!s.ext;
@@ -1070,28 +1087,43 @@ function renderMon(b){
  b.querySelectorAll('[data-rd]').forEach(x=>x.onclick=async()=>{const el=x.closest('.cm'),k=el.dataset.k;el.remove();const c=(monSt?.cmts||[]).find(z=>z.key===k);if(c)c.read=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();delete monDraft[k];delete monNote[k];try{await fetch('/api/mon/read',{method:'POST',body:JSON.stringify({keys:[k]})})}catch(e){}await loadMon();const it=dk.items.find(z=>z.id===dk.cur);if(it&&it.kind==='mon')renderMon($('#dkbody'))});
 }
 // 전체 리셋: 방마다 쌓인 대화 기록과 Claude 세션(이어 쓰기)을 비운다. 쌓인 기록을 매번 다시 읽느라 드는 토큰을 없앤다.
-$('#bksave').onclick=async e=>{const b=e.currentTarget,body=snapshot();
- if(LOCAL){try{const r=await fetch('/api/backup/save',{method:'POST',body});const j=await r.json();note(j.ok?'대화를 저장했어요: '+j.path+' · 부서장 세션 기록 '+j.sessions+'개 · 컨텍스트 파일 '+(j.ctx||0)+'개 · 작업 폴더 파일 '+(j.work||0)+'개'+(j.skipped?' (너무 큰 파일 '+j.skipped+'개는 뺌)':'')+' 포함 (폴더를 열었어요. 이 파일을 새 컴퓨터로 옮긴 뒤 「대화 불러오기」)':'저장 실패')}catch(x){note('저장 실패: 메신저에 연결이 안 돼요')}}
+// 프로젝트 저장: 지금 프로젝트 하나만 (그 프로젝트 대화·방·세션·컨텍스트·작업 폴더)
+const snapshotP=()=>{const pj=proj();return JSON.stringify({project:pj.id,rooms:[...rooms.values()].filter(r=>{const g=G(r);return !g||g.p===pj.id||(!g.p&&(r.th?.[pj.id]||[]).length)}).map(r=>{const o=ser(r);o.th=o.th[pj.id]?{[pj.id]:o.th[pj.id]}:{};o.sids=Object.fromEntries(Object.entries(o.sids||{}).filter(([k])=>k.split('#')[0]===pj.id));delete o.run;delete o.q;return o}),projs:[pj],pc,skip:[...projs.values()].filter(x=>x.id!==pj.id).map(pfold),saved:new Date().toISOString()})};
+$('#bksave').onclick=async e=>{const b=e.currentTarget,body=snapshotP();if(busy.size){note('일하는 부서장이 있어도 저장은 돼요. 다만 지금 쓰는 중인 답은 빠져요')}
+ b.disabled=true;b.textContent='저장하는 중…';const pt=setInterval(()=>fetch('/api/backup/progress').then(x=>x.json()).then(p=>{if(p.phase==='save')note('「'+proj().name+'」 프로젝트를 저장하는 중… '+Math.round(p.done/1048576).toLocaleString()+'MB · 파일 '+(p.total||0)+'개')}).catch(()=>{}),700);
+ try{await saveRun(b,body)}finally{clearInterval(pt);b.disabled=false}};
+async function saveRun(b,body){
+ if(LOCAL){try{const r=await fetch('/api/backup/save',{method:'POST',body});const j=await r.json();note(j.ok?'「'+proj().name+'」 프로젝트를 저장했어요: '+j.path+' · 부서장 세션 기록 '+j.sessions+'개 · 컨텍스트 파일 '+(j.ctx||0)+'개 · 작업 폴더 파일 '+(j.work||0)+'개'+(j.skipped?' (너무 큰 파일 '+j.skipped+'개는 뺌)':'')+' 포함 (폴더를 열었어요. 이 파일을 새 컴퓨터로 옮긴 뒤 「대화 불러오기」)':'저장 실패')}catch(x){note('저장 실패: 메신저에 연결이 안 돼요')}}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download='부서장-대화-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.json';a.click();note('대화 파일을 내려받았어요')}
- b.textContent='저장했어요';setTimeout(()=>b.textContent='대화 저장하기',3000)};
+ b.textContent='저장했어요';setTimeout(()=>b.textContent='프로젝트 저장하기',3000)}
 $('#bkload').onclick=()=>$('#bkfile').click();
 $('#bkfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  let d,zipped=/\.zip$/i.test(f.name),sess=0;
  if(zipped){if(!LOCAL){note('zip 대화 파일은 PC 프로그램에서만 불러올 수 있어요');return}
   // 이 컴퓨터에서 부서장이 일하는 폴더들을 같이 알려 준다 → 폴더 경로가 달라도 세션을 이어가게
   const dirs=[...new Set([pc.cwd||'~/brell-work',...[...projs.values()].map(p=>p.folder).filter(Boolean)])];
-  note('대화 파일을 푸는 중…');
+  note('프로젝트 파일을 푸는 중…');
   const pt=setInterval(()=>fetch('/api/backup/progress').then(x=>x.json()).then(p=>{if(!p.phase||!p.total)return;const pc_=Math.min(100,Math.floor(p.done*100/p.total)),mb=v=>Math.round(v/1048576).toLocaleString();note((p.phase==='recv'?'대화 파일을 읽는 중… ':'대화 파일을 푸는 중… ')+pc_+'% ('+mb(p.done)+' / '+mb(p.total)+'MB)')}).catch(()=>{}),500); // 진행률
   try{const r=await fetch('/api/backup/load?'+dirs.map(x=>'dir='+encodeURIComponent(x)).join('&'),{method:'POST',body:f});if(!r.ok){note('불러오기 실패: '+(await r.text()).slice(0,80));return}sess=+r.headers.get('X-Sessions')||0;d=await r.json()}catch(x){note('불러오기 실패: 메신저에 연결이 안 돼요');return}finally{clearInterval(pt)}}
  else{try{d=JSON.parse(await f.text())}catch(x){note('불러오기 실패: 대화 파일이 아니에요');return}}
  if(!d||!Array.isArray(d.rooms)){note('불러오기 실패: 대화 파일이 아니에요');return}
- const n=d.rooms.filter(x=>!x.deleted).length;
- if(!confirm('이 파일의 대화(방 '+n+'개'+(d.saved?', '+String(d.saved).slice(0,16).replace('T',' ')+' 저장':'')+')로 지금 대화를 바꿔요. 지금 대화는 지워져요. 계속할까요?'))return;
- delete d.pc;if(!zipped)d.rooms.forEach(r=>{delete r.sids}); // 이 PC의 설정은 그대로 둔다. zip이면 세션 기록까지 풀었으므로 세션 번호를 살려 「세션 이어짐」으로 이어간다
- try{[LS,LSP,'bsm-rep'].forEach(k=>localStorage.removeItem(k))}catch(x){}
- if(LOCAL){clearTimeout(lsT);const r=await fetch('/api/save',{method:'POST',body:JSON.stringify(d)}).catch(()=>null);if(!r||!r.ok){note('불러오기 실패: 저장이 안 됐어요');return}}
- else{try{localStorage.setItem(LS,JSON.stringify(d.rooms));localStorage.setItem(LSP,JSON.stringify(d.projs||[]));localStorage.setItem('bsm-rep',JSON.stringify(d.reports||[]))}catch(x){}}
- location.reload()};
+ // 파일에 든 프로젝트만 바꾼다 (다른 프로젝트는 그대로). 예전 「대화 저장」 파일이면 그 안의 프로젝트들만.
+ const pids=d.project?[d.project]:[...new Set(d.rooms.flatMap(x=>Object.keys(x.th||{}).filter(k=>(x.th[k]||[]).length)))];
+ const names=pids.map(id=>(d.projs||[]).find(x=>x.id===id)?.name||projs.get(id)?.name||id);
+ if(!confirm('「'+names.join('」, 「')+'」 프로젝트를 이 파일 내용으로 바꿔요'+(d.saved?' ('+String(d.saved).slice(0,16).replace('T',' ')+' 저장)':'')+'. 다른 프로젝트는 그대로예요. 계속할까요?'))return;
+ for(const fp of d.projs||[])if(pids.includes(fp.id)){applyP(fp);saveP(projs.get(fp.id))}
+ for(const x of d.rooms){if(x.deleted)continue;
+  if(x.tmp&&x.p&&!pids.includes(x.p))continue;
+  let r=rooms.get(x.id);
+  if(!r){if(!x.tmp&&!x.name)continue;const v={...x,th:{},sids:{}};if(x.tmp&&!x.p&&pids.length===1)v.p=pids[0];apply(v);r=rooms.get(x.id);if(!r)continue}
+  for(const pid of pids){if(x.th?.[pid])r.th[pid]=x.th[pid];else if(x.tmp)r.th[pid]=r.th[pid]||[];
+   for(const k of Object.keys(r.sids||{}))if(k.split('#')[0]===pid)delete r.sids[k];
+   if(zipped)for(const[k,v]of Object.entries(x.sids||{}))if(k.split('#')[0]===pid)r.sids[k]=v}
+  save(r)}
+ if(pids.length===1&&projs.has(pids[0])){P=pids[0];try{localStorage.setItem(LSC,P)}catch(x){}}
+ if(LOCAL){clearTimeout(lsT);localSave()}
+ note('「'+names.join('」, 「')+'」 프로젝트를 불러왔어요'+(sess?' · 세션 기록 '+sess+'개':''));renderAll();
+};
 {let armed=0;$('#resetall').onclick=e=>{const b=e.currentTarget;if(Date.now()-armed>4000){armed=Date.now();b.textContent='정말 리셋? 한 번 더';setTimeout(()=>{b.textContent='전체 리셋'},4000);return}
  armed=0;b.textContent='전체 리셋';for(const r of rooms.values()){r.th={};r.sids={};r.unread=false;(r.clr||(r.clr={}))['*']=Date.now();save(r)}
  try{renderList()}catch(x){}try{if(typeof renderRoom==='function')renderRoom()}catch(x){}note('모든 방의 대화 기록과 세션을 비웠어요. 다음 대화부터 새로 시작해요.')}}
@@ -1189,7 +1221,8 @@ $('#dkfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 let toEnd=false; // 대표님이 보낸 직후에는 맨 아래로
 function renderMsgs(){
  const box=$('#msgs'),r=rooms.get(cur);
- const keep=box._rid===cur&&!toEnd&&box.scrollHeight-box.scrollTop-box.clientHeight>=160,top=box.scrollTop; // 같은 방을 다시 그릴 때 대표님이 위를 보고 있으면 그 자리 그대로
+ const keep=box._rid===cur&&!toEnd&&box.scrollHeight-box.scrollTop-box.clientHeight>=40,top=box.scrollTop; // 같은 방을 다시 그릴 때 대표님이 위를 보고 있으면 그 자리 그대로
+ const anc=keep?(()=>{const bt=box.getBoundingClientRect().top;for(const c of box.children){const q=c.getBoundingClientRect();if(q.bottom>bt+1&&c._m)return {m:c._m,off:q.top-bt}}return null})():null; // 보고 있던 말풍선을 기준으로 자리를 지킨다
  toEnd=false;box._rid=cur;
  box.replaceChildren();
  if(!r||G(r))$('#text').disabled=false;
@@ -1206,6 +1239,7 @@ function renderMsgs(){
  {const lg=lockedBy(r),ta=$('#text');if(lg){const d=document.createElement('div');d.style.cssText='margin:10px auto;padding:10px 14px;border-radius:12px;background:#e0245e14;border:1px solid #e0245e55;text-align:center;max-width:420px';d.innerHTML=`🔒 「${esc(lg.name)}」 단톡방 일 중이라 개인방은 잠겨 있어요.<br>`;const b=document.createElement('button');b.type='button';b.className='tb';b.textContent='단톡방으로 가기';b.onclick=()=>openRoom(lg.id);d.append(b);box.append(d)}
   ta.disabled=!!lg;ta.placeholder=lg?`🔒 「${lg.name}」 단톡방 일 중 · 단톡방에서 말해 주세요`:'부서장에게 보낼 말 (Enter 보내기 · Shift+Enter 줄바꿈 · Ctrl+V로 스크린샷 붙여넣기)'}
  box.scrollTop=keep?top:box.scrollHeight;
+ if(anc){const el=[...box.children].find(c=>c._m===anc.m);if(el)box.scrollTop+=el.getBoundingClientRect().top-box.getBoundingClientRect().top-anc.off}
  renderPick(r);
 }
 function renderPick(r){
@@ -1220,7 +1254,8 @@ function renderAll(){renderProj();renderList();renderTop();renderMsgs()}
 let gLiveT=0;
 function liveUpdate(r,m){
  const lk=m._gm;
- if(lk){lk.gm.t=m.t;lk.gm.st=m.st;pushGLive(lk.gr.id);if(cur===lk.gr.id){const now=Date.now();if(now-gLiveT>250){gLiveT=now;renderMsgs()}}}
+ if(lk){lk.gm.t=m.t;lk.gm.st=m.st;pushGLive(lk.gr.id);if(cur===lk.gr.id){const box=$('#msgs'),el=[...box.children].find(c=>c._m===lk.gm)?.querySelector('.m');if(el){const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;setBody(el,shown(lk.gm),true);if(atEnd)box.scrollTop=box.scrollHeight}else{const now=Date.now();if(now-gLiveT>250){gLiveT=now;renderMsgs()}}}} // 단톡방도 그 말풍선만 고친다 (방 전체를 다시 그리면 렉 + 화면이 밀림)
+
  if(cur!==r.id)return;
  // 글자가 들어올 때마다 말풍선 전체를 다시 그리면 긴 답에서 화면이 버벅인다 → 0.15초에 한 번만 그린다
  m._lr=r;if(m._lt)return;
@@ -1229,7 +1264,7 @@ function liveUpdate(r,m){
 function liveDraw(r,m){
  if(cur!==r.id)return;
  const box=$('#msgs'),el=[...box.children].find(c=>c._m===m)?.querySelector('.m');if(!el)return; // 그 답의 말풍선에만 쓴다 (맨 아래가 대표님 말풍선일 수 있다)
- const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<160; // 대표님이 위를 보고 있으면 끌어내리지 않는다
+ const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40; // 대표님이 위를 보고 있으면 끌어내리지 않는다
  setBody(el,shown(m),true);
  if(m.st){const s=document.createElement('span');s.className='st';s.textContent=m.st;el.append(s)}
  if(atEnd)box.scrollTop=box.scrollHeight;
@@ -1400,7 +1435,7 @@ function runCli(r,text,m){
    if(!desk?.childProcess)throw new Error('PC Claude Code는 설치한 프로그램에서만 돼요.');
    if(!await fullOk(true))throw new Error('PC 연결에 "전체 권한"이 필요해요. 허락하지 않으면 메신저 답이나 Claude 앱으로 써 주세요.');
    const pl=await desk.os.platform(),sep=pl==='win32'?'\\':'/';
-   const cwd=expand(proj().folder||pc.cwd||'~/brell-work',await desk.os.homedir()).replace(/[\\/]/g,sep);
+   const cwd=expand(pfold(proj()),await desk.os.homedir()).replace(/[\\/]/g,sep);
    await desk.fs.mkdir(cwd,{recursive:true});
    m.st='브렐 규칙 파일 까는 중…';liveUpdate(r,m);
    await syncRefs(cwd,sep);
@@ -1439,7 +1474,7 @@ async function runCliLocal(r,text,m){
  const ac=new AbortController();busy.set(r.id,{kill:()=>ac.abort()});
  const pj=proj();
  m.st=isGpt(r)?'GPT(Codex) 시작 중…':'Claude Code 시작 중…';liveUpdate(r,m);
- const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:pj.folder||pc.cwd||'~/brell-work',mode:pc.mode||'acceptEdits',resume:r.sids[SK(r)]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
+ const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:pfold(pj),mode:pc.mode||'acceptEdits',resume:r.sids[SK(r)]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
  if(!resp.ok||!resp.body)throw new Error('PC 연결 실패 ('+resp.status+')');
  const rd=resp.body.getReader(),dec=new TextDecoder();
  let buf='',txt='',final=null,isErr=false,exitInfo=null,splitDone=false;const finals=[];
@@ -1489,6 +1524,7 @@ function groupLog(gid,n){const g=rooms.get(gid);if(!g)return '';return M(g).filt
 function deliver(from,h,hop,ctx){
  const t=findRoom(h.to);
  if(!t||t.id===from.id||G(t))return '';
+ if(t.rest&&!SECS.includes(from.id))return t.name+'(휴식 중이라 안 받음)'; // 휴식 중인 사람은 비서가 부를 때만 받는다
  if(!ctx?.g){const lg=lockedBy(t);if(lg)ctx={g:lg.id}} // 임시 방에 들어가 있는 사람에게 넘기는 일은 그 방에서 한다
  M(t).push({r:'peer',from:from.id,t:h.t,at:Date.now(),...(ctx?.g&&rooms.has(ctx.g)?{g:ctx.g}:{})});
  if(cur!==t.id||document.hidden)t.unread=true;
@@ -1499,25 +1535,27 @@ function deliver(from,h,hop,ctx){
   M(gr).push({r:'peer',from:from.id,to:t.id,t:h.t,at:Date.now()});save(gr);
   const lead=rooms.get(g.lead);
   body=`[${g.name} 그룹 일 · ${from.name}이 맡김]\n${h.t}\n\n지금까지 ${g.name} 단톡방:\n${groupLog(ctx.g)}\n\n같은 방: ${g.members.map(id=>{const x=rooms.get(id);return x.name+(busy.has(id)?'(작업 중'+(x.doing?': '+x.doing:'')+')':'')}).join(', ')}.\n${gliveHow(g)}\n하는 도중 중요한 결과가 나오면 답에 바로 적는다(단톡방에 실시간으로 보인다). 끝나면 결과를 [[보고]] 블록으로 낸다. 메신저가 방 사람들 보고를 모아 두었다가 모두 끝나면 담당 ${lead.name}에게 넘기고, 담당이 하나로 묶어 한 번만 보고한다. 보고서를 [[전달]]로 따로 돌려보내지 않는다.`}
+ if(busy.has(t.id)&&SECS.includes(from.id)){pushWork(t,`[긴급 · ${from.name}이 부름] 하던 일을 잠깐 멈추고 이것부터 답한 뒤 하던 일을 이어서 한다.\n`+body,hop,ctx,true);return t.name} // 비서(문하린·빙채령)가 부르면 긴급
  if(busy.has(t.id))(t.q||(t.q=[])).push({body,hop,ctx});
  else ask(t,body,hop,ctx);
  return t.name;
 }
-function pushWork(t,body,hop,ctx){
+function urgentCall(x){const ta=$('#text');ta.value='/긴급 '+x.name+' ';ta.focus();note(x.name+'에게 긴급으로 말해요: 하던 일을 잠깐 멈추고 먼저 답해요')}
+function pushWork(t,body,hop,ctx,urg){
  if(!busy.has(t.id)){ask(t,body,hop,ctx);return}
  // 일하는 중이면 지금 하는 일에 바로 이어 넣는다 (안 되면 끝난 뒤 순서대로)
- if(LOCAL&&canPC()&&(t.mode||'cli')!=='app')fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:t.id,text:body,urgent:/대표님/.test(body.slice(0,60))})}).then(x=>{if(!x.ok)(t.q||(t.q=[])).push({body,hop,ctx});else if(ctx?.g)t._injG=true}).catch(()=>(t.q||(t.q=[])).push({body,hop,ctx}));
+ if(LOCAL&&canPC()&&(t.mode||'cli')!=='app')fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:t.id,text:body,urgent:urg===undefined?/대표님/.test(body.slice(0,60)):!!urg})}).then(x=>{if(!x.ok)(t.q||(t.q=[])).push({body,hop,ctx});else if(ctx?.g)t._injG=true}).catch(()=>(t.q||(t.q=[])).push({body,hop,ctx}));
  else (t.q||(t.q=[])).push({body,hop,ctx});
 }
-function groupDirect(g,t,text){
- const body=`[${g.name} 단톡방 · 대표님이 ${t.name}에게 직접]\n${text}\n\n같은 방: ${g.members.map(id=>{const x=rooms.get(id);return x.name+(id===g.lead?'(담당)':'')+(busy.has(id)?'(작업 중'+(x.doing?': '+x.doing:'')+')':'')}).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n대표님이 너를 불렀다. 먼저 대표님 말에 단톡방에서 바로 답한다(한두 줄이라도). 시킨 일이 있으면 이어서 한다.`;
- pushWork(t,body,0,{g:g.id});
+function groupDirect(g,t,text,urg){
+ const body=`[${g.name} 단톡방 · 대표님이 ${t.name}에게 직접]\n${text}\n\n같은 방: ${g.members.map(id=>{const x=rooms.get(id);return x.name+(id===g.lead?'(담당)':'')+(busy.has(id)?'(작업 중'+(x.doing?': '+x.doing:'')+')':'')}).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n${urg?'긴급이다. 하던 일을 잠깐 멈추고 대표님 말에 단톡방에서 먼저 답한 뒤, 하던 일을 이어서 한다.':'대표님이 너를 불렀다. 먼저 대표님 말에 단톡방에서 바로 답한다(한두 줄이라도). 시킨 일이 있으면 이어서 한다.'}`;
+ pushWork(t,body,0,{g:g.id},!!urg);
 }
-function groupOrder(g,fromName,text,hop,ret){
+function groupOrder(g,fromName,text,hop,ret,urg){
  const gr=rooms.get(g.id),lead=rooms.get(g.lead);
  const body=`[${g.name} 그룹 · ${fromName} 지시]\n${text}\n\n너는 「${g.name}」 그룹 담당이다. 소속: ${g.members.map(id=>{const x=rooms.get(id);return x.name+'('+x.dept+': '+x.role+')'}).join(', ')}.\n이 일을 소속 부서장에게 나눠 맡긴다: 맡길 사람마다 [[전달:이름]] 블록을 쓴다(네 몫은 네가 직접 한다). 나눈 뒤 누가 무엇을 맡았는지 한 줄씩 적는다. 소속 부서장의 진행과 결과는 이 그룹 단톡방에 실시간으로 올라온다. ${gliveHow(g)} ${ret?`모두 끝나면 하나로 정리해서 [[전달:${ret}]] 블록으로 ${ret}에게 보고한다.`:'각자 [[보고]] 블록으로 결과를 내면 메신저가 모아 두었다가, 모두 끝나면 너에게 한 번에 넘긴다. 그때 하나로 묶어 대표님께 한 번만 보고한다.'}`;
  const ctx={g:g.id};
- pushWork(lead,body,hop,ctx);
+ pushWork(lead,body,hop,ctx,urg===undefined?undefined:!!urg);
 }
 // 방 인원 넣기·빼기: 대표님 말이나 문하린의 [[인원]] 블록으로만 바뀐다. 바뀌면 방 명단·잠금·보고 모으기가 바로 따라간다.
 function memberChange(g,add,del,by){
@@ -1533,7 +1571,9 @@ function memberChange(g,add,del,by){
  const now=g.members.map(id=>rooms.get(id)?.name+(id===g.lead?'(담당)':'')).join(', ');
  for(const id of del){const t=rooms.get(id);if(!t||g.members.includes(id))continue;
   if(t.q?.length)t.q=t.q.filter(x=>x.ctx?.g!==g.id); // 이 방 일로 쌓인 것은 버린다
-  if(busy.has(id)&&t.run?.ctx?.g===g.id&&LOCAL&&canPC())fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:id,text:`[「${g.name}」 방에서 빠짐 · ${by}]\n너는 이제 「${g.name}」 방 사람이 아니다. 그 방 일은 여기서 멈추고, 지금까지 한 것만 한두 줄로 남긴다. 그 방에 더 쓰지 않는다.`,urgent:true})}).catch(()=>{});
+  const ho=`[「${g.name}」 방에서 빠짐 · ${by}]\n너는 이제 「${g.name}」 방 사람이 아니다. 그 방 일은 여기서 멈추고, 단톡방에 인수인계를 남긴다: 한 것 · 남은 것 · 만든 파일 경로를 짧게. 남은 일은 담당 ${rooms.get(g.lead)?.name}이 이어받는다. 그 뒤로는 그 방에 쓰지 않고 개인톡으로 돌아가 대표님 말만 받는다.`;
+  if(busy.has(id)&&t.run?.ctx?.g===g.id&&LOCAL&&canPC())fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:id,text:ho,urgent:true})}).catch(()=>{});
+  else if(!busy.has(id)&&M(gr).some(x=>x.r==='bot'&&x.from===id&&!x.mem))ask(t,ho,0,{g:g.id}); // 이 방에서 일한 적이 있으면 인수인계를 단톡방에 남기고 나간다
   save(t)}
  for(const id of add){const t=rooms.get(id);if(!t||!g.members.includes(id))continue;
   pushWork(t,`[「${g.name}」 방에 들어옴 · ${by}]\n지금 방 사람: ${now}.\n이 방 일: ${g.role}\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n먼저 단톡방에 한 줄로 들어왔다고 알리고, 담당 ${rooms.get(g.lead)?.name}이 맡기는 몫을 한다. 맡은 몫이 이미 분명하면 바로 시작한다.`,0,{g:g.id})}
@@ -1542,6 +1582,10 @@ function memberChange(g,add,del,by){
  return done;
 }
 // 대표님 말에서 「이름 추가/넣어/들어와」「이름 빼/나가/제외」를 찾는다 (쉼표·줄바꿈·그리고로 나눈 마디마다)
+function restWords(g,text){ // 「/휴식 이름」, 「누구 휴식해」 → 휴식 / 「/복귀 이름」, 「누구 복귀해」 → 풀기
+ const on=/^\/휴식|휴식\s?해|쉬어/.test(text),off=/^\/복귀|복귀\s?해|휴식\s?끝|일\s?해/.test(text);if(!on&&!off)return [];
+ const ids=[...rooms.values()].filter(x=>!G(x)&&x.name&&(text.includes(x.name)||(x.name.length>=3&&text.includes(x.name.slice(1))))).map(x=>x.id);if(!ids.length)return [];
+ return ids.map(id=>{const x=rooms.get(id);if(off){delete x.rest}else{x.rest=1;if(x.q?.length)x.q=x.q.filter(q=>!q.ctx?.g)}save(x);return (off?'🔵 ':'🟢 ')+x.name+(off?' 복귀':' 휴식')})}
 function memberWords(g,text){
  const add=[],del=[];let only=true;
  for(const c of text.split(/[\n,，.。!?]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean)){
@@ -1556,8 +1600,8 @@ function makeTmp(from,o,hop,me){
  const mem=[...new Set(String(ms||'').split(/[,·、\s]+/).map(n=>findRoom(n)).filter(x=>x&&!G(x)).map(x=>x.id))]; // 문하린도 단톡방에 들어간다
  if(!mem.length)return '';
  const id='gt-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
- const g={id,name:(nm||'임시 방').trim().slice(0,30),members:mem,lead:mem[0],role:o.t.replace(/\s+/g,' ').slice(0,80),tmp:1};
- GROUPS.unshift(g);rooms.set(id,groupBase(id));
+ const g={id,name:(nm||'임시 방').trim().slice(0,30),members:mem,lead:mem[0],role:o.t.replace(/\s+/g,' ').slice(0,80),tmp:1,p:P};
+ GROUPS.unshift(g);rooms.set(id,groupBase(id));rooms.get(id).p=P;
  const gr=rooms.get(id);M(gr).push(me?{r:'me',t:o.t,at:Date.now()}:{r:'peer',from:from.id,to:g.lead,t:o.t,at:Date.now()});gr.unread=!me;save(gr);
  groupOrder(g,me?'대표님':from.name,o.t,hop,me?null:from.name);
  return id;
@@ -1632,6 +1676,7 @@ async function ask(r,body,hop=0,ctx=null){
  if(gm&&rooms.has(gr.id)&&!m.err&&meh(m.t)){const i=M(gr).indexOf(gm);if(i>=0)M(gr).splice(i,1);save(gr);pushGLive(gr.id)} // 안 불린 사람의 「.」 같은 빈 답은 단톡방에 안 올린다
  else if(gm&&rooms.has(gr.id)){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo,via:m.via,acct:m.acct});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
  if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&y.name.length>=3&&tn.startsWith(y.name.slice(1))))?.id;if(id&&(a||d)&&!G(rooms.get(id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
+ if(SECS.includes(r.id)&&!m.err&&!m.memDone&&ctx?.g){const g=GROUPS.find(x=>x.id===ctx.g);if(g){const del=[];for(const c of strip(m.t).split(/[\n.。!?]/)){if(!/(내보내|내보냈|빼|뺐|빠졌|빠짐|나갔|나가|제외)/.test(c))continue;g.members.forEach(id=>{const n=rooms.get(id)?.name||'';if(id!==r.id&&n&&(c.includes(n)||(n.length>=3&&c.includes(n.slice(1))))&&!del.includes(id))del.push(id)})}if(del.length){m.memDone=1;memberChange(g,[],del,r.name);save(r)}}} // 비서가 말로만 「내보냈다」고 해도 실제로 뺀다
  const tms=SECS.includes(r.id)&&!m.err?parseTmp(m.t):[];
  if(tms.length&&!m.tmpDone){m.tmpDone=1;m.tmpSent=tms.map(o=>makeTmp(r,o,hop+1)).filter(Boolean).map(id=>rooms.get(id)?.name);save(r)}
  const gos=parseGroupOrders(m.t);
@@ -1666,7 +1711,7 @@ function sendJjam(r,m){
 }
 // ---------- 첨부 (스크린샷·파일) ----------
 let pend=[];
-function addAtt(files){for(const f of files){if(!f||!f.size)continue;if(f.size>40*1048576){note(f.name+': 40MB보다 큰 파일은 첨부할 수 없어요');continue}
+function addAtt(files){for(const f of files){if(!f||!f.size)continue;if(f.size>4096*1048576){note(f.name+': 4GB보다 큰 파일은 첨부할 수 없어요');continue}
  const nm=f.name&&f.name!=='image.png'?f.name:'screenshot-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg'));
  pend.push({f,nm,url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}renderAtt()}
 function renderAtt(){$('#atts').innerHTML=pend.map((a,i)=>`<div class="a">${a.url?`<img alt="" src="${a.url}">`:'📄'}<span title="${esc(a.nm)}">${esc(a.nm)}</span><button type="button" data-i="${i}" aria-label="빼기">✕</button></div>`).join('')}
@@ -1676,7 +1721,7 @@ $('#attin').onchange=e=>{addAtt([...e.target.files]);e.target.value=''};
 $('#text').addEventListener('paste',e=>{const fs=[...(e.clipboardData?.items||[])].filter(x=>x.kind==='file').map(x=>x.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addAtt(fs)}});
 {const ch=$('#chat');ch.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();ch.classList.add('drop')}});ch.addEventListener('dragleave',e=>{if(!ch.contains(e.relatedTarget))ch.classList.remove('drop')});ch.addEventListener('drop',e=>{if(!e.dataTransfer?.files?.length)return;e.preventDefault();ch.classList.remove('drop');addAtt([...e.dataTransfer.files])})}
 const b64of=f=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(f)});
-async function uploadAtt(){const out=[];for(const a of pend){const r=await fetch('/api/attach',{method:'POST',body:JSON.stringify({folder:proj().folder||pc.cwd||'~/brell-work',name:a.nm,b64:await b64of(a.f)})});if(!r.ok)throw new Error(a.nm+': '+await r.text());const j=await r.json();out.push({path:j.path,name:a.nm,img:!!a.url})}
+async function uploadAtt(){const out=[];for(const a of pend){const r=await fetch('/api/attach?name='+encodeURIComponent(a.nm)+'&folder='+encodeURIComponent(pfold(proj())),{method:'POST',body:a.f});if(!r.ok)throw new Error(a.nm+': '+await r.text());const j=await r.json();out.push({path:j.path,name:a.nm,img:!!a.url})}
  pend.forEach(a=>a.url&&URL.revokeObjectURL(a.url));pend=[];renderAtt();return out}
 const attNote=att=>att?.length?'\n\n[대표님 첨부 '+att.length+'개 — Read 도구로 직접 열어 보고 판단한다]\n'+att.map(a=>'- '+a.path).join('\n'):'';
 async function send(text){
@@ -1700,13 +1745,18 @@ function send2(r,text,att){
  if(tms.length){const ids=tms.map(o=>makeTmp(r,o,0,1)).filter(Boolean);$('#text').value='';grow();if(ids.length){openRoom(ids[0]);note('임시 방을 만들었어요')}else note('임시 방에 넣을 부서장 이름을 못 찾았어요');renderAll();return}
  const g=G(r);
  if(g){const bm={r:'me',t:text,at:Date.now(),att};M(r).push(bm);r.unread=false;$('#text').value='';grow();save(r);renderAll();
+  {const rs=restWords(g,text);if(rs.length){note(rs.join(' · '));renderAll();return}} // 휴식 걸기/풀기
+  const ug=/^\/긴급\s*/.test(text);if(ug)text=text.replace(/^\/긴급\s*/,''); // 긴급: 작업 중이어도 끊고 먼저 답한다
   const mw=memberWords(g,text);{const ch=memberChange(g,mw.add,mw.del,'대표님');if(ch.length){note(ch.join(' · '));if(mw.only)return}} // 말로만이 아니라 방 명단을 실제로 바꾼다
   // 단톡방에서 이름을 부르면 그 사람이 바로 받아서 단톡방에 답한다 (담당을 거치지 않음, 일하는 중이면 이어 넣기)
   const called=g.members.filter(id=>!mw.add.includes(id)).filter(id=>{const n=rooms.get(id)?.name||'';return n&&(text.includes(n)||(n.length>=3&&new RegExp(n.slice(1)+'(아|야|씨|님|은|는|이|가|에게|한테|도|\\s|[,.?!]|$)').test(text)))});
-  if(called.length){bm.to=called;save(r);called.forEach(id=>groupDirect(g,rooms.get(id),text+attNote(att)));return} // 이름 불린 사람만 답한다
-  groupOrder(g,'대표님',text+attNote(att),0,null);
-  g.members.filter(id=>id!==g.lead).forEach(id=>{const t=rooms.get(id);if(!t)return;
-   pushWork(t,`[${g.name} 단톡방 · 대표님이 모두에게]\n${text+attNote(att)}\n\n같은 방: ${g.members.map(i=>rooms.get(i)?.name+(i===g.lead?'(담당)':'')).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n단톡방이다. 대표님 말에 네 입장에서 바로 짧게 답한다(알아들은 것, 네가 할 몫, 막히는 것). 일 나누기는 담당 ${rooms.get(g.lead)?.name}이 하니, 네 몫이 분명할 때만 바로 시작하고 아니면 담당이 [[전달]]로 줄 때까지 기다린다. 남의 몫을 하지 않는다.`,0,{g:g.id})});
+  // 작업 중인 사람·휴식 중인 사람은 불러도 받지 않는다 (긴급만 끊고 답한다)
+  const skip=id=>{const x=rooms.get(id);return !x||(x.rest&&!ug)||(busy.has(id)&&!ug)};
+  if(called.length){bm.to=called;save(r);const sk=called.filter(skip);called.filter(id=>!skip(id)).forEach(id=>groupDirect(g,rooms.get(id),text+attNote(att),ug));if(sk.length)note(sk.map(id=>rooms.get(id)?.name+(rooms.get(id)?.rest?'(휴식 중)':'(작업 중)')).join(', ')+'은(는) 안 받아요. 끊고 부르려면 /긴급');return} // 이름 불린 사람만 답한다
+  {const sk=g.members.filter(skip);if(sk.length)note(sk.map(id=>rooms.get(id)?.name+(rooms.get(id)?.rest?'(휴식 중)':'(작업 중)')).join(', ')+'은(는) 안 받아요. 끊고 부르려면 /긴급')}
+  if(!skip(g.lead))groupOrder(g,'대표님',text+attNote(att),0,null,ug);
+  g.members.filter(id=>id!==g.lead&&!skip(id)).forEach(id=>{const t=rooms.get(id);if(!t)return;
+   pushWork(t,`[${g.name} 단톡방 · 대표님이 모두에게]\n${text+attNote(att)}\n\n같은 방: ${g.members.map(i=>rooms.get(i)?.name+(i===g.lead?'(담당)':'')).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n단톡방이다. 대표님 말에 네 입장에서 바로 짧게 답한다(알아들은 것, 네가 할 몫, 막히는 것). 일 나누기는 담당 ${rooms.get(g.lead)?.name}이 하니, 네 몫이 분명할 때만 바로 시작하고 아니면 담당이 [[전달]]로 줄 때까지 기다린다. 남의 몫을 하지 않는다.`,0,{g:g.id},ug)});
   return}
  const mode=r.mode||'chat';
  if(mode==='app'){
@@ -1902,7 +1952,7 @@ async function resumeWork(){let n=0;
 // 단톡방 일이 도는 동안(누가 그 방 일을 하거나, 줄 서 있거나, 보고를 모으는 중) 소속 부서장의 개인방은 잠근다. 문하린도 예외 없음.
 function gActive(g){if(g.tmp)return true; // 임시 방은 있는 동안 내내 소속 인원의 개인방을 잠근다
  return !!(GPEND[g.id]?.length)||[...new Set([...g.members,g.lead])].some(id=>{const x=rooms.get(id);return x&&(x.run?.ctx?.g===g.id||x.q?.some(y=>y.ctx?.g===g.id))})}
-function lockedBy(r){if(!r||G(r))return null;return GROUPS.find(g=>(g.members.includes(r.id)||g.lead===r.id)&&gActive(g))||null}
+function lockedBy(r){if(!r||G(r))return null;return GROUPS.find(g=>(!g.p||g.p===P)&&(g.members.includes(r.id)||g.lead===r.id)&&gActive(g))||null}
 function grillRoom(r){
  if(!r)return false;
  // 진짜 새 세션: 계정 1·2 세션을 모두 버리고, 불판 간 시각(r.cut) 앞의 대화는 새 세션에 하나도 붙이지 않는다(인수인계·요약·필터 걸린 말 포함). 화면의 글은 지우지 않는다.

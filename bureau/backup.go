@@ -63,6 +63,7 @@ func backupFolders(data []byte) map[string]string {
 	var d struct {
 		Projs []struct {
 			ID     string `json:"id"`
+			Name   string `json:"name"`
 			Folder string `json:"folder"`
 		} `json:"projs"`
 		PC struct {
@@ -84,11 +85,20 @@ func backupFolders(data []byte) map[string]string {
 		if strings.TrimSpace(p.Folder) != "" {
 			out[p.ID] = p.Folder
 		} else if _, ok := out[p.ID]; !ok {
-			out[p.ID] = base
+			out[p.ID] = base    // 기본 프로젝트
+			if p.ID != "base" { // 폴더를 따로 정하지 않은 프로젝트는 기본 폴더 안 「프로젝트 이름」 폴더 (화면의 pfold와 같게)
+				n := strings.TrimSpace(regexp.MustCompile(`[\\/:*?"<>|]`).ReplaceAllString(p.Name, "_"))
+				if n == "" {
+					n = p.ID
+				}
+				out[p.ID] = strings.TrimRight(base, `/\`) + "/" + n
+			}
 		}
 	}
 	return out
 }
+
+var packed = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".webp": true, ".gif": true, ".zip": true, ".7z": true, ".rar": true, ".gz": true, ".mp4": true, ".webm": true, ".mov": true, ".mp3": true, ".alz": true, ".egg": true, ".pdf": true, ".docx": true, ".xlsx": true, ".pptx": true}
 
 func handleBackupSave(w http.ResponseWriter, r *http.Request) {
 	b, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
@@ -102,8 +112,22 @@ func handleBackupSave(w http.ResponseWriter, r *http.Request) {
 		dir = filepath.Join(dataDir(), "backup")
 		os.MkdirAll(dir, 0o755)
 	}
-	p := filepath.Join(dir, "부서장-대화-"+time.Now().Format("20060102-1504")+".zip")
-	f, err := os.Create(p)
+	var meta struct {
+		Project string   `json:"project"`
+		Skip    []string `json:"skip"`
+		Projs   []struct {
+			Name string `json:"name"`
+		} `json:"projs"`
+	}
+	json.Unmarshal(b, &meta)
+	label := "부서장-대화"
+	if meta.Project != "" && len(meta.Projs) > 0 {
+		label = "프로젝트-" + attachBad.ReplaceAllString(strings.TrimSpace(meta.Projs[0].Name), "_")
+	}
+	p := filepath.Join(dir, label+"-"+time.Now().Format("20060102-1504")+".zip")
+	defer bkSet("", 0, 0)
+	// 다 쓰기 전에는 .part 로 두었다가 끝나면 이름을 바꾼다 (중간에 끊겨도 깨진 zip이 남지 않게)
+	f, err := os.Create(p + ".part")
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
@@ -135,8 +159,16 @@ func handleBackupSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// 컨텍스트 폴더의 파일도 프로젝트별로 같이 담는다
+	folders := backupFolders(b)
+	if meta.Project != "" {
+		folders = map[string]string{meta.Project: folders[meta.Project]}
+	}
+	skip := map[string]bool{}
+	for _, d := range meta.Skip {
+		skip[strings.ToLower(filepath.Clean(expand(d)))] = true
+	}
 	cn := 0
-	for pid, folder := range backupFolders(b) {
+	for pid, folder := range folders {
 		files, _ := os.ReadDir(ctxDir(folder))
 		for _, fe := range files {
 			if fe.IsDir() || !ctxSafeName(fe.Name()) {
@@ -157,7 +189,8 @@ func handleBackupSave(w http.ResponseWriter, r *http.Request) {
 	wn, skipped := 0, 0
 	var total int64
 	seen := map[string]bool{}
-	for pid, folder := range backupFolders(b) {
+	var nfile int64
+	for pid, folder := range folders {
 		root := expand(folder)
 		if seen[strings.ToLower(root)] {
 			continue
@@ -169,8 +202,8 @@ func handleBackupSave(w http.ResponseWriter, r *http.Request) {
 			}
 			name := info.Name()
 			if info.IsDir() {
-				if name == ".git" || name == "node_modules" || name == ctxDirName && path != filepath.Join(root, ctxDirName) {
-					return filepath.SkipDir
+				if name == ".git" || name == "node_modules" || name == ctxDirName && path != filepath.Join(root, ctxDirName) || (path != root && skip[strings.ToLower(filepath.Clean(path))]) {
+					return filepath.SkipDir // 다른 프로젝트 폴더는 담지 않는다
 				}
 				return nil
 			}
@@ -190,16 +223,33 @@ func handleBackupSave(w http.ResponseWriter, r *http.Request) {
 				return nil
 			}
 			defer in.Close()
-			if fw, e := zw.Create("work/" + pid + "/" + filepath.ToSlash(rel)); e == nil {
+			hd := &zip.FileHeader{Name: "work/" + pid + "/" + filepath.ToSlash(rel), Method: zip.Deflate}
+			hd.Modified = info.ModTime()
+			if packed[strings.ToLower(filepath.Ext(name))] {
+				hd.Method = zip.Store // 이미 압축된 파일은 다시 압축하지 않는다 (저장이 몇 배 빨라짐)
+			}
+			if fw, e := zw.CreateHeader(hd); e == nil {
 				io.Copy(fw, in)
 				wn++
 				total += info.Size()
+				nfile++
+				bkSet("save", total, nfile)
 			}
 			return nil
 		})
 	}
-	zw.Close()
-	f.Close()
+	if err := zw.Close(); err != nil {
+		f.Close()
+		os.Remove(p + ".part")
+		http.Error(w, "저장 실패: "+err.Error(), 500)
+		return
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(p + ".part")
+		http.Error(w, "저장 실패: "+err.Error(), 500)
+		return
+	}
+	os.Rename(p+".part", p)
 	openFolder(dir)
 	json.NewEncoder(w).Encode(map[string]any{"ok": true, "path": p, "sessions": n, "want": len(sids), "ctx": cn, "work": wn, "skipped": skipped})
 }

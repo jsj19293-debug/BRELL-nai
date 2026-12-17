@@ -115,6 +115,7 @@ pub async fn bureau_popout(app: AppHandle) -> Result<(), String> {
     tauri::WebviewWindowBuilder::new(&app, "bureau", tauri::WebviewUrl::External(url))
         .title("부서장 메신저")
         .inner_size(1200.0, 820.0)
+        .disable_drag_drop_handler() // 파일을 끌어다 놓으면 창이 가로채지 않고 메신저 화면이 받는다
         .build()
         .map_err(|e| e.to_string())?;
     Ok(())
