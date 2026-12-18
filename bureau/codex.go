@@ -330,13 +330,14 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 
 	cr := &codexRun{}
 	if q.Room != "" {
+		rk := runKey(q.Room, q.P)
 		codexMu.Lock()
-		codexRuns[q.Room] = cr
+		codexRuns[rk] = cr
 		codexMu.Unlock()
 		defer func() {
 			codexMu.Lock()
-			if codexRuns[q.Room] == cr {
-				delete(codexRuns, q.Room)
+			if codexRuns[rk] == cr {
+				delete(codexRuns, rk)
 			}
 			codexMu.Unlock()
 		}()

@@ -94,17 +94,27 @@ func (l *liveRun) activity(result, text bool) {
 }
 
 // 멈추기: 그 부서장의 실행(Claude·GPT)과 그 아래에서 돌던 프로세스까지 끈다. 어느 화면에서 눌러도 된다.
+// 실행은 「부서장|프로젝트」로 구별한다. 다른 프로젝트에서 보낸 말이 이 프로젝트 실행에 섞여 들어가지 않게.
+func runKey(room, p string) string {
+	if p == "" {
+		return room
+	}
+	return room + "|" + p
+}
+
 func handleStop(w http.ResponseWriter, r *http.Request) {
 	var q struct {
 		Room string `json:"room"`
+		P    string `json:"p"`
 	}
 	if r.Method != "POST" || json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&q) != nil || q.Room == "" {
 		http.Error(w, "bad", 400)
 		return
 	}
+	rk := runKey(q.Room, q.P)
 	n := 0
 	liveMu.Lock()
-	lr := liveRuns[q.Room]
+	lr := liveRuns[rk]
 	liveMu.Unlock()
 	if lr != nil && lr.cmd != nil {
 		lr.close()
@@ -112,7 +122,7 @@ func handleStop(w http.ResponseWriter, r *http.Request) {
 		n++
 	}
 	codexMu.Lock()
-	c := codexRuns[q.Room]
+	c := codexRuns[rk]
 	codexMu.Unlock()
 	if c != nil {
 		c.mu.Lock()
@@ -134,6 +144,7 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 		Room   string `json:"room"`
 		Text   string `json:"text"`
 		Urgent bool   `json:"urgent"`
+		P      string `json:"p"`
 	}
 	if r.Method != "POST" || json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&q) != nil || q.Room == "" || q.Text == "" {
 		http.Error(w, "bad", 400)
@@ -143,7 +154,8 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 	if len(head) > 40 {
 		head = head[:40]
 	}
-	if handled, ok := codexInject(q.Room, q.Text, q.Urgent); handled { // GPT 부서장
+	rk := runKey(q.Room, q.P)
+	if handled, ok := codexInject(rk, q.Text, q.Urgent); handled { // GPT 부서장
 		wlog("넣기 %s GPT 긴급=%v 결과=%v · %s", q.Room, q.Urgent, ok, string(head))
 		if !ok {
 			http.Error(w, "지금 일하는 중이 아니에요", 409)
@@ -153,7 +165,7 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	liveMu.Lock()
-	lr := liveRuns[q.Room]
+	lr := liveRuns[rk]
 	liveMu.Unlock()
 	if lr != nil && q.Urgent {
 		lr.interrupt()

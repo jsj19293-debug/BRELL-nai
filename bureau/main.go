@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.52"
+const version = "브렐 메신저 3.14.53"
 
 var (
 	lastPing = time.Now()
@@ -117,6 +117,7 @@ type cliReq struct {
 	Prompt  string `json:"prompt"`
 	Account int    `json:"account"`
 	Room    string `json:"room"`
+	P       string `json:"p"`      // 프로젝트 id: 같은 부서장이라도 프로젝트마다 실행을 따로 본다
 	Engine  string `json:"engine"` // "codex"면 GPT 부서장
 	Project struct {
 		Name string `json:"name"`
@@ -219,13 +220,14 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	lr := &liveRun{w: stdin, cmd: cmd}
 	lr.send(q.Prompt)
 	if q.Room != "" {
+		rk := runKey(q.Room, q.P)
 		liveMu.Lock()
-		liveRuns[q.Room] = lr
+		liveRuns[rk] = lr
 		liveMu.Unlock()
 		defer func() {
 			liveMu.Lock()
-			if liveRuns[q.Room] == lr {
-				delete(liveRuns, q.Room)
+			if liveRuns[rk] == lr {
+				delete(liveRuns, rk)
 			}
 			liveMu.Unlock()
 		}()
