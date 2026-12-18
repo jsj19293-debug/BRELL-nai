@@ -466,7 +466,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.51';
+const VER='브렐 메신저 3.14.52';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1815,6 +1815,9 @@ function send2(r,text,att){
  if(g){const bm={r:'me',t:text,at:Date.now(),att};M(r).push(bm);r.unread=false;$('#text').value='';grow();save(r);renderAll();
   {const rs=restWords(g,text);if(rs.length){note(rs.join(' · '));renderAll();return}} // 휴식 걸기/풀기
   const ug=/^\/긴급\s*/.test(text);if(ug)text=text.replace(/^\/긴급\s*/,''); // 긴급: 작업 중이어도 끊고 먼저 답한다
+  /* 「누구누구 나가게 한 뒤 다시 초대해」: 뺐다가 바로 다시 넣는다 */
+  if(/(탈퇴|나가|빼|내보내|퇴장)[^\n]{0,24}(뒤|후|다음|고|서)[^\n]{0,10}다시\s*(초대|넣|들어오|불러)/.test(mwNorm(text))){let ids=[...rooms.values()].filter(x=>!G(x)&&x.name&&(text.includes(x.name)||(giv(x)&&text.includes(giv(x))))).map(x=>x.id).filter(id=>g.members.includes(id));if(ids.some(id=>!SECS.includes(id)))ids=ids.filter(id=>!SECS.includes(id));
+   if(ids.length&&ids.length<g.members.length){const a=memberChange(g,[],ids,'대표님'),b=memberChange(g,ids,[],'대표님');note([...a,...b].join(' · '));return}}
   const mw=memberWords(g,text);{const ch=memberChange(g,mw.add,mw.del,'대표님');if(ch.length){note(ch.join(' · '));if(mw.only)return}} // 말로만이 아니라 방 명단을 실제로 바꾼다
   // 단톡방에서 이름을 부르면 그 사람이 바로 받아서 단톡방에 답한다 (담당을 거치지 않음, 일하는 중이면 이어 넣기)
   const called=[...new Set([...g.members,...[...rooms.values()].filter(x=>!G(x)&&x.name&&text.includes(x.name)).map(x=>x.id)])].filter(id=>!mw.add.includes(id)).filter(id=>{const n=rooms.get(id)?.name||'';return n&&(text.includes(n)||(giv(rooms.get(id))&&new RegExp(giv(rooms.get(id))+'(아|야|씨|님|은|는|이|가|에게|한테|도|\\s|[,.?!]|$)').test(text)))});
