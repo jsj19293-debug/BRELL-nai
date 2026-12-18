@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
-	"net/http"
 	"strconv"
 	"sync"
 	"time"
@@ -18,8 +18,10 @@ type liveRun struct {
 	w      io.WriteCloser
 	closed bool
 	t      *time.Timer
-	sent   int // 넣은 대표님 말 수
-	done   int // 끝난 차례(result) 수
+	sent   int       // 넣은 대표님 말 수
+	ans    bool      // 긴급으로 끊고 대표님 말에 답하는 중 (이 답은 다음 긴급이 와도 끊지 않는다)
+	ansAt  time.Time // 끊은 시각
+	done   int       // 끝난 차례(result) 수
 }
 
 var (
@@ -49,9 +51,10 @@ func (l *liveRun) send(text string) bool {
 func (l *liveRun) interrupt() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.closed {
-		return
+	if l.closed || (l.ans && time.Since(l.ansAt) < 2*time.Minute) {
+		return // 이미 대표님 말에 답하는 중이면 그 답을 또 끊지 않는다. 연달아 부르면 답이 한 줄도 못 나오던 문제(12/19 05:08 문하린)
 	}
+	l.ans, l.ansAt = true, time.Now()
 	b, _ := json.Marshal(map[string]any{"type": "control_request", "request_id": "req_int_" + strconv.FormatInt(time.Now().UnixNano(), 36), "request": map[string]any{"subtype": "interrupt"}})
 	l.w.Write(append(b, '\n'))
 }
@@ -66,12 +69,16 @@ func (l *liveRun) close() {
 }
 
 // 답이 하나 끝나면(result) 잠깐 기다렸다가 더 들어온 말이 없으면 입력을 닫아 끝낸다.
-func (l *liveRun) activity(result bool) {
+// text: 부서장 답 글이 한 덩이 나왔다 → 끊고 넣은 대표님 말에 답이 나온 것이므로 다음 긴급은 다시 끊을 수 있다.
+func (l *liveRun) activity(result, text bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.t != nil {
 		l.t.Stop()
 		l.t = nil
+	}
+	if l.ans && (result || text) && time.Since(l.ansAt) > 1500*time.Millisecond {
+		l.ans = false
 	}
 	if result && !l.closed {
 		l.done++

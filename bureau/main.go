@@ -242,7 +242,7 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 1024*1024), 64*1024*1024)
 	for sc.Scan() {
-		lr.activity(strings.Contains(sc.Text(), `"type":"result"`))
+		lr.activity(strings.Contains(sc.Text(), `"type":"result"`), strings.HasPrefix(sc.Text(), `{"type":"assistant"`) && strings.Contains(sc.Text(), `"type":"text"`))
 		if b := sc.Bytes(); len(b) > 9 && strings.Contains(string(b), `"total_cost_usd"`) {
 			recordResult(acctName, q.Room, b)
 		}

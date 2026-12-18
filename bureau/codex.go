@@ -272,6 +272,7 @@ type codexRun struct {
 	cmd    *exec.Cmd
 	closed bool
 	cut    bool // 대표님 말로 지금 차례를 끊었다
+	ans    bool // 끊고 대표님 말에 답하는 중 (이 답은 다음 긴급이 와도 끊지 않는다)
 }
 
 var (
@@ -287,7 +288,7 @@ func (c *codexRun) push(text string, urgent bool) bool {
 		return false
 	}
 	c.q = append(c.q, text)
-	if urgent && c.cmd != nil {
+	if urgent && c.cmd != nil && !c.ans { // 대표님 말에 답하는 중이면 그 답을 또 끊지 않는다
 		c.cut = true
 		go killTree(c.cmd)
 	}
@@ -440,6 +441,9 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 			case "item.completed":
 				switch ev.Item.Type {
 				case "agent_message":
+					cr.mu.Lock()
+					cr.ans = false // 답 글이 나왔다 → 다음 긴급은 다시 끊을 수 있다
+					cr.mu.Unlock()
 					t := ev.Item.Text
 					if turnText != "" {
 						t = "\n\n" + t
@@ -502,6 +506,9 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 			cr.q, cr.cmd = nil, nil
 			cr.mu.Unlock()
 			lastErr, code = "", 0
+			cr.mu.Lock()
+			cr.ans = cut
+			cr.mu.Unlock()
 			if cut {
 				time.Sleep(1500 * time.Millisecond) // 끊은 실행이 대화 기록을 놓을 때까지
 			}
