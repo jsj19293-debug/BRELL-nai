@@ -466,7 +466,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.49';
+const VER='브렐 메신저 3.14.50';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -768,7 +768,7 @@ function renderTop(){
   $('#tper').textContent=g.role;
   if(g.tmp){const b=document.createElement('button');b.type='button';b.className='pill';b.style.cssText='border:1px solid #e0245e;color:#e0245e;cursor:pointer';const armed=window.__tArm&&window.__tArm.id===g.id&&Date.now()-window.__tArm.at<8000;b.textContent=armed?'한 번 더 누르면 삭제돼요':'🗑 방 삭제';b.onclick=()=>{if(!(window.__tArm&&window.__tArm.id===g.id&&Date.now()-window.__tArm.at<8000)){window.__tArm={id:g.id,at:Date.now()};b.textContent='한 번 더 누르면 삭제돼요';return}window.__tArm=null;const gr=rooms.get(g.id);const other=!g.p&&Object.keys(gr.th||{}).find(k=>k!==P&&(gr.th[k]||[]).length);if(other){delete gr.th[P];g.p=gr.p=other;save(gr);cur=null;$('#app').classList.remove('in');renderAll();return} // 다른 프로젝트에도 대화가 있는 예전 방: 이 프로젝트에서만 지운다
  rooms.delete(g.id);GROUPS.splice(GROUPS.indexOf(g),1);save(gr,true);cur=null;$('#app').classList.remove('in');renderAll()};$('#tchips').append(b)}
-  const b=g.members.some(id=>busy.has(id));
+  const b=g.members.some(id=>working(id));
   $('#send').textContent=busy.has(g.lead)?'이어서 보내기':'그룹에 보내기';$('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=true;
   $('#hint').textContent=`담당 ${l.name||''}이(가) 받아서 소속 부서장에게 나눠 맡겨요. 하는 도중의 결과가 이 방에 실시간으로 올라와요 · 계정 ${acct()}`;
   return;
@@ -781,7 +781,7 @@ function renderTop(){
  {const ao=$('#mode option[value=app]');if(ao)ao.textContent=appState==='none'?'Claude 앱 (이 PC에 없음)':'Claude 앱';}
  const mode=r.mode||'chat',b=busy.has(r.id),pj=proj();
  $('#send').textContent=mode==='app'?'복사하고 앱 열기':b?'이어서 보내기':mode==='cli'?'PC로 보내기':'보내기';
- $('#send').disabled=false;$('#stop').hidden=!b;$('#logrep').hidden=mode!=='app';
+ $('#send').disabled=false;$('#stop').hidden=!(b||working(r.id));$('#logrep').hidden=mode!=='app';
  const h=$('#hint');
  if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
  else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pfold(pj)} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
@@ -1927,7 +1927,14 @@ $('#send').onclick=()=>send();
  $('#fsz').addEventListener('click',e=>{const b=e.target.closest('button[data-fs]');if(b)setFs(fs+(+b.dataset.fs))});}
 $('#pvx').onclick=()=>$('#pvdlg').classList.remove('on');
 $('#pvre').onclick=()=>{if(!pvLast)return;if(pvLast.code)openJsx(pvLast.code,pvLast.title);else openPv(pvLast.title,pvLast.html)};
-$('#stop').onclick=()=>{busy.get(cur)?.kill()};
+/* 멈추기: 개인방이면 그 부서장, 단톡방이면 그 방에서 일하는 사람 전부. 이 화면에서 띄운 실행이 아니어도(다른 화면·다시 켠 뒤) 메신저에 직접 알려서 끄고, 그 아래 돌던 스크립트까지 끈다 */
+function stopRoom(id){const t=rooms.get(id);if(!t)return false;const was=working(id);
+ busy.get(id)?.kill();
+ if(LOCAL&&canPC())fetch('/api/cli/stop',{method:'POST',body:JSON.stringify({room:id})}).then(x=>x.json()).then(j=>{if(!busy.has(id)&&t.run){delete t.run;save(t)}RUNS.delete(id);renderAll()}).catch(()=>{});
+ save(t);return was}
+$('#stop').onclick=()=>{const r=rooms.get(cur);if(!r)return;const g=G(r);
+ if(g){const ids=[...new Set([...g.members,g.lead])].filter(id=>working(id));ids.forEach(stopRoom);note(ids.length?'⏹ 멈췄어요: '+ids.map(id=>rooms.get(id)?.name).join(', '):'지금 이 방에서 일하는 사람이 없어요');renderAll();return}
+ stopRoom(cur);note('⏹ '+r.name+' 멈췄어요')};
 $('#mode').onchange=e=>{const r=rooms.get(cur);if(!r)return;r.mode=e.target.value;save(r);renderTop()};
 $('#text').addEventListener('input',grow);
 $('#text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});

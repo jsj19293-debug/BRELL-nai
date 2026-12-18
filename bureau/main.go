@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.49"
+const version = "브렐 메신저 3.14.50"
 
 var (
 	lastPing = time.Now()
@@ -214,7 +214,7 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 입력을 열어 두고, 일하는 중에 대표님이 더 보낸 말은 /api/cli/inject로 이어 넣는다.
-	lr := &liveRun{w: stdin}
+	lr := &liveRun{w: stdin, cmd: cmd}
 	lr.send(q.Prompt)
 	if q.Room != "" {
 		liveMu.Lock()
@@ -457,6 +457,7 @@ func main() {
 	})
 	mux.HandleFunc("/api/cli", handleCLI)
 	mux.HandleFunc("/api/cli/inject", handleInject)
+	mux.HandleFunc("/api/cli/stop", handleStop)
 	mux.HandleFunc("/api/version", handleVersion)
 	mux.HandleFunc("/api/limits", handleLimits)
 	mux.HandleFunc("/api/ctx", handleCtx)

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"sync"
@@ -16,6 +17,7 @@ import (
 type liveRun struct {
 	mu     sync.Mutex
 	w      io.WriteCloser
+	cmd    *exec.Cmd // 멈추기: 다른 화면에서 눌러도 이 실행을 끈다
 	closed bool
 	t      *time.Timer
 	sent   int       // 넣은 대표님 말 수
@@ -89,6 +91,42 @@ func (l *liveRun) activity(result, text bool) {
 		}
 		l.t = time.AfterFunc(wait, l.close)
 	}
+}
+
+// 멈추기: 그 부서장의 실행(Claude·GPT)과 그 아래에서 돌던 프로세스까지 끈다. 어느 화면에서 눌러도 된다.
+func handleStop(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Room string `json:"room"`
+	}
+	if r.Method != "POST" || json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&q) != nil || q.Room == "" {
+		http.Error(w, "bad", 400)
+		return
+	}
+	n := 0
+	liveMu.Lock()
+	lr := liveRuns[q.Room]
+	liveMu.Unlock()
+	if lr != nil && lr.cmd != nil {
+		lr.close()
+		killTree(lr.cmd)
+		n++
+	}
+	codexMu.Lock()
+	c := codexRuns[q.Room]
+	codexMu.Unlock()
+	if c != nil {
+		c.mu.Lock()
+		c.closed, c.q = true, nil
+		cmd := c.cmd
+		c.mu.Unlock()
+		if cmd != nil {
+			killTree(cmd)
+		}
+		n++
+	}
+	wlog("멈추기 %s 끈 실행=%d", q.Room, n)
+	w.Header().Set("Content-Type", "application/json")
+	fmt.Fprintf(w, `{"ok":true,"stopped":%d}`, n)
 }
 
 func handleInject(w http.ResponseWriter, r *http.Request) {
