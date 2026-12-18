@@ -460,3 +460,48 @@ func handleBackupLoad(w http.ResponseWriter, r *http.Request) {
 }
 
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
+
+// 세션을 이어 갈 때, 그 세션 기록이 지금 작업 폴더 쪽에 없고 다른 폴더 쪽(예전 작업 폴더)에만 있으면
+// 지금 작업 폴더 쪽으로 복사해 둔다. 작업 폴더가 바뀌어도(3.14.33 프로젝트별 폴더) 하던 대화·기억을 그대로 이어 간다.
+func ensureSessionHere(acct int, cwd, sid string) {
+	cd := claudeDirs()["1"]
+	if d := acctDir(acct); d != "" {
+		cd = d
+	}
+	root := filepath.Join(cd, "projects")
+	dst := filepath.Join(root, claudeSlug(cwd), sid+".jsonl")
+	if _, err := os.Stat(dst); err == nil {
+		return
+	}
+	best, size := "", int64(-1)
+	ds, _ := os.ReadDir(root)
+	for _, d := range ds {
+		if !d.IsDir() {
+			continue
+		}
+		p := filepath.Join(root, d.Name(), sid+".jsonl")
+		if st, err := os.Stat(p); err == nil && st.Size() > size {
+			best, size = p, st.Size()
+		}
+	}
+	if best == "" {
+		return
+	}
+	in, err := os.Open(best)
+	if err != nil {
+		return
+	}
+	defer in.Close()
+	os.MkdirAll(filepath.Dir(dst), 0o755)
+	out, err := os.Create(dst + ".part")
+	if err != nil {
+		return
+	}
+	_, err = io.Copy(out, in)
+	out.Close()
+	if err != nil {
+		os.Remove(dst + ".part")
+		return
+	}
+	os.Rename(dst+".part", dst)
+}

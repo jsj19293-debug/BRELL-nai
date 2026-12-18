@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.41"
+const version = "브렐 메신저 3.14.42"
 
 var (
 	lastPing = time.Now()
@@ -172,6 +172,7 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	// 기본 사항은 시스템 프롬프트에 붙여서 어떤 방·어떤 일에서도, 대화가 정리된 뒤에도 빠지지 않게 한다
 	args = append(args, "--append-system-prompt-file", filepath.Join(cwd, ".brell-messenger", "basics.md"))
 	if q.Resume != "" && safeTok(q.Resume) {
+		ensureSessionHere(q.Account, cwd, q.Resume)
 		args = append(args, "--resume", q.Resume)
 	}
 	mu.Lock()
