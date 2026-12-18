@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
+	"unsafe"
 )
 
 func hide(c *exec.Cmd) {
@@ -135,4 +137,60 @@ func killStray(tunnel, reader bool) {
 	c := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", ps)
 	hide(c)
 	c.Run()
+}
+
+// 부서장 실행(Claude Code·Codex)을 메신저와 한 묶음(Job)으로 묶는다: 메신저가 꺼지면 같이 꺼진다.
+// 메신저가 다시 켜질 때 예전 실행이 남아 같은 부서장이 두 번 돌거나(김나희 두 번), 같은 GPT 대화를 두 곳이 잡는 일(active writer)을 막는다.
+var (
+	k32          = syscall.NewLazyDLL("kernel32.dll")
+	ntdll        = syscall.NewLazyDLL("ntdll.dll")
+	pCreateJob   = k32.NewProc("CreateJobObjectW")
+	pSetJobInfo  = k32.NewProc("SetInformationJobObject")
+	pAssignJob   = k32.NewProc("AssignProcessToJobObject")
+	pOpenProcess = k32.NewProc("OpenProcess")
+	pResume      = ntdll.NewProc("NtResumeProcess")
+	jobOnce      sync.Once
+	jobH         uintptr
+)
+
+func workJob() uintptr {
+	jobOnce.Do(func() {
+		h, _, _ := pCreateJob.Call(0, 0)
+		if h == 0 {
+			return
+		}
+		// JOBOBJECT_EXTENDED_LIMIT_INFORMATION (64비트: 144바이트), LimitFlags는 16바이트 뒤
+		var info [144]byte
+		const killOnClose = 0x2000
+		info[16] = byte(killOnClose & 0xff)
+		info[17] = byte(killOnClose >> 8)
+		if r, _, _ := pSetJobInfo.Call(h, 9, uintptr(unsafe.Pointer(&info[0])), uintptr(len(info))); r == 0 {
+			return
+		}
+		jobH = h
+	})
+	return jobH
+}
+
+func jobStart(c *exec.Cmd) error {
+	j := workJob()
+	if j == 0 {
+		return c.Start()
+	}
+	if c.SysProcAttr == nil {
+		c.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	c.SysProcAttr.CreationFlags |= 0x00000004 // CREATE_SUSPENDED: 묶기 전에 하위 실행이 먼저 뜨지 않게
+	if err := c.Start(); err != nil {
+		return err
+	}
+	h, _, _ := pOpenProcess.Call(0x0001|0x0100|0x0800, 0, uintptr(c.Process.Pid)) // TERMINATE|SET_QUOTA|SUSPEND_RESUME
+	if h != 0 {
+		pAssignJob.Call(j, h)
+		pResume.Call(h)
+		syscall.CloseHandle(syscall.Handle(h))
+		return nil
+	}
+	c.Process.Kill() // 멈춘 채로 둘 수 없으니 끄고 알린다 (거의 없는 경우)
+	return syscall.EINVAL
 }

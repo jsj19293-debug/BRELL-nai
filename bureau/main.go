@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.42"
+const version = "브렐 메신저 3.14.43"
 
 var (
 	lastPing = time.Now()
@@ -175,6 +175,10 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 		ensureSessionHere(q.Account, cwd, q.Resume)
 		args = append(args, "--resume", q.Resume)
 	}
+	if !waitRoomFree(q.Room) {
+		http.Error(w, "이 부서장은 이미 다른 화면에서 일하는 중이에요 (같은 부서장이 두 번 뜨지 않게 막았어요)", 409)
+		return
+	}
 	mu.Lock()
 	if updating {
 		mu.Unlock()
@@ -203,7 +207,7 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	}
 	var errBuf strings.Builder
 	cmd.Stderr = &limitWriter{b: &errBuf, n: 4000}
-	if err := cmd.Start(); err != nil {
+	if err := jobStart(cmd); err != nil {
 		http.Error(w, "Claude Code를 실행하지 못했어요: "+err.Error(), 500)
 		return
 	}

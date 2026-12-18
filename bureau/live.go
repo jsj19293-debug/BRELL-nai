@@ -111,3 +111,39 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 	}
 	io.WriteString(w, `{"ok":true}`)
 }
+
+// 같은 부서장(방)이 이미 돌고 있으면 새 실행을 바로 띄우지 않는다. 앞 실행이 마무리 중일 수 있어 10초까지 기다린다.
+func waitRoomFree(room string) bool {
+	if room == "" {
+		return true
+	}
+	for i := 0; i < 20; i++ {
+		liveMu.Lock()
+		a := liveRuns[room] != nil
+		liveMu.Unlock()
+		codexMu.Lock()
+		b := codexRuns[room] != nil
+		codexMu.Unlock()
+		if !a && !b {
+			return true
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return false
+}
+
+// 지금 이 PC에서 실제로 돌고 있는 부서장 (화면의 「작업 중」 표시가 실제와 어긋나지 않게)
+func runningRooms() []string {
+	out := []string{}
+	liveMu.Lock()
+	for k := range liveRuns {
+		out = append(out, k)
+	}
+	liveMu.Unlock()
+	codexMu.Lock()
+	for k := range codexRuns {
+		out = append(out, k)
+	}
+	codexMu.Unlock()
+	return out
+}

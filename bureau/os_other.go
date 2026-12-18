@@ -23,3 +23,4 @@ func openChromeExt()      {}
 func launchMonChrome(visible bool, u string) error { return os.ErrNotExist }
 func killStray(tunnel, reader bool)                {}
 func monProfileBusy() bool                         { return false }
+func jobStart(c *exec.Cmd) error { return c.Start() }

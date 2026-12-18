@@ -309,6 +309,10 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		http.Error(w, "GPT(Codex)가 이 PC에 없어요. 왼쪽 위 「GPT 연결」을 눌러 주세요", 500)
 		return
 	}
+	if !waitRoomFree(q.Room) {
+		http.Error(w, "이 부서장은 이미 다른 화면에서 일하는 중이에요 (같은 부서장이 두 번 뜨지 않게 막았어요)", 409)
+		return
+	}
 	mu.Lock()
 	if updating {
 		mu.Unlock()
@@ -347,6 +351,7 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 	}
 	prompt := q.Prompt
 	lastErr, code := "", 0
+	busyTry := 0
 	for {
 		args := []string{"exec", "--json", "--skip-git-repo-check", "-C", cwd}
 		if isRemote(r) {
@@ -367,7 +372,7 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		}
 		var errBuf strings.Builder
 		cmd.Stderr = &limitWriter{b: &errBuf, n: 4000}
-		if err := cmd.Start(); err != nil {
+		if err := jobStart(cmd); err != nil {
 			out(map[string]any{"type": "__exit", "code": -1, "err": "GPT(Codex)를 실행하지 못했어요: " + err.Error()})
 			return
 		}
@@ -473,6 +478,13 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		if r.Context().Err() != nil {
 			break
 		}
+		// 같은 GPT 대화를 아직 다른 실행이 잡고 있으면(막 끊은 실행이 덜 꺼짐 등) 잠깐 기다렸다 같은 말로 다시 붙는다
+		if tid != "" && strings.Contains(lastErr+errBuf.String(), "active writer") && busyTry < 20 {
+			busyTry++
+			time.Sleep(3 * time.Second)
+			lastErr, code = "", 0
+			continue
+		}
 		// 일하는 중에 들어온 말이 있으면 같은 세션으로 바로 이어 간다
 		cr.mu.Lock()
 		cut := cr.cut
@@ -482,11 +494,14 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 				prompt = q.Prompt + "\n\n" + prompt
 			}
 			if cut {
-				prompt = "(대표님 말이 와서 하던 차례를 여기서 끊었다. 아래 말부터 읽고 답한 뒤, 필요하면 하던 일을 이어서 한다.)\n\n" + prompt
+				prompt = "(대표님 긴급 말이 와서 하던 차례를 여기서 잠깐 멈췄다. 아래 말부터 읽고 한두 줄로 답한 뒤, 하던 일을 끝까지 마저 한다. 하던 일은 버리지 않는다.)\n\n" + prompt
 			}
 			cr.q, cr.cmd = nil, nil
 			cr.mu.Unlock()
 			lastErr, code = "", 0
+			if cut {
+				time.Sleep(1500 * time.Millisecond) // 끊은 실행이 대화 기록을 놓을 때까지
+			}
 			continue
 		}
 		cr.closed, cr.cmd = true, nil

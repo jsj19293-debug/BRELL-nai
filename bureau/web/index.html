@@ -203,6 +203,8 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 .stk{width:128px;height:128px;border-radius:18px;object-fit:cover;object-position:50% 15%;border:1px solid var(--line);background:#fff;display:block}
 .m{padding:11px 15px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs,15.5px);width:fit-content;max-width:100%}
 .bot .m{background:var(--card);border:1px solid var(--line);border-top-left-radius:6px}
+.bot.askme .m{border:2px solid #e0245e;box-shadow:0 0 0 3px #e0245e22}
+.bot.askme .m::after{content:'🙋 대표님을 불렀어요';display:block;margin-top:8px;font-size:12px;font-weight:700;color:#e0245e}
 .me{align-self:flex-end;max-width:min(640px,82%)}
 .me .m{background:var(--me);color:#fff;border-top-right-radius:6px;margin-inline-start:auto}
 .relay .m{background:transparent;border:1.5px dashed var(--lav);color:var(--ink)}
@@ -464,7 +466,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.42';
+const VER='브렐 메신저 3.14.43';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -510,6 +512,9 @@ const rooms=new Map(DEF.map(r=>[r.id,structuredClone(r)]).concat(GROUPS.map(g=>[
 const G=r=>r&&r.type==='group'?GROUPS.find(x=>x.id===r.id):null;
 const projs=new Map([['base',{id:'base',name:'기본',link:'',folder:'',memo:''}],['kchat',{id:'kchat',name:'캐챗제작',link:'https://claude.ai/project/01a24dbb-e1f0-713b-ba50-e69a071e6e5a',folder:'~/캐챗제작',memo:''}],['ibyeol',{id:'ibyeol',name:'이별게임',link:'https://claude.ai/project/01a24537-9157-7322-a279-cc3f9f96074f',folder:'~/이별게임',memo:''}],['arcana',{id:'arcana',name:'아르카나 프로젝트',link:'https://claude.ai/project/01a18dc5-1614-768b-bb4a-73388a03c0c3',folder:'~/아르카나_프로젝트',memo:''}],['heum',{id:'heum',name:'흠ㅁ흠',link:'https://claude.ai/project/01a25019-4dc5-728a-840d-53882309771b',folder:'~/흠ㅁ흠',memo:''}],['miyeon',{id:'miyeon',name:'미연시 게임물',link:'https://claude.ai/project/01a22524-5d91-76b4-88ae-546bed18dc71',folder:'~/미연시_게임물',memo:''}],['netora',{id:'netora',name:'네토라세 3인 조교물',link:'https://claude.ai/project/01a21381-b015-777d-92a0-ad748a98352e',folder:'~/네토라세_3인_조교물',memo:''}],['sojae',{id:'sojae',name:'소재구상',link:'https://claude.ai/project/01a23317-2d96-7204-aa4c-bea1689fead1',folder:'~/소재구상',memo:''}],['jogyo',{id:'jogyo',name:'조교물',link:'https://claude.ai/project/01a21321-33ca-7450-a760-0058d7f1d3d1',folder:'~/조교물',memo:''}],['mahou',{id:'mahou',name:'마법소녀물',link:'https://claude.ai/project/01a1fcae-8e51-76bf-ae21-89438a370a05',folder:'~/마법소녀물',memo:''}],['yeogwan',{id:'yeogwan',name:'여관경영',link:'https://claude.ai/project/01a20610-e1cf-724a-99ff-19831b691aa2',folder:'~/여관경영',memo:''}],['esports',{id:'esports',name:'E스포츠 아카데미',link:'https://claude.ai/project/01a1f9ae-9b9a-7485-b71d-1baec07832d3',folder:'~/E스포츠_아카데미',memo:''}]]);
 const busy=new Map(),writing=new Set(),again=new Set(),refCache=new Map();
+let RUNS=new Set(); // 메신저(PC)에서 실제로 돌고 있는 부서장 — 다른 화면에서 돌려도 「작업 중」이 뜨게
+const DIR=new Map(); // 비서가 일을 넘긴 사람들 (작업 지시 중 표시)
+const working=id=>busy.has(id)||RUNS.has(id);
 let cur=null,filter='all',db=null,col=null,pcol=null,uid=null,sample=null,desk=null,stamp=null,editing=null,newAv=null,delArm=false,refsSynced='';
 const LS='bsm3-rooms',LSP='bsm3-projs',LSC='bsm3-cur',LSPC='bsm2-pc';
 let P='kchat';try{P=localStorage.getItem(LSC)||'kchat'}catch(e){}
@@ -520,7 +525,7 @@ const SK=r=>P+(r&&isGpt(r)?'#gpt':acct()===2?'#2':''); // GPT 세션은 Claude �
 const acLabel=(m,w)=>m.via==='cli'&&m.acct?(isGpt(w)?'GPT 계정1':'Claude 계정'+m.acct):''; // 이 답을 어느 계정으로 했는지
 // 성 빼고 부르기(「혜영아」): 성을 뺀 이름이 다른 부서장과 겹치면 성까지 불러야 한다 (박혜영·이혜영)
 const giv=x=>{const n=x?.name||'';if(n.length<3)return '';const g=n.slice(1);return [...rooms.values()].some(y=>y!==x&&!G(y)&&y.name&&y.name.slice(1)===g)?'':g};
-const stat=id=>{const x=rooms.get(id);if(!x)return '';if(x.rest)return '🟢 휴식 중';if(busy.has(id)){const e=(String(last(x)?.t||'').match(/\[작업\s?중\s*[-–:·]?\s*([^\]\n]*)\]/)||[])[1];return '🔴 작업 중'+(e?.trim()?' · '+e.trim():'')}return '🔵 대기 중'}; // 계정 뒤 상태
+const stat=id=>{const x=rooms.get(id);if(!x)return '';if(x.rest)return '🟢 휴식 중';{const d=DIR.get(id);if(d){for(const t of [...d])if(!working(t)&&!rooms.get(t)?.q?.length)d.delete(t);if(d.size)return '🟣 작업 지시 중 · '+[...d].map(t=>rooms.get(t)?.name).join(', ')}}if(working(id)){const e=(String(last(x)?.t||'').match(/\[작업\s?중\s*[-–:·]?\s*([^\]\n]*)\]/)||[])[1];return '🔴 작업 중'+(e?.trim()?' · '+e.trim():'')}return '🔵 대기 중'}; // 계정 뒤 상태
 const meh=t=>!strip(t||'').replace(/[\s.。…·,!?~\-]/g,''); // 「.」같이 빈 답
 function setAcct(n){pc.account=n===2?2:1;try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}localSave();renderAcct();renderTop()}
 const proj=()=>projs.get(P)||projs.get('base');
@@ -616,7 +621,7 @@ function shRelayRun(items){
 async function shPoll(){
  if(document.hidden&&REMOTE)return;
  try{const j=await (await fetch('/api/share?c='+SHC,{cache:'no-store'})).json();
-  shPC=!!j.pc;
+  shPC=!!j.pc;{const nr=new Set(j.runs||[]);if([...nr].join()!==[...RUNS].join()){RUNS=nr;renderAll()}}
   if(j.relay?.length&&!REMOTE)shRelayRun(j.relay);
   if(j.rev&&String(j.rev)!==shRev&&!lsT)await shMerge();
   shLiveApply(j.live)}catch(x){}}
@@ -807,13 +812,14 @@ function md(src){
  return html;
 }
 function setBody(d,text,rich){if(rich){d.classList.add('md');d.innerHTML=md(text).replace(/\[작업\s?중[^\]<\n]*\]/g,'<span class="wk">$&</span>')}else{d.classList.remove('md');d.textContent=text}}
+const askMe=t=>/대표님[^\n]{0,160}?(\?|정해\s?주세요|골라\s?주세요|결정해|확인해\s?주세요|될까요|할까요|알려\s?주세요|말씀해\s?주세요|주시면|해 ?주세요)/.test(String(t||'').slice(-1500)); // 부서장이 대표님을 부르는 말(질문·결정 요청)
 function bubble(r,m){
  const w=document.createElement('div');
  if(m.mem){w.style.cssText='margin:10px auto;padding:8px 14px;border-radius:12px;background:#e0245e14;border:1px solid #e0245e55;text-align:center;max-width:520px;font-size:14px;white-space:pre-wrap';w.textContent=String(m.t||'').replace(/^\[방 인원 변경 · ([^\]]+)\] /,'👥 $1: ');return w} // 방 인원 변경 알림
  const grp=!!G(r);
  const peer=m.r==='peer',bot=m.r==='bot'||peer;
  const who=(peer||grp&&m.from)?(rooms.get(m.from)||{name:'다른 부서장',color:'#8a7fb8'}):r;
- w.className=(bot?'g bot':'me')+(peer?' peer':'')+(m.relay?' relay':'')+(m.err?' err':'')+(m.pending?' pending':'')+(m.queued?' queued':'');
+ w.className=(bot?'g bot':'me')+(peer?' peer':'')+(m.relay?' relay':'')+(m.err?' err':'')+(m.pending?' pending':'')+(m.queued?' queued':'')+(bot&&!peer&&!m.pending&&!m.err&&askMe(m.t)?' askme':'');
  const d=document.createElement('div');d.className='m';
  setBody(d,m.err||(peer?m.t:shown(m)),bot&&!m.err);
  if(m.att?.length){const a=document.createElement('div');a.className='att';for(const x of m.att){if(x.img){const b=document.createElement('button');b.type='button';b.title=x.name;const im=document.createElement('img');im.alt=x.name;im.loading='lazy';im.src=fileUrl(x.path);b.append(im);b.onclick=()=>openImg(fileUrl(x.path),x.name,{card:'orig'});a.append(b)}else{const sp=document.createElement('span');sp.className='f';sp.textContent='📄 '+x.name;a.append(sp)}}d.append(a)}
@@ -1548,6 +1554,7 @@ function deliver(from,h,hop,ctx){
   M(gr).push({r:'peer',from:from.id,to:t.id,t:h.t,at:Date.now()});save(gr);
   const lead=rooms.get(g.lead);
   body=`[${g.name} 그룹 일 · ${from.name}이 맡김]\n${h.t}\n\n지금까지 ${g.name} 단톡방:\n${groupLog(ctx.g)}\n\n같은 방: ${g.members.map(id=>{const x=rooms.get(id);return x.name+(busy.has(id)?'(작업 중'+(x.doing?': '+x.doing:'')+')':'')}).join(', ')}.\n${gliveHow(g)}\n하는 도중 중요한 결과가 나오면 답에 바로 적는다(단톡방에 실시간으로 보인다). 끝나면 결과를 [[보고]] 블록으로 낸다. 메신저가 방 사람들 보고를 모아 두었다가 모두 끝나면 담당 ${lead.name}에게 넘기고, 담당이 하나로 묶어 한 번만 보고한다. 보고서를 [[전달]]로 따로 돌려보내지 않는다.`}
+ if(SECS.includes(from.id)){(DIR.get(from.id)||DIR.set(from.id,new Set()).get(from.id)).add(t.id)}
  if(busy.has(t.id)&&SECS.includes(from.id)){pushWork(t,`[${from.name}이 넘김 · 일하는 중에 받음] 하던 일은 버리지 않는다. 하던 일과 같이 할 수 있으면 읽으면서 이어서 하고, 아니면 잠깐 멈춰 한두 줄로 답한 뒤 하던 일을 끝까지 마저 한다. 대표님 말을 기다리며 멈추지 않는다.\n`+body,hop,ctx,false);return t.name} // 비서(문하린·빙채령)가 부르면 긴급
  if(busy.has(t.id))(t.q||(t.q=[])).push({body,hop,ctx});
  else ask(t,body,hop,ctx);
@@ -1782,13 +1789,14 @@ function send2(r,text,att){
   const called=g.members.filter(id=>!mw.add.includes(id)).filter(id=>{const n=rooms.get(id)?.name||'';return n&&(text.includes(n)||(giv(rooms.get(id))&&new RegExp(giv(rooms.get(id))+'(아|야|씨|님|은|는|이|가|에게|한테|도|\\s|[,.?!]|$)').test(text)))});
   // 작업 중인 사람·휴식 중인 사람은 불러도 받지 않는다 (긴급만 끊고 답한다)
   const skip=id=>{const x=rooms.get(id);return !x||(x.rest&&!ug)}; // 작업 중인 사람도 버리지 않고 받는다(끊지 않고 이어 넣기). 휴식 중인 사람만 안 받는다
-  if(called.length){bm.to=called;save(r);const sk=called.filter(id=>rooms.get(id)?.rest&&!ug);called.filter(id=>!sk.includes(id)).forEach(id=>groupDirect(g,rooms.get(id),text+attNote(att),ug));if(sk.length)note(sk.map(id=>rooms.get(id)?.name+'(휴식 중)').join(', ')+'은(는) 안 받아요. 부르려면 /긴급');return} // 이름 불린 사람만 답한다 (작업 중이어도 이름을 부르면 답한다)
+  if(called.length){bm.to=called;save(r);called.forEach(id=>{const x=rooms.get(id);if(x?.rest){delete x.rest;save(x);note('🔵 '+x.name+' 휴식 끝 · 대기 중')}});const sk=[];called.filter(id=>!sk.includes(id)).forEach(id=>groupDirect(g,rooms.get(id),text+attNote(att),ug));if(sk.length)note(sk.map(id=>rooms.get(id)?.name+'(휴식 중)').join(', ')+'은(는) 안 받아요. 부르려면 /긴급');return} // 이름 불린 사람만 답한다 (작업 중이어도 이름을 부르면 답한다)
   {const sk=g.members.filter(skip);if(sk.length)note(sk.map(id=>rooms.get(id)?.name+'(휴식 중)').join(', ')+'은(는) 안 받아요. 부르려면 /긴급')}
   if(!skip(g.lead))groupOrder(g,'대표님',text+attNote(att),0,null,ug);
   g.members.filter(id=>id!==g.lead&&!skip(id)).forEach(id=>{const t=rooms.get(id);if(!t)return;
    pushWork(t,`[${g.name} 단톡방 · 대표님이 모두에게]\n${text+attNote(att)}\n\n같은 방: ${g.members.map(i=>rooms.get(i)?.name+(i===g.lead?'(담당)':'')).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n단톡방이다. 대표님 말에 네 입장에서 바로 짧게 답한다(알아들은 것, 네가 할 몫, 막히는 것). 일 나누기는 담당 ${rooms.get(g.lead)?.name}이 하니, 네 몫이 분명할 때만 바로 시작하고 아니면 담당이 [[전달]]로 줄 때까지 기다린다. 남의 몫을 하지 않는다.`,0,{g:g.id},ug)});
   return}
  {const lg=GROUPS.find(x=>x.id===r.leftG)||null,ng=GROUPS.find(x=>x.name&&text.replace(/\s/g,'').includes(x.name.replace(/\s/g,'')));const tg=ng||lg;if(tg&&!tg.members.includes(r.id)&&![...rooms.values()].some(x=>!G(x)&&x.id!==r.id&&x.name&&(text.includes(x.name)||(giv(x)&&text.includes(giv(x)))))&&/(들어와|들어오|들어가|합류|돌아와|돌아가)/.test(text)&&!/(지\s*마|말고|말라|마라|아니)/.test(text)){const ch=memberChange(tg,[r.id],[],'대표님');if(ch.length){note(ch.join(' · '));r.unread=false;M(r).push({r:'me',t:text,at:Date.now()});$('#text').value='';grow();save(r);renderAll();return}}} // 개인톡에서 「들어와」면 마지막에 나간 방(또는 말한 방)으로 다시 넣는다
+ if(r.rest){delete r.rest;note('🔵 '+r.name+' 휴식 끝 · 대기 중')} // 개인톡으로 직접 부르면 휴식이 풀린다
  const mode=r.mode||'chat';
  if(mode==='app'){
   navigator.clipboard?.writeText(appText(r,text)).catch(()=>{});

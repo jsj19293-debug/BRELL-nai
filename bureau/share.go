@@ -111,6 +111,9 @@ func handleShare(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out := map[string]any{"rev": shRev, "pc": time.Since(shPCSeen) < 10*time.Second, "live": live}
+	shMu.Unlock()
+	out["runs"] = runningRooms()
+	shMu.Lock()
 	if !remote && len(shRelay) > 0 {
 		out["relay"] = shRelay
 		shRelay = nil
