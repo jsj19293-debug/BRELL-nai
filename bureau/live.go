@@ -2,7 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"net/http"
 	"strconv"
 	"sync"
@@ -91,7 +94,12 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad", 400)
 		return
 	}
+	head := []rune(q.Text)
+	if len(head) > 40 {
+		head = head[:40]
+	}
 	if handled, ok := codexInject(q.Room, q.Text, q.Urgent); handled { // GPT 부서장
+		wlog("넣기 %s GPT 긴급=%v 결과=%v · %s", q.Room, q.Urgent, ok, string(head))
 		if !ok {
 			http.Error(w, "지금 일하는 중이 아니에요", 409)
 			return
@@ -105,7 +113,9 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 	if lr != nil && q.Urgent {
 		lr.interrupt()
 	}
-	if lr == nil || !lr.send(q.Text) {
+	ok := lr != nil && lr.send(q.Text)
+	wlog("넣기 %s Claude 긴급=%v 실행중=%v 결과=%v · %s", q.Room, q.Urgent, lr != nil, ok, string(head))
+	if !ok {
 		http.Error(w, "지금 일하는 중이 아니에요", 409)
 		return
 	}
@@ -146,4 +156,22 @@ func runningRooms() []string {
 	}
 	codexMu.Unlock()
 	return out
+}
+
+// 메신저 기록: 부서장에게 말이 실제로 들어갔는지(이어 넣기·긴급·실패) 남긴다. 원인 확인용, 1MB 넘으면 새로 쓴다.
+var wlogMu sync.Mutex
+
+func wlog(format string, a ...any) {
+	wlogMu.Lock()
+	defer wlogMu.Unlock()
+	p := filepath.Join(dataDir(), "work.log")
+	if st, err := os.Stat(p); err == nil && st.Size() > 1<<20 {
+		os.Rename(p, p+".old")
+	}
+	f, err := os.OpenFile(p, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, time.Now().Format("01-02 15:04:05 ")+format+"\n", a...)
 }

@@ -309,7 +309,9 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		http.Error(w, "GPT(Codex)가 이 PC에 없어요. 왼쪽 위 「GPT 연결」을 눌러 주세요", 500)
 		return
 	}
+	wlog("시작 %s GPT resume=%v", q.Room, q.Resume != "")
 	if !waitRoomFree(q.Room) {
+		wlog("거절 %s 이미 실행 중", q.Room)
 		http.Error(w, "이 부서장은 이미 다른 화면에서 일하는 중이에요 (같은 부서장이 두 번 뜨지 않게 막았어요)", 409)
 		return
 	}
@@ -481,6 +483,7 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		// 같은 GPT 대화를 아직 다른 실행이 잡고 있으면(막 끊은 실행이 덜 꺼짐 등) 잠깐 기다렸다 같은 말로 다시 붙는다
 		if tid != "" && strings.Contains(lastErr+errBuf.String(), "active writer") && busyTry < 20 {
 			busyTry++
+			wlog("GPT active writer %s %d번째 다시 붙기", q.Room, busyTry)
 			time.Sleep(3 * time.Second)
 			lastErr, code = "", 0
 			continue
