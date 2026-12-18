@@ -204,7 +204,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 .m{padding:11px 15px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs,15.5px);width:fit-content;max-width:100%}
 .bot .m{background:var(--card);border:1px solid var(--line);border-top-left-radius:6px}
 .bot.askme .m{border:2px solid #e0245e;box-shadow:0 0 0 3px #e0245e22}
-.bot.askme .m::after{content:'🙋 대표님을 불렀어요';display:block;margin-top:8px;font-size:12px;font-weight:700;color:#e0245e}
+.bot.askme .m::after{content:'🙋 대표님 답을 기다려요 (허락 기다림)';display:block;margin-top:8px;font-size:12px;font-weight:700;color:#e0245e}
 .me{align-self:flex-end;max-width:min(640px,82%)}
 .me .m{background:var(--me);color:#fff;border-top-right-radius:6px;margin-inline-start:auto}
 .relay .m{background:transparent;border:1.5px dashed var(--lav);color:var(--ink)}
@@ -466,7 +466,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.46';
+const VER='브렐 메신저 3.14.47';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -647,7 +647,7 @@ function note(t){$('#note').textContent=t}
 const last=r=>{const ms=M(r);for(let i=ms.length-1;i>=0;i--)if(!ms[i].pending)return ms[i];return null};
 const strip=t=>(t||'').replace(/^\s*\[\[감정\s*[:：]\s*[^\]]*\]\]\s*/,'');
 const HB=/\[\[전달\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/전달\]\]|$)/g;
-const shown=m=>strip(m.t).replace(HB,'').replace(JB,'').replace(GB,'').replace(TB,'').replace(RB,'').replace(MB,'').replace(NPB,'').replace(/\[\[공용복사[^\]]*\]\]/g,'').replace(/\[\[\/?인계\]\]/g,'').split('[[선택]]')[0].trim();
+const shown=m=>strip(m.t).replace(HB,'').replace(JB,'').replace(GB,'').replace(TB,'').replace(RB,'').replace(MB,'').replace(/\[\[\/?허락\]\]/g,'').replace(NPB,'').replace(/\[\[공용복사[^\]]*\]\]/g,'').replace(/\[\[\/?인계\]\]/g,'').split('[[선택]]')[0].trim();
 const MB=/\[\[인원\s*[:：]\s*([^\]]+)\]\]([\s\S]*?)(?:\[\[\/인원\]\]|$)/g; // 문하린이 방 인원을 실제로 넣고 뺀다
 const JB=/\[\[짬처리\]\]([\s\S]*?)(?:\[\[\/짬처리\]\]|$)/g;
 const parseJjam=t=>[...(t||'').matchAll(JB)].map(x=>x[1].trim()).filter(Boolean);
@@ -815,7 +815,7 @@ function md(src){
  return html;
 }
 function setBody(d,text,rich){if(rich){d.classList.add('md');d.innerHTML=md(text).replace(/\[작업\s?중[^\]<\n]*\]/g,'<span class="wk">$&</span>')}else{d.classList.remove('md');d.textContent=text}}
-const askMe=t=>/대표님[^\n]{0,160}?(\?|정해\s?주세요|골라\s?주세요|결정해|확인해\s?주세요|될까요|할까요|알려\s?주세요|말씀해\s?주세요|주시면|해 ?주세요)/.test(String(t||'').slice(-1500)); // 부서장이 대표님을 부르는 말(질문·결정 요청)
+const askMe=t=>{const x=String(t||'');return /\[\[허락\]\]/.test(x)||/(대표님[^\n]{0,160}?(\?|정해\s?주세요|골라\s?주세요|결정해|확인해\s?주세요|될까요|할까요|알려\s?주세요|말씀해\s?주세요|주시면|하시면|해 ?주세요)|(라고|이라고|다고|만) ?(하시면|말씀하시면|해 ?주시면)|허락(해 ?주|을 ?기다|이 ?필요|받)|승인(해 ?주|을 ?기다)|기다리겠습니다|기다릴게)/.test(x.slice(-1500))}; /* 부서장이 대표님 답·허락을 기다리는 말 */
 function bubble(r,m){
  const w=document.createElement('div');
  if(m.mem){w.style.cssText='margin:10px auto;padding:8px 14px;border-radius:12px;background:#e0245e14;border:1px solid #e0245e55;text-align:center;max-width:520px;font-size:14px;white-space:pre-wrap';w.textContent=String(m.t||'').replace(/^\[방 인원 변경 · ([^\]]+)\] /,'👥 $1: ');return w} // 방 인원 변경 알림
@@ -1325,6 +1325,10 @@ function teamText(r){return [...rooms.values()].filter(x=>x.id!==r.id&&!x.delete
 function teamNow(r){const a=[...rooms.values()].filter(x=>x.id!==r.id&&busy.has(x.id)).map(x=>`${x.name}(${x.dept}) 작업 중${x.doing?': '+x.doing:''}`);return a.length?`[지금 팀 상황] ${a.join(' / ')}`:''}
 const HAND=r=>`# 대표님 말이 최우선
 대표님 말은 언제나 하던 일보다 먼저다. 일하는 중에 대표님 말이 들어오면 하던 일을 멈추고 그 말부터 읽고 바로 대답·반영한다. 대표님 말을 두고 하던 일만 계속하지 않는다. 대표님 지시와 하던 계획이 부딪히면 대표님 지시를 따른다.
+대표님이 이미 시킨 일은 끝까지 한다. 그 일 범위 안의 다음 단계(검수·수정·시험·다음 사람에게 넘기기)는 허락을 다시 묻지 않고 바로 이어서 한다. 「~라고 하시면 시작하겠습니다」, 「허락해 주시면 하겠습니다」처럼 이미 시킨 일을 허락 기다리기로 바꿔서 차례를 끝내지 않는다. 일을 나눠 맡긴 사람(비서·방 담당)은 넘긴 일의 답이 오면 받아서 확인하고 다음 지시를 바로 이어 가며, 시킨 일이 전부 끝날 때까지 지시를 멈추지 않는다.
+대표님만 정할 수 있는 것(방향 선택, 돈·계정·삭제처럼 되돌릴 수 없는 것, 지시가 서로 부딪히는 것) 때문에 더 못 갈 때만 멈춘다. 그때는 답 맨 끝에 [[허락]] 대표님께 묻는 것 한 줄 [[/허락]] 블록을 붙인다. 이 블록이 있어야 메신저가 「대표님 답을 기다리는 말」로 테두리를 쳐서 보여 준다. 기다릴 것이 없으면 붙이지 않는다.
+주소(URL)·파일 경로·파일 이름·수치·날짜 같은 사실은 직접 확인한 것만 답한다. 기억이나 방 설명에 적힌 것을 그대로 옮기지 않고, 답하기 전에 파일을 열거나 접속해서 확인한다. 「한두 줄로 바로 답한다」는 짧게 쓰라는 뜻이지 확인을 건너뛰라는 뜻이 아니다. 확인하지 못한 것은 「확인 안 됨」이라고 적는다.
+일을 시작하거나 넘길 때는 예상 걸리는 시간을 한 줄로 적는다(예: 「예상 10분」). 예상보다 길어지면 그때 한 줄로 알린다.
 대표님이 하지 않은 말을 「대표님 지시」라고 지어내서 전하지 않는다. 방 인원은 대표님이 시킨 대로만 바꾼다. 대표님이 누구를 빼라고 하면 문하린·빙채령이 [[인원:방 이름]] 블록으로 바로 빼고, 다른 부서장은 직접 못 바꾸니 비서에게 넘긴다.
 
 # 같은 팀 부서장 (모두 이 메신저에 있고, 각자 동시에 일한다)
@@ -1647,12 +1651,14 @@ function memberWords(g,text){
  }
  return {add,del,only};
 }
+/* 방 설명은 80자까지. 주소(URL) 중간에서 잘리면 틀린 주소가 되므로 잘린 주소는 통째로 뺀다 */
+const roleCut=t=>{const x=String(t||'').replace(/\s+/g,' ');if(x.length<=80)return x;let c=x.slice(0,80);if(/\S/.test(x[80]||'')&&/https?:\/\/\S*$/.test(c))c=c.replace(/https?:\/\/\S*$/,'').trim();return c};
 function makeTmp(from,o,hop,me){
  const [nm,ms]=o.h.split(/[|｜]/);
  const mem=[...new Set(String(ms||'').split(/[,·、\s]+/).map(n=>findRoom(n)).filter(x=>x&&!G(x)).map(x=>x.id))]; // 문하린도 단톡방에 들어간다
  if(!mem.length)return '';
  const id='gt-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
- const g={id,name:(nm||'임시 방').trim().slice(0,30),members:mem,lead:mem[0],role:o.t.replace(/\s+/g,' ').slice(0,80),tmp:1,p:P};
+ const g={id,name:(nm||'임시 방').trim().slice(0,30),members:mem,lead:mem[0],role:roleCut(o.t),tmp:1,p:P};
  GROUPS.unshift(g);rooms.set(id,groupBase(id));rooms.get(id).p=P;
  const gr=rooms.get(id);M(gr).push(me?{r:'me',t:o.t,at:Date.now()}:{r:'peer',from:from.id,to:g.lead,t:o.t,at:Date.now()});gr.unread=!me;save(gr);
  groupOrder(g,me?'대표님':from.name,o.t,hop,me?null:from.name);
