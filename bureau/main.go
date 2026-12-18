@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.39"
+const version = "브렐 메신저 3.14.40"
 
 var (
 	lastPing = time.Now()
@@ -104,6 +104,8 @@ func syncRefs(cwd, projName, memo string) error {
 		return err
 	}
 	os.WriteFile(filepath.Join(root, "VERSION.txt"), []byte(version), 0o644)
+	bt, _ := basicsText()
+	os.WriteFile(filepath.Join(root, "basics.md"), []byte("# 브렐 기본 사항 (모든 프로젝트·모든 방·모든 부서 공통, 어떤 일을 하든 항상 먼저 지킨다)\n\n"+bt+"\n"), 0o644)
 	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n"+memo+"\n"+ctxIndex(cwd)), 0o644)
 }
 
@@ -167,6 +169,8 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	if !isRemote(r) {
 		args = append(args, "--chrome")
 	}
+	// 기본 사항은 시스템 프롬프트에 붙여서 어떤 방·어떤 일에서도, 대화가 정리된 뒤에도 빠지지 않게 한다
+	args = append(args, "--append-system-prompt-file", filepath.Join(cwd, ".brell-messenger", "basics.md"))
 	if q.Resume != "" && safeTok(q.Resume) {
 		args = append(args, "--resume", q.Resume)
 	}
@@ -448,6 +452,7 @@ func main() {
 	mux.HandleFunc("/api/version", handleVersion)
 	mux.HandleFunc("/api/limits", handleLimits)
 	mux.HandleFunc("/api/ctx", handleCtx)
+	mux.HandleFunc("/api/basics", handleBasics)
 	mux.HandleFunc("/api/attach", handleAttach)
 	mux.HandleFunc("/api/cdp", handleCdp)
 	mux.HandleFunc("/api/sync/req", handleSyncReq)
