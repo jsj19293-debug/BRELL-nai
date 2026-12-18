@@ -464,7 +464,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.36';
+const VER='브렐 메신저 3.14.37';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -760,7 +760,7 @@ function renderTop(){
   $('#hint').textContent=`담당 ${l.name||''}이(가) 받아서 소속 부서장에게 나눠 맡겨요. 하는 도중의 결과가 이 방에 실시간으로 올라와요 · 계정 ${acct()}`;
   return;
  }
- $('#tav').innerHTML=avHtml(r,false,m?.r==='bot'?m.emo:'기본');
+ $('#tav').innerHTML=avHtml(r,false,m?.r==='bot'?m.emo:'기본');{const tv=$('#tav');tv.style.cursor=busy.has(r.id)?'pointer':'';tv.title=busy.has(r.id)?'누르면 긴급 부르기':'';tv.onclick=busy.has(r.id)?()=>urgentCall(r):null}
  $('#tname').innerHTML=`${esc(r.name)}<small>${esc(r.dept)}${r.work?' · '+esc(r.work):''}</small>${isGpt(r)?'<span class="pill" style="background:#10a37f;color:#fff;font-weight:800">GPT</span>':''}`;
  $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+(r.cmds||[]).map(c=>`<span class="pill c">${esc(c)}</span>`).join('')+`<span class="pill">${esc(r.tone)}</span>`;
  $('#tper').textContent=[r.persona,r.role].filter(Boolean).join(' · ');
@@ -833,7 +833,7 @@ function bubble(r,m){
   if(peer){nm.innerHTML=`<b>${esc(who.name)}</b> → ${esc(m.to?rooms.get(m.to)?.name||'':r.name)} · ${grp?'맡김':'넘긴 일'}`}
   else{nm.textContent=who.name+(grp?' · '+(who.dept||''):'');{const al=acLabel(m,who);if(al){const em=document.createElement('em');em.textContent=al;nm.append(em)}
    if(who.id&&!G(who)&&[...M(r)].reverse().find(x=>x.r==='bot'&&(x.from||r.id)===who.id)===m){const sp=document.createElement('span');sp.className='stt';sp.textContent=stat(who.id);nm.append(sp)}}
-  if(grp&&who.id&&busy.has(who.id)){w.style.cursor='pointer';w.title='누르면 긴급 부르기';w.onclick=()=>urgentCall(who)}}
+  if(who.id&&!G(who)&&busy.has(who.id)){w.style.cursor='pointer';w.title='누르면 긴급 부르기 (하던 일을 멈추고 대표님께 먼저 답해요)';w.onclick=()=>urgentCall(who)}}
   c.append(nm);
   const src=full(who,e);
   if(!peer&&src&&m.emo&&m.emo!=='기본'&&!who.av){const im=document.createElement('img');im.className='stk';im.alt=r.name+' '+e;im.src=src;c.append(im)}
@@ -1546,7 +1546,12 @@ function deliver(from,h,hop,ctx){
  else ask(t,body,hop,ctx);
  return t.name;
 }
-function urgentCall(x){const ta=$('#text');ta.value='/긴급 '+x.name+' ';ta.focus();note(x.name+'에게 긴급으로 말해요: 하던 일을 잠깐 멈추고 먼저 답해요')}
+// 얼굴 누르기 = 긴급 부르기 (모든 부서장 · 개인방·단톡방 모두): 하던 일을 바로 끊고 대표님께 먼저 답하게 한다
+function urgentCall(x){if(!busy.has(x.id)){note(x.name+'은(는) 지금 일하는 중이 아니에요. 그냥 말하면 바로 답해요');return}
+ const g=lockedBy(x)||G(rooms.get(cur));
+ const body=`[긴급 · 대표님이 ${x.name}을(를) 부름]\n하던 일을 지금 잠깐 멈추고, 지금 무엇을 하고 있는지와 어디까지 했는지를 대표님께 한두 줄로 먼저 답한다. 그다음 대표님 말을 기다리거나 하던 일을 이어서 한다.`;
+ if(LOCAL&&canPC())fetch('/api/cli/inject',{method:'POST',body:JSON.stringify({room:x.id,text:body,urgent:true})}).then(r=>note(r.ok?'🔴 '+x.name+' 긴급 부르기: 하던 일을 멈추고 먼저 답해요':'긴급 부르기 실패: 지금 이어 넣을 수 없어요. 「멈추기」를 누르고 다시 보내 주세요')).catch(()=>note('긴급 부르기 실패: 메신저에 연결이 안 돼요'));
+ const ta=$('#text');if(g&&G(rooms.get(cur))){ta.value='/긴급 '+x.name+' ';}ta.focus()}
 function pushWork(t,body,hop,ctx,urg){
  if(!busy.has(t.id)){ask(t,body,hop,ctx);return}
  // 일하는 중이면 지금 하는 일에 바로 이어 넣는다 (안 되면 끝난 뒤 순서대로)
