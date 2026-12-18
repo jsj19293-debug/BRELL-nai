@@ -464,7 +464,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.38';
+const VER='브렐 메신저 3.14.39';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1574,8 +1574,8 @@ function groupOrder(g,fromName,text,hop,ret,urg){
 function memberChange(g,add,del,by){
  const gr=rooms.get(g.id);if(!gr)return [];
  const done=[];
- for(const id of add){if(g.members.includes(id)||!rooms.has(id)||G(rooms.get(id)))continue;g.members.push(id);done.push('➕ '+rooms.get(id).name+' 들어옴')}
- for(const id of del){const i=g.members.indexOf(id);if(i<0)continue;if(g.members.length<=1){note('방에 한 명은 남아야 해서 '+rooms.get(id)?.name+'은(는) 못 뺐어요');continue}g.members.splice(i,1);done.push('➖ '+rooms.get(id).name+' 나감')}
+ for(const id of add){if(g.members.includes(id)||!rooms.has(id)||G(rooms.get(id)))continue;g.members.push(id);delete rooms.get(id).leftG;done.push('➕ '+rooms.get(id).name+' 들어옴')}
+ for(const id of del){const i=g.members.indexOf(id);if(i<0)continue;if(g.members.length<=1){note('방에 한 명은 남아야 해서 '+rooms.get(id)?.name+'은(는) 못 뺐어요');continue}g.members.splice(i,1);rooms.get(id).leftG=g.id;done.push('➖ '+rooms.get(id).name+' 나감')}
  if(!done.length)return [];
  if(!g.members.includes(g.lead)){g.lead=g.members[0];done.push('★ 담당이 '+rooms.get(g.lead)?.name+'(으)로 바뀜')}
  gr.members=g.members;gr.lead=g.lead;
@@ -1601,10 +1601,15 @@ function restWords(g,text){ // 「/휴식 이름」, 「누구 휴식해」 → 
  return ids.map(id=>{const x=rooms.get(id);if(off){delete x.rest}else{x.rest=1;if(x.q?.length)x.q=x.q.filter(q=>!q.ctx?.g)}save(x);return (off?'🔵 ':'🟢 ')+x.name+(off?' 복귀':' 휴식')})}
 function memberWords(g,text){
  const add=[],del=[];let only=true;
+ const bad=/(했지|했잖|했는데|했냐|했어\?|라니|면\s*어떻게|왜|말고|말라|마라|지\s*마|아니|실수|잘못)/; // 따지는 말·하지 말라는 말은 명단을 안 바꾼다
  for(const c of text.split(/[\n,，.。!?]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean)){
-  const ids=[...rooms.values()].filter(x=>!G(x)&&x.name&&(c.includes(x.name)||(giv(x)&&c.includes(giv(x))))).map(x=>x.id); // 성 빼고 불러도 된다
-  const isDel=/(빼|빠져|빠지|나가|내보내|제외|out)/i.test(c),isAdd=!isDel&&/(추가|넣어|넣고|들어와|합류|불러|초대)/.test(c);
-  if(ids.length&&(isAdd||isDel))(isDel?del:add).push(...ids);else only=false;
+  const isDel=/(빼|빠져|빠지|나가|내보내|제외|out)/i.test(c),isAdd=!isDel&&/(추가|넣어|넣고|들어와|들어오|합류|불러|초대)/.test(c);
+  if(!(isAdd||isDel)||bad.test(c)){only=false;continue}
+  const hit=[...rooms.values()].filter(x=>!G(x)&&x.name&&(c.includes(x.name)||(giv(x)&&c.includes(giv(x))))); // 성 빼고 불러도 된다(안 겹칠 때만)
+  const voc=x=>[x.name,giv(x)].filter(Boolean).some(n=>new RegExp(n+'(아|야)(?![가-힣])').test(c)); // 「하린아」는 말 듣는 사람이지 넣고 뺄 사람이 아니다
+  let ids=hit.filter(x=>!voc(x));if(!ids.length&&hit.length===1)ids=hit;
+  ids=ids.map(x=>x.id).filter(id=>isDel?g.members.includes(id):!g.members.includes(id)); // 빼기는 방 사람만, 넣기는 방 밖 사람만
+  if(ids.length)(isDel?del:add).push(...ids);else only=false;
  }
  return {add,del,only};
 }
@@ -1689,7 +1694,7 @@ async function ask(r,body,hop=0,ctx=null){
  if(gm&&rooms.has(gr.id)&&!m.err&&meh(m.t)){const i=M(gr).indexOf(gm);if(i>=0)M(gr).splice(i,1);save(gr);pushGLive(gr.id)} // 안 불린 사람의 「.」 같은 빈 답은 단톡방에 안 올린다
  else if(gm&&rooms.has(gr.id)){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo,via:m.via,acct:m.acct});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
  if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&giv(y)&&tn.startsWith(giv(y))))?.id;if(id&&(a||d)&&!G(rooms.get(id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
- if(SECS.includes(r.id)&&!m.err&&!m.memDone&&ctx?.g){const g=GROUPS.find(x=>x.id===ctx.g);if(g){const del=[];for(const c of strip(m.t).split(/[\n.。!?]/)){if(!/(내보내|내보냈|빼|뺐|빠졌|빠짐|나갔|나가|제외)/.test(c))continue;g.members.forEach(id=>{const n=rooms.get(id)?.name||'';if(id!==r.id&&n&&(c.includes(n)||(giv(rooms.get(id))&&c.includes(giv(rooms.get(id)))))&&!del.includes(id))del.push(id)})}if(del.length){m.memDone=1;memberChange(g,[],del,r.name);save(r)}}} // 비서가 말로만 「내보냈다」고 해도 실제로 뺀다
+ if(SECS.includes(r.id)&&!m.err&&!m.memDone&&ctx?.g){const g=GROUPS.find(x=>x.id===ctx.g);if(g){const del=[];for(const c of strip(m.t).split(/[\n.。!?]/)){if(!/(내보내|내보냈|빼|뺐|빠졌|빠짐|나갔|나가|제외)/.test(c))continue;if(/(안\s|않|아니|남아|남겨|그대로|잘못|실수|다시|들어|말고)/.test(c))continue;g.members.forEach(id=>{const n=rooms.get(id)?.name||'';if(id!==r.id&&n&&(c.includes(n)||(giv(rooms.get(id))&&c.includes(giv(rooms.get(id)))))&&!del.includes(id))del.push(id)})}if(del.length){m.memDone=1;memberChange(g,[],del,r.name);save(r)}}} // 비서가 말로만 「내보냈다」고 해도 실제로 뺀다
  if(SECS.includes(r.id)&&!m.err&&!m.npDone){const nps=[...String(m.t||'').matchAll(NPB)];if(nps.length){m.npDone=1;const fromP=proj();m.npSent=nps.map(x=>{const [nm,fl]=x[1].split(/[|｜]/);const o=newProj(nm,x[2]);if(o&&fl&&LOCAL)ctxCopy(fromP,o.p,fl.split(/[,，、·]/)).then(k=>{if(k)note('「'+o.p.name+'」에 공용 컨텍스트 '+k+'개를 옮겼어요')});return o?o.p.name+(o.old?'(이미 있음)':''):''}).filter(Boolean);if(m.npSent.length){note('새 프로젝트: '+m.npSent.join(', ')+' · 위 프로젝트 목록에서 고르면 돼요');renderProj()}save(r)}}
  if(SECS.includes(r.id)&&!m.err&&!m.cpDone&&LOCAL){const cps=[...String(m.t||'').matchAll(/\[\[공용복사\s*[:：]\s*([^|｜\]]+)[|｜]([^\]]+)\]\]/g)];if(cps.length){m.cpDone=1;save(r);const fromP=projs.get((Object.entries(r.th||{}).find(([k,ms])=>ms.includes(m))||[])[0])||proj();/* 이 답이 나온 프로젝트 */for(const x of cps){const to=[...projs.values()].find(p=>p.name.replace(/\s/g,'')===x[1].replace(/[「」\s]/g,''));if(to&&to.id!==fromP.id)ctxCopy(fromP,to,x[2].split(/[,，、·]/)).then(k=>note('「'+to.name+'」에 공용 컨텍스트 '+k+'개를 옮겼어요'))}}}
  const tms=SECS.includes(r.id)&&!m.err?parseTmp(m.t):[];
@@ -1775,6 +1780,7 @@ function send2(r,text,att){
   g.members.filter(id=>id!==g.lead&&!skip(id)).forEach(id=>{const t=rooms.get(id);if(!t)return;
    pushWork(t,`[${g.name} 단톡방 · 대표님이 모두에게]\n${text+attNote(att)}\n\n같은 방: ${g.members.map(i=>rooms.get(i)?.name+(i===g.lead?'(담당)':'')).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12)}\n\n${gliveHow(g)}\n단톡방이다. 대표님 말에 네 입장에서 바로 짧게 답한다(알아들은 것, 네가 할 몫, 막히는 것). 일 나누기는 담당 ${rooms.get(g.lead)?.name}이 하니, 네 몫이 분명할 때만 바로 시작하고 아니면 담당이 [[전달]]로 줄 때까지 기다린다. 남의 몫을 하지 않는다.`,0,{g:g.id},ug)});
   return}
+ {const lg=GROUPS.find(x=>x.id===r.leftG)||null,ng=GROUPS.find(x=>x.name&&text.replace(/\s/g,'').includes(x.name.replace(/\s/g,'')));const tg=ng||lg;if(tg&&!tg.members.includes(r.id)&&![...rooms.values()].some(x=>!G(x)&&x.id!==r.id&&x.name&&(text.includes(x.name)||(giv(x)&&text.includes(giv(x)))))&&/(들어와|들어오|들어가|합류|돌아와|돌아가)/.test(text)&&!/(지\s*마|말고|말라|마라|아니)/.test(text)){const ch=memberChange(tg,[r.id],[],'대표님');if(ch.length){note(ch.join(' · '));r.unread=false;M(r).push({r:'me',t:text,at:Date.now()});$('#text').value='';grow();save(r);renderAll();return}}} // 개인톡에서 「들어와」면 마지막에 나간 방(또는 말한 방)으로 다시 넣는다
  const mode=r.mode||'chat';
  if(mode==='app'){
   navigator.clipboard?.writeText(appText(r,text)).catch(()=>{});
