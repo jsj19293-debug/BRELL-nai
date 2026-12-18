@@ -30,6 +30,7 @@ import {
     CircleHelp,
     ListChecks,
     Clapperboard,
+    Shirt,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -74,6 +75,7 @@ import {
 import { getModelCapabilities } from '@/lib/model-capabilities'
 import { COSTUME_PROMPT_MARKER, splitCostumePrompt } from '@/lib/costume-prompt'
 import { toast } from '@/components/ui/use-toast'
+import { useCadybookStore } from '@/stores/cadybook-store'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CharacterAssetDialog } from '@/components/character/CharacterAssetDialog'
 import { expandSelectionToStacks, pruneSelection, toggleSelectAll } from '@/lib/character-bulk-delete'
@@ -2198,6 +2200,15 @@ function CharacterCard({
                     <ContextMenuItem onClick={onSaveAsPreset}>
                         <Save className="h-4 w-4 mr-2" />
                         {t('characterPanel.saveAsPreset', '프리셋으로 저장')}
+                    </ContextMenuItem>
+                    <ContextMenuItem data-to-cadybook onClick={() => {
+                        const parts = splitCostumePrompt(character.prompt || '')
+                        const name = character.name || '이름 없는 캐릭터'
+                        useCadybookStore.getState().addEntry({ kind: 'character', name, shelf: '캐릭터', prompt: parts.characterPrompt, outfit: parts.costumePrompt, negative: character.negative || '', thumb: character.avatar })
+                        toast({ title: `「${name}」을 캐디북에 넣었어요 (외형 + 의상)`, variant: 'success' })
+                    }}>
+                        <Shirt className="h-4 w-4 mr-2" />
+                        캐디북에 넣기
                     </ContextMenuItem>
                     {groups.length > 0 && (
                         <ContextMenuSub>

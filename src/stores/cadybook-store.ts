@@ -14,6 +14,8 @@ export interface CadyEntry {
     name: string
     /** 캐릭터면 외형 프롬프트, 의상이면 의상 프롬프트 */
     prompt: string
+    /** 캐릭터 카드의 의상 프롬프트 (외형과 나눠 저장한다. 없으면 부를 때 지금 입은 의상을 그대로 둔다) */
+    outfit?: string
     negative: string
     /** 카드에 보이는 작은 사진 (data URL) */
     thumb?: string
@@ -70,17 +72,19 @@ export const useCadybookStore = create<CadyState>()(
                 if (!entry) return '캐릭터를 찾을 수 없어요'
                 const stage = useCharacterPromptStore.getState()
                 const existing = stage.characters.find(c => (c.name || '') === entry.name)
+                const outfit = entry.outfit?.trim() ? entry.outfit : ''
                 if (existing) {
-                    // 같은 이름이 이미 있으면 외형만 바꾸고, 입혀 둔 의상은 그대로 둔다
+                    // 같은 이름이 이미 있으면 외형 + 저장한 의상으로 바꾼다 (저장한 의상이 없으면 입혀 둔 의상은 그대로)
                     const { costumePrompt } = splitCostumePrompt(existing.prompt)
                     stage.updateCharacter(existing.id, {
-                        prompt: joinCostume(entry.prompt, costumePrompt),
+                        prompt: joinCostume(entry.prompt, outfit || costumePrompt),
                         negative: entry.negative,
                         enabled: true,
                         avatar: entry.thumb || existing.avatar,
+                        ...(outfit ? { costumeEnabled: true } : {}),
                     })
                 } else {
-                    stage.addCharacter({ name: entry.name, prompt: entry.prompt, negative: entry.negative, enabled: true, avatar: entry.thumb })
+                    stage.addCharacter({ name: entry.name, prompt: joinCostume(entry.prompt, outfit), negative: entry.negative, enabled: true, avatar: entry.thumb, ...(outfit ? { costumeEnabled: true } : {}) })
                 }
                 let refNote = ''
                 if (entry.ref) {
@@ -95,7 +99,7 @@ export const useCadybookStore = create<CadyState>()(
                     refNote = ' · 레퍼런스도 같이 켰어요'
                 }
                 set({ lastCharacterName: entry.name })
-                return `「${entry.name}」을 불러왔어요${refNote}`
+                return `「${entry.name}」을 불러왔어요${outfit ? ' · 외형 + 의상' : ' · 외형'}${refNote}`
             },
 
             applyOutfit: (id) => {

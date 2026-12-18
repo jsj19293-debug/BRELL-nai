@@ -81,7 +81,7 @@ export function ImageQuickActionItems({
 
             {hasToolActions && hasReferenceActions && <ContextMenuSeparator />}
             {onAddReference && <ContextMenuItem onClick={onAddReference}><Users className="mr-2 h-4 w-4 text-emerald-400" />{t('actions.addAsRef')}</ContextMenuItem>}
-            {onAddToCadybook && <ContextMenuItem onClick={onAddToCadybook} data-add-cadybook><Shirt className="mr-2 h-4 w-4 text-pink-400" />캐디북에 추가 (캐릭터 + 레퍼런스)</ContextMenuItem>}
+            {onAddToCadybook && <ContextMenuItem onClick={onAddToCadybook} data-add-cadybook><Shirt className="mr-2 h-4 w-4 text-pink-400" />캐디북에 추가 (사진 + 외형 / 의상)</ContextMenuItem>}
             {onLoadMetadata && <ContextMenuItem onClick={onLoadMetadata}><FileSearch className="mr-2 h-4 w-4 text-yellow-400" />{t('metadata.loadFromImage')}</ContextMenuItem>}
             {onOpenFolder && <ContextMenuItem onClick={onOpenFolder} disabled={folderDisabled}><FolderOpen className="mr-2 h-4 w-4 text-orange-400" />{t('actions.openFolder')}</ContextMenuItem>}
 
