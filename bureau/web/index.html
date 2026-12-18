@@ -464,7 +464,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.40';
+const VER='브렐 메신저 3.14.41';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -540,10 +540,13 @@ function apply(v){
  if(v.id==='hyeyeong'&&String(v.role||'').length>80)v={...v,role:base.role};
  if(v.id==='chaeryeong'&&!String(v.role||'').includes('GPT 쪽 비서'))v={...v,role:base.role}; // GPT 쪽 비서 겸 검수 (12/16)
  rooms.set(v.id,{...structuredClone(base),...structuredClone(v),type:base.type,E:base.E,th:structuredClone(v.th||{}),sids:{...(v.sids||{})},apps:{...(v.apps||{})}});
- {const g=GROUPS.find(x=>x.id===v.id);if(g&&Array.isArray(v.members)&&v.members.length){g.members=v.members.filter(id=>DEF.some(d=>d.id===id));if(!g.members.length)g.members=[g.lead];g.lead=g.members.includes(v.lead)?v.lead:g.lead;if(!g.members.includes(g.lead))g.lead=g.members[0];const gr=rooms.get(v.id);gr.members=g.members;gr.lead=g.lead}} // 넣고 뺀 인원을 그대로
+ {const g=GROUPS.find(x=>x.id===v.id);if(g&&Array.isArray(v.members)&&v.members.length){g.members=v.members.filter(id=>typeof id==='string'&&id);if(!g.members.length)g.members=[g.lead];g.lead=g.members.includes(v.lead)?v.lead:g.lead;if(!g.members.includes(g.lead))g.lead=g.members[0];const gr=rooms.get(v.id);gr.members=g.members;gr.lead=g.lead}} // 넣고 뺀 인원을 그대로
 }
 function applyP(v){if(!v||!v.id)return;if(v.deleted){if(v.id!=='base')projs.delete(v.id);return}projs.set(v.id,{id:v.id,name:v.name||'프로젝트',link:v.link||'',folder:v.folder||'',memo:v.memo||''})}
 try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(apply)}catch(e){}
+// 불러온 뒤에 없는 방(지운 방)만 명단에서 뺀다 — 직접 추가한 방 사람도 다시 켤 때 빠지지 않게
+function memFix(){for(const g of GROUPS){const ok=g.members.filter(id=>rooms.has(id)&&!G(rooms.get(id)));if(ok.length&&ok.length!==g.members.length){g.members=ok;if(!ok.includes(g.lead))g.lead=ok[0];const gr=rooms.get(g.id);if(gr){gr.members=ok;gr.lead=g.lead}}}}
+memFix();
 try{JSON.parse(localStorage.getItem(LSP)||'[]').forEach(applyP)}catch(e){}
 // 저장할 때마다 브라우저 저장소 전체(수 MB)를 풀고 다시 쓰면 렉이 걸린다 → 모아 두었다가 1초에 한 번만 쓴다
 const lsPend={};let lsPT=null;
@@ -1601,11 +1604,13 @@ function restWords(g,text){ // 「/휴식 이름」, 「누구 휴식해」 → 
  const on=/^\/휴식|휴식\s?해|쉬어/.test(text),off=/^\/복귀|복귀\s?해|휴식\s?끝|일\s?해/.test(text);if(!on&&!off)return [];
  const ids=[...rooms.values()].filter(x=>!G(x)&&x.name&&(text.includes(x.name)||(giv(x)&&text.includes(giv(x))))).map(x=>x.id);if(!ids.length)return [];
  return ids.map(id=>{const x=rooms.get(id);if(off){delete x.rest}else{x.rest=1;if(x.q?.length)x.q=x.q.filter(q=>!q.ctx?.g)}save(x);return (off?'🔵 ':'🟢 ')+x.name+(off?' 복귀':' 휴식')})}
+// 대표님이 최근(1시간)에 이 사람을 빼라고 직접 말했는지 (단톡방 · 비서 개인톡). 비서는 대표님이 시킨 사람만 뺄 수 있다
+function bossSaidOut(g,id){const since=Date.now()-3600e3;return [g.id,...SECS].some(rid=>{const x=rooms.get(rid);return x&&M(x).slice(-30).some(m=>m.r==='me'&&m.at>since&&memberWords(g,String(m.t||'')).del.includes(id))})}
 function memberWords(g,text){
  const add=[],del=[];let only=true;
  const bad=/(했지|했잖|했는데|했냐|했어\?|라니|면\s*어떻게|왜|말고|말라|마라|지\s*마|아니|실수|잘못)/; // 따지는 말·하지 말라는 말은 명단을 안 바꾼다
  for(const c of text.split(/[\n,，.。!?]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean)){
-  const isDel=/(빼|빠져|빠지|나가|내보내|제외|out)/i.test(c),isAdd=!isDel&&/(추가|넣어|넣고|들어와|들어오|합류|불러|초대)/.test(c);
+  const isDel=/(빼(?!고|면|서|는|도|지)|빠져(?!서|도|있)|나가(?!서|면|는|도|고|있|지)|내보내(?!면|서|는|고|도|지)|제외(?!하고|하면|하는|되)|\bout\b)/i.test(c),isAdd=!isDel&&/(추가|넣어|넣고|들어와|들어오|합류|불러|초대)/.test(c);
   if(!(isAdd||isDel)||bad.test(c)){only=false;continue}
   const hit=[...rooms.values()].filter(x=>!G(x)&&x.name&&(c.includes(x.name)||(giv(x)&&c.includes(giv(x))))); // 성 빼고 불러도 된다(안 겹칠 때만)
   const voc=x=>[x.name,giv(x)].filter(Boolean).some(n=>new RegExp(n+'(아|야)(?![가-힣])').test(c)); // 「하린아」는 말 듣는 사람이지 넣고 뺄 사람이 아니다
@@ -1697,8 +1702,7 @@ async function ask(r,body,hop=0,ctx=null){
  if(m.jjam?.length&&!m.err)sendJjam(r,m);
  if(gm&&rooms.has(gr.id)&&!m.err&&meh(m.t)){const i=M(gr).indexOf(gm);if(i>=0)M(gr).splice(i,1);save(gr);pushGLive(gr.id)} // 안 불린 사람의 「.」 같은 빈 답은 단톡방에 안 올린다
  else if(gm&&rooms.has(gr.id)){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo,via:m.via,acct:m.acct});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
- if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&giv(y)&&tn.startsWith(giv(y))))?.id;if(id&&(a||d)&&!G(rooms.get(id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
- if(SECS.includes(r.id)&&!m.err&&!m.memDone&&ctx?.g){const g=GROUPS.find(x=>x.id===ctx.g);if(g){const del=[];for(const c of strip(m.t).split(/[\n.。!?]/)){if(!/(내보내|내보냈|빼|뺐|빠졌|빠짐|나갔|나가|제외)/.test(c))continue;if(/(안\s|않|아니|남아|남겨|그대로|잘못|실수|다시|들어|말고)/.test(c))continue;g.members.forEach(id=>{const n=rooms.get(id)?.name||'';if(id!==r.id&&n&&(c.includes(n)||(giv(rooms.get(id))&&c.includes(giv(rooms.get(id)))))&&!del.includes(id))del.push(id)})}if(del.length){m.memDone=1;memberChange(g,[],del,r.name);save(r)}}} // 비서가 말로만 「내보냈다」고 해도 실제로 뺀다
+ if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&giv(y)&&tn.startsWith(giv(y))))?.id;if(id&&(a||d)&&!G(rooms.get(id))&&(!d||bossSaidOut(g,id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
  if(SECS.includes(r.id)&&!m.err&&!m.npDone){const nps=[...String(m.t||'').matchAll(NPB)];if(nps.length){m.npDone=1;const fromP=proj();m.npSent=nps.map(x=>{const [nm,fl]=x[1].split(/[|｜]/);const o=newProj(nm,x[2]);if(o&&fl&&LOCAL)ctxCopy(fromP,o.p,fl.split(/[,，、·]/)).then(k=>{if(k)note('「'+o.p.name+'」에 공용 컨텍스트 '+k+'개를 옮겼어요')});return o?o.p.name+(o.old?'(이미 있음)':''):''}).filter(Boolean);if(m.npSent.length){note('새 프로젝트: '+m.npSent.join(', ')+' · 위 프로젝트 목록에서 고르면 돼요');renderProj()}save(r)}}
  if(SECS.includes(r.id)&&!m.err&&!m.cpDone&&LOCAL){const cps=[...String(m.t||'').matchAll(/\[\[공용복사\s*[:：]\s*([^|｜\]]+)[|｜]([^\]]+)\]\]/g)];if(cps.length){m.cpDone=1;save(r);const fromP=projs.get((Object.entries(r.th||{}).find(([k,ms])=>ms.includes(m))||[])[0])||proj();/* 이 답이 나온 프로젝트 */for(const x of cps){const to=[...projs.values()].find(p=>p.name.replace(/\s/g,'')===x[1].replace(/[「」\s]/g,''));if(to&&to.id!==fromP.id)ctxCopy(fromP,to,x[2].split(/[,，、·]/)).then(k=>note('「'+to.name+'」에 공용 컨텍스트 '+k+'개를 옮겼어요'))}}}
  const tms=SECS.includes(r.id)&&!m.err?parseTmp(m.t):[];
@@ -2100,7 +2104,7 @@ if(LOCAL){sample=null;note('PC 프로그램이에요. 답은 이 PC의 Claude Co
   if(d.pc&&typeof d.pc==='object'){Object.assign(pc,d.pc);try{localStorage.setItem(LSPC,JSON.stringify(pc))}catch(x){}renderAcct?.()}
   if(Array.isArray(d.reports)){const have=new Set(REPS.map(x=>x.id));d.reports.forEach(x=>{if(x&&x.id&&!have.has(x.id))REPS.push(x)});REPS.sort((a,b)=>a.at-b.at);try{localStorage.setItem('bsm-rep',JSON.stringify(REPS))}catch(x){}renderRepBadge()}
   if(d.prefs){try{if(d.prefs.fs&&!localStorage.getItem('bsm-fs')){localStorage.setItem('bsm-fs',d.prefs.fs);document.documentElement.style.setProperty('--fs',d.prefs.fs+'px')}if(d.prefs.dkw&&!localStorage.getItem('bsm-dkw')){localStorage.setItem('bsm-dkw',d.prefs.dkw);document.documentElement.style.setProperty('--dkw',d.prefs.dkw+'px')}if(d.prefs.P&&!localStorage.getItem(LSC)){P=d.prefs.P}}catch(x){}}
-  (d.projs||[]).forEach(applyP);(d.rooms||[]).forEach(apply);(d.dead||[]).forEach(id=>projs.delete(id));rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});if(!projs.has(P))P='base';renderAll();if(!REMOTE)setTimeout(resumeWork,3000)}).catch(()=>{rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});renderAll()});
+  (d.projs||[]).forEach(applyP);(d.rooms||[]).forEach(apply);memFix();(d.dead||[]).forEach(id=>projs.delete(id));rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});if(!projs.has(P))P='base';renderAll();if(!REMOTE)setTimeout(resumeWork,3000)}).catch(()=>{rooms.forEach(r=>{if(!r.mode||r.mode==='chat')r.mode='cli'});renderAll()});
  // 메신저 프로그램이 다시 켜지면(새 판으로 바꿀 때) 화면이 스스로 다시 붙는다: 오류를 띄우지 않고, 쓰던 글은 지켜서 새로 고친다
  {let boot=null,web=null,down=0;const ping=async()=>{try{const r=await fetch('/api/ping',{cache:'no-store'});const b=r.headers.get('X-Boot'),wv=r.headers.get('X-Web');
    if(down){down=0;$('#note').textContent=''}
