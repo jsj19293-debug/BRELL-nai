@@ -311,11 +311,13 @@ func runCodex(w http.ResponseWriter, r *http.Request, q cliReq, cwd string) {
 		return
 	}
 	wlog("시작 %s GPT resume=%v", q.Room, q.Resume != "")
-	if !waitRoomFree(q.Room) {
-		wlog("거절 %s 이미 실행 중", q.Room)
-		http.Error(w, "이 부서장은 이미 다른 화면에서 일하는 중이에요 (같은 부서장이 두 번 뜨지 않게 막았어요)", 409)
+	sessOK, sessDone := sessTake(q.Resume)
+	if !sessOK {
+		wlog("거절 %s 같은 대화가 이미 실행 중", q.Room)
+		http.Error(w, "이 부서장의 같은 대화가 이미 다른 화면에서 도는 중이에요. 그 일이 끝나거나 멈춘 뒤 다시 보내 주세요", 409)
 		return
 	}
+	defer sessDone()
 	mu.Lock()
 	if updating {
 		mu.Unlock()

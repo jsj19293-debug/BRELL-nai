@@ -466,7 +466,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.50';
+const VER='브렐 메신저 3.14.51';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1502,7 +1502,7 @@ async function runCliLocal(r,text,m){
  const pj=proj();
  m.st=isGpt(r)?'GPT(Codex) 시작 중…':'Claude Code 시작 중…';liveUpdate(r,m);
  const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:pfold(pj),mode:pc.mode||'acceptEdits',resume:r.sids[SK(r)]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
- if(!resp.ok||!resp.body)throw new Error('PC 연결 실패 ('+resp.status+')');
+ if(!resp.ok||!resp.body){const why=await resp.text().catch(()=>'');throw new Error(resp.status===409&&why?why.trim():'PC 연결 실패 ('+resp.status+')'+(why?': '+why.trim().slice(0,120):''))}
  const rd=resp.body.getReader(),dec=new TextDecoder();
  let buf='',txt='',final=null,isErr=false,exitInfo=null,splitDone=false;const finals=[];
  // 대표님이 일하는 중에 이어서 보내면: 지금까지 쓴 답은 위에 그대로 두고, 그 뒤 답은 대표님 말 아래 새 말풍선에 쓴다

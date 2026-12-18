@@ -167,24 +167,29 @@ func handleInject(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, `{"ok":true}`)
 }
 
-// 같은 부서장(방)이 이미 돌고 있으면 새 실행을 바로 띄우지 않는다. 앞 실행이 마무리 중일 수 있어 10초까지 기다린다.
-func waitRoomFree(room string) bool {
-	if room == "" {
-		return true
+// 같은 대화(세션)를 두 실행이 동시에 잡지 않게 한다. 같은 부서장이라도 다른 프로젝트(다른 세션)·새 세션이면 막지 않는다.
+// (3.14.43~3.14.50은 부서장 이름만 보고 막아서, 다른 프로젝트에서 일하는 중이면 새 프로젝트에서 409로 거절됐다)
+var (
+	sessMu   sync.Mutex
+	sessBusy = map[string]int{}
+)
+
+func sessTake(resume string) (ok bool, release func()) {
+	release = func() {}
+	if resume == "" {
+		return true, release
 	}
 	for i := 0; i < 20; i++ {
-		liveMu.Lock()
-		a := liveRuns[room] != nil
-		liveMu.Unlock()
-		codexMu.Lock()
-		b := codexRuns[room] != nil
-		codexMu.Unlock()
-		if !a && !b {
-			return true
+		sessMu.Lock()
+		if sessBusy[resume] == 0 {
+			sessBusy[resume]++
+			sessMu.Unlock()
+			return true, func() { sessMu.Lock(); sessBusy[resume]--; sessMu.Unlock() }
 		}
+		sessMu.Unlock()
 		time.Sleep(500 * time.Millisecond)
 	}
-	return false
+	return false, release
 }
 
 // 지금 이 PC에서 실제로 돌고 있는 부서장 (화면의 「작업 중」 표시가 실제와 어긋나지 않게)
