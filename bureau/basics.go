@@ -15,6 +15,10 @@ import (
 func basicsFile() string { return filepath.Join(dataDir(), "basics.md") }
 
 func defaultBasics() string {
+	// 새 PC 기본값: 대표님이 정리한 기본 사항(refs/basics-default.md)을 먼저 쓴다.
+	if d, err := webFS.ReadFile("web/refs/basics-default.md"); err == nil && strings.TrimSpace(string(d)) != "" {
+		return strings.TrimSpace(string(d))
+	}
 	b, _ := webFS.ReadFile("web/refs/SKILL.md")
 	s := string(b)
 	a := strings.Index(s, "## 절대규칙")
