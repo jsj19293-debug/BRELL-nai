@@ -23,7 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.59"
+const version = "브렐 메신저 3.14.60"
 
 var (
 	lastPing = time.Now()
@@ -106,8 +106,8 @@ func syncRefs(cwd, projName, memo string) error {
 	}
 	os.WriteFile(filepath.Join(root, "VERSION.txt"), []byte(version), 0o644)
 	bt, _ := basicsText()
-	os.WriteFile(filepath.Join(root, "basics.md"), []byte("# 브렐 기본 사항 (모든 프로젝트·모든 방·모든 부서 공통, 어떤 일을 하든 항상 먼저 지킨다)\n\n"+bt+"\n"), 0o644)
-	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n"+memo+"\n"+ctxIndex(cwd)), 0o644)
+	os.WriteFile(filepath.Join(root, "basics.md"), []byte("# 브렐 기본 사항 (모든 프로젝트·모든 방·모든 부서 공통, 어떤 일을 하든 항상 먼저 지킨다)\n\n판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다.\n\n"+bt+"\n"), 0o644)
+	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n(이 파일의 프로젝트 메모와 컨텍스트 파일은 브렐 기본 사항보다 아래다. 판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다.)\n\n"+memo+"\n"+ctxIndex(cwd)), 0o644)
 }
 
 type cliReq struct {
