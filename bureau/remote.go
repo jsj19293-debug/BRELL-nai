@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -138,7 +137,7 @@ func remoteEnabled() bool {
 // 바깥(휴대폰)에서 쓸 수 있는 것만 연다.
 var remoteAllowed = map[string]bool{
 	"/api/load": true, "/api/save": true, "/api/share": true, "/api/share/relay": true, "/api/cli": true, "/api/file": true,
-	"/api/ping": true, "/api/usage": true, "/api/usage/jjam": true, "/api/limits": true, "/api/ctx": true, "/api/attach": true, "/api/cli/inject": true, "/api/cli/stop": true, "/api/cli/forget": true, "/api/cli/retire": true, "/api/own": true,
+	"/api/ping": true, "/api/usage": true, "/api/usage/jjam": true, "/api/limits": true, "/api/ctx": true, "/api/attach": true, "/api/cli/inject": true,
 	"/api/push/key": true, "/api/push/sub": true, "/api/push/latest": true,
 	"/api/mon/state": true, "/api/mon/read": true, "/api/mon/refresh": true, "/api/mon/login": true, "/api/mon/reset": true, "/api/mon/reply": true,
 }
@@ -428,66 +427,6 @@ var (
 	scanAt    time.Time
 )
 
-// 파일마다 어디까지 읽었는지 기억해 두고, 늘어난 부분만 읽는다 (예전엔 1분마다 기록 전체를 다시 읽어서 렉이 걸렸다)
-type scanEnt struct {
-	id  string
-	at  time.Time
-	day string
-	u   scanDay
-}
-
-type scanFile struct {
-	size, off int64
-	mod       time.Time
-	ents      []scanEnt
-}
-
-var scanFiles = map[string]*scanFile{}
-
-func scanRead(p string, sf *scanFile) {
-	f, err := os.Open(p)
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	if _, err := f.Seek(sf.off, io.SeekStart); err != nil {
-		return
-	}
-	br := bufio.NewReaderSize(f, 1024*1024)
-	for {
-		b, err := br.ReadBytes('\n')
-		if err != nil { // 끝에 아직 덜 쓴 줄은 다음에 읽는다
-			break
-		}
-		sf.off += int64(len(b))
-		if !bytes.Contains(b, []byte(`"usage"`)) {
-			continue
-		}
-		var ev struct {
-			Type      string `json:"type"`
-			Timestamp string `json:"timestamp"`
-			Message   struct {
-				ID    string `json:"id"`
-				Usage struct {
-					In     int64 `json:"input_tokens"`
-					Out    int64 `json:"output_tokens"`
-					CacheR int64 `json:"cache_read_input_tokens"`
-					CacheW int64 `json:"cache_creation_input_tokens"`
-				} `json:"usage"`
-			} `json:"message"`
-		}
-		if json.Unmarshal(b, &ev) != nil || ev.Type != "assistant" || len(ev.Timestamp) < 10 {
-			continue
-		}
-		t, err := time.Parse(time.RFC3339Nano, ev.Timestamp)
-		if err != nil {
-			continue
-		}
-		u := ev.Message.Usage
-		sf.ents = append(sf.ents, scanEnt{id: ev.Message.ID, at: t, day: t.Local().Format("2006-01-02"), u: scanDay{In: u.In, Out: u.Out, CacheR: u.CacheR, CacheW: u.CacheW, N: 1}})
-	}
-}
-
 func scanAccount(dir string, since time.Time, out map[string]*scanDay) {
 	root := filepath.Join(dir, "projects")
 	seen := map[string]bool{}
@@ -495,35 +434,56 @@ func scanAccount(dir string, since time.Time, out map[string]*scanDay) {
 		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".jsonl") || info.ModTime().Before(since) {
 			return nil
 		}
-		sf := scanFiles[p]
-		if sf == nil || info.Size() < sf.off || (info.Size() == sf.size && !info.ModTime().Equal(sf.mod)) {
-			sf = &scanFile{} // 처음 보거나 파일이 바뀌어 짧아졌으면 처음부터
-			scanFiles[p] = sf
+		f, err := os.Open(p)
+		if err != nil {
+			return nil
 		}
-		if info.Size() != sf.size || !info.ModTime().Equal(sf.mod) {
-			scanRead(p, sf)
-			sf.size, sf.mod = info.Size(), info.ModTime()
-		}
-		for i := range sf.ents {
-			e := &sf.ents[i]
-			if e.at.Before(since) {
+		defer f.Close()
+		sc := bufioScanner(f)
+		for sc.Scan() {
+			b := sc.Bytes()
+			if !strings.Contains(string(b), `"usage"`) {
 				continue
 			}
-			if e.id != "" {
-				if seen[e.id] {
+			var ev struct {
+				Type      string `json:"type"`
+				Timestamp string `json:"timestamp"`
+				Message   struct {
+					ID    string `json:"id"`
+					Usage struct {
+						In     int64 `json:"input_tokens"`
+						Out    int64 `json:"output_tokens"`
+						CacheR int64 `json:"cache_read_input_tokens"`
+						CacheW int64 `json:"cache_creation_input_tokens"`
+					} `json:"usage"`
+				} `json:"message"`
+			}
+			if json.Unmarshal(b, &ev) != nil || ev.Type != "assistant" || len(ev.Timestamp) < 10 {
+				continue
+			}
+			if ev.Message.ID != "" {
+				if seen[ev.Message.ID] {
 					continue
 				}
-				seen[e.id] = true
+				seen[ev.Message.ID] = true
 			}
-			d := out[e.day]
+			t, err := time.Parse(time.RFC3339Nano, ev.Timestamp)
+			if err != nil {
+				continue
+			}
+			day := t.Local().Format("2006-01-02")
+			if t.Before(since) {
+				continue
+			}
+			d := out[day]
 			if d == nil {
 				d = &scanDay{}
-				out[e.day] = d
+				out[day] = d
 			}
-			d.In += e.u.In
-			d.Out += e.u.Out
-			d.CacheR += e.u.CacheR
-			d.CacheW += e.u.CacheW
+			d.In += ev.Message.Usage.In
+			d.Out += ev.Message.Usage.Out
+			d.CacheR += ev.Message.Usage.CacheR
+			d.CacheW += ev.Message.Usage.CacheW
 			d.N++
 		}
 		return nil

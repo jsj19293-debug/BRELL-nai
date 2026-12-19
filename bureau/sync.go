@@ -22,7 +22,6 @@ type syncJob struct {
 	Pid    string `json:"pid"`
 	Folder string `json:"folder"`
 	Name   string `json:"name"`
-	Pull   bool   `json:"pull"`
 	State  string `json:"state"` // wait, run, done, fail
 	Msg    string `json:"msg"`
 	At     int64  `json:"at"`
@@ -50,8 +49,8 @@ func handleSyncReq(w http.ResponseWriter, r *http.Request) {
 	syJobs[q.ID] = &j
 	syMu.Unlock()
 	// 메신저가 직접 맞춘다 (메신저 창의 claude.ai 로그인 사용, Chrome 확장 필요 없음)
-	go func(id int64, pid, folder, name string, pull bool) {
-		msg, err := claudeSyncRun(pid, folder, name, pull)
+	go func(id int64, pid, folder, name string) {
+		msg, err := claudeSyncRun(pid, folder, name)
 		syMu.Lock()
 		if jj := syJobs[id]; jj != nil {
 			if err != nil {
@@ -61,7 +60,7 @@ func handleSyncReq(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		syMu.Unlock()
-	}(q.ID, q.Pid, q.Folder, q.Name, q.Pull)
+	}(q.ID, q.Pid, q.Folder, q.Name)
 	json.NewEncoder(w).Encode(map[string]any{"id": q.ID, "ext": true})
 }
 

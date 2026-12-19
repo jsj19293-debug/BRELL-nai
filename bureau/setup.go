@@ -114,14 +114,6 @@ func handleSetup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	cmd.Wait()
-	// 컴퓨터를 바꿔도 이 버튼 하나로 GPT(Codex)까지 같이 깔고 로그인을 확인한다
-	setupCodex(func(step, st, msg string) {
-		b, _ := json.Marshal(map[string]string{"step": step, "st": st, "msg": msg})
-		w.Write(append(b, '\n'))
-		if fl != nil {
-			fl.Flush()
-		}
-	})
 }
 
 func claudeFound() bool {

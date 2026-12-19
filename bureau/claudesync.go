@@ -82,8 +82,6 @@ func csBase(n string) string {
 	}, n)
 }
 
-var csClaudeFn = csClaude // 시험에서 바꿔 끼운다
-
 func csClaude(pid, org string, ops []map[string]string) (string, []csDoc, error) {
 	cc, launched, err := monChrome()
 	if err != nil {
@@ -134,9 +132,7 @@ func csWrite(folder, name, text string) error {
 }
 
 // 한 번 맞추기 — 처음에는 양쪽을 비교해 더 최근 것이 이긴다
-// pull=true(받기 전용): Claude 프로젝트의 파일을 받아 오기만 하고, 그 프로젝트에는 아무것도 올리지도 지우지도 않는다.
-// 여러 메신저 프로젝트가 같은 Claude 프로젝트를 받아 쓰므로, 받은 기록은 작업 폴더별로 따로 둔다.
-func claudeSyncRun(pid, folder, name string, pull bool) (string, error) {
+func claudeSyncRun(pid, folder, name string) (string, error) {
 	csMu.Lock()
 	defer csMu.Unlock()
 	if folder == "" {
@@ -149,15 +145,11 @@ func claudeSyncRun(pid, folder, name string, pull bool) (string, error) {
 	if st.Maps == nil {
 		st.Maps = map[string]map[string]*csEntry{}
 	}
-	mk := pid
-	if pull {
-		mk = pid + "|pull|" + folder
-	}
-	mp := st.Maps[mk]
+	mp := st.Maps[pid]
 	if mp == nil {
 		mp = map[string]*csEntry{}
 	}
-	org, docs, err := csClaudeFn(pid, st.Org, nil)
+	org, docs, err := csClaude(pid, st.Org, nil)
 	if err != nil {
 		return "", err
 	}
@@ -168,9 +160,6 @@ func claudeSyncRun(pid, folder, name string, pull bool) (string, error) {
 	local := listCtx(folder)
 	ops := []map[string]string{}
 	for _, f := range local {
-		if pull {
-			break // 받기 전용: 올릴 것을 만들지 않는다
-		}
 		m, rd := mp[f.Name], remote[f.Name]
 		_, has := remote[f.Name]
 		if m != nil && f.Mtime <= m.Mtime {
@@ -210,7 +199,7 @@ func claudeSyncRun(pid, folder, name string, pull bool) (string, error) {
 	}
 	uploaded := map[string]bool{}
 	if len(ops) > 0 {
-		if org, docs, err = csClaudeFn(pid, org, ops); err != nil {
+		if org, docs, err = csClaude(pid, org, ops); err != nil {
 			return "", err
 		}
 		for _, o := range ops {
@@ -234,12 +223,7 @@ func claudeSyncRun(pid, folder, name string, pull bool) (string, error) {
 			mp[n] = &csEntry{UUID: d.UUID, Hash: h, Remote: d.Name, Mtime: now}
 			continue
 		}
-		if pull { // 받기 전용: 작업 폴더의 같은 이름 파일이 Claude 쪽과 한 글자라도 다르면 Claude 쪽 내용으로 덮어쓴다(옛 내용은 「.이전 판」에 남는다)
-			if b, err := os.ReadFile(filepath.Join(ctxDir(folder), n)); err == nil && csHash(string(b)) == h {
-				mp[n] = &csEntry{UUID: d.UUID, Hash: h, Mtime: now, Remote: d.Name}
-				continue
-			}
-		} else if m := mp[n]; m != nil && m.UUID == d.UUID && m.Hash == h && lb[n] {
+		if m := mp[n]; m != nil && m.UUID == d.UUID && m.Hash == h && lb[n] {
 			continue
 		}
 		if err := csWrite(folder, n, d.Content); err != nil {
@@ -261,15 +245,12 @@ func claudeSyncRun(pid, folder, name string, pull bool) (string, error) {
 			}
 		}
 	}
-	st.Org, st.Maps[mk] = org, mp
+	st.Org, st.Maps[pid] = org, mp
 	if b, err := json.Marshal(st); err == nil {
 		os.WriteFile(csPath(), b, 0o644)
 	}
 	if name == "" {
 		name = "프로젝트"
-	}
-	if pull {
-		return fmt.Sprintf("Claude 프로젝트에서 받아 왔어요 — 새로 받음 %d개 · Claude 쪽 %d개 (받기 전용: 올리지 않음)", down, len(docs)), nil
 	}
 	return fmt.Sprintf("Claude 「%s」와 맞췄어요 — 받아 옴 %d개 · 올림 %d개 · Claude 쪽 %d개", name, down, len(uploaded), len(docs)), nil
 }

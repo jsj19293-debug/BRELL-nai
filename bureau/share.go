@@ -111,9 +111,6 @@ func handleShare(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out := map[string]any{"rev": shRev, "pc": time.Since(shPCSeen) < 10*time.Second, "live": live}
-	shMu.Unlock()
-	out["runs"] = runningRooms()
-	shMu.Lock()
 	if !remote && len(shRelay) > 0 {
 		out["relay"] = shRelay
 		shRelay = nil
@@ -147,7 +144,6 @@ var shClaimed = map[string]bool{}
 
 func handleShareClaim(w http.ResponseWriter, r *http.Request) {
 	var q struct {
-		P    string `json:"p"`
 		Room string `json:"room"`
 		At   int64  `json:"at"`
 	}
@@ -155,19 +151,9 @@ func handleShareClaim(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad", 400)
 		return
 	}
-	// 3.14.53에서 실행 목록의 열쇠를 「방|프로젝트」로 바꾸고 여기는 방 이름만 보던 채로 둬서, 이미 도는 일을 또 이어 보냈다(거절 말풍선). 같은 열쇠로 본다.
-	rk := runKey(q.Room, q.P)
 	liveMu.Lock()
-	busyRun := liveRuns[rk] != nil
+	busyRun := liveRuns[q.Room] != nil
 	liveMu.Unlock()
-	codexMu.Lock()
-	if codexRuns[rk] != nil {
-		busyRun = true
-	}
-	codexMu.Unlock()
-	if busyRun {
-		wlog("이어가기 건너뜀 %s 이미 도는 중", rk)
-	}
 	shMu.Lock()
 	k := q.Room + "|" + strconv.FormatInt(q.At, 10)
 	ok := !busyRun && !shClaimed[k]
