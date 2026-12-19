@@ -265,7 +265,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
    <option value="app">Claude 앱</option>
   </select>
   <span id="fsz" role="group" aria-label="글자 크기"><button type="button" class="tb" data-fs="-1" aria-label="글자 작게">가−</button><button type="button" class="tb" data-fs="1" aria-label="글자 크게">가+</button></span>
-  <button id="grill" class="tb" type="button" title="세션을 완전히 새로 바꿔요. 앞의 대화·인수인계는 새 세션에 넘기지 않아요">🔥 불판 갈기</button>
+  <button id="grill" class="tb" type="button" title="컨텍스트만 남기고 이 프로젝트의 대화와 세션을 전부 지우고 새 세션으로 시작해요 (단톡방은 그 방 사람 전원)">🔥 리셋</button>
   <button id="dkopen" class="tb" type="button" title="채팅창 옆에 미리보기 칸 열기/닫기">미리보기 칸</button>
   <button id="edit" class="tb" type="button">설정</button>
  </div>
@@ -467,7 +467,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.61';
+const VER='브렐 메신저 3.14.62';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1427,7 +1427,7 @@ function cliIntro(r,bt){
 맡은 일: ${r.role} (맡은 명령: ${(r.cmds||[]).join(', ')})${HOW[r.id]?'\n일하는 방법: '+HOW[r.id]:''}${isGpt(r)?'\n너는 GPT(Codex)로 돈다. 크롬·캔바처럼 브라우저나 캔바가 필요한 일은 직접 하지 않고 Claude 쪽 부서장에게 [[전달:이름]]으로 넘긴다.':''}
 일하기 전에 작업 폴더의 아래 파일을 읽고 그대로 따른다. 브렐 플러그인이 설치돼 있으면 그 스킬을 써도 된다.
 ${files.map(f=>'- '+f).join('\n')}
-대표님이 「불판 갈기」를 누르면 그 앞의 대화는 버린 것이다. 메신저 기록·저장 파일·옛 세션 파일에서 그 앞의 대화를 찾아 읽지 않는다.
+대표님이 「리셋」(예전 이름 불판 갈기)을 누르면 그 앞의 대화는 버린 것이다. 메신저 기록·저장 파일·옛 세션 파일에서 그 앞의 대화를 찾아 읽지 않는다.
 브렐 기본 사항(.brell-messenger/basics.md)은 모든 프로젝트·모든 방·모든 일에서 항상 먼저 지키는 메인 규칙이다. 판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다. 대표님이 기본 사항이나 절대규칙을 물으면 이 내용대로 답한다. 모른다고 하지 않는다.${bt?'\n\n# 브렐 기본 사항\n'+bt+'\n':''}
 프로젝트 메모·컨텍스트 파일 목록: .brell-messenger/project.md (일을 시작하기 전에 먼저 읽고, 거기 적힌 컨텍스트 파일 중 관련된 것을 읽는다)\n답은 메신저에 표시되니 짧게: 결과물 → 내가 정한 것 → 다음 할 일 1개. 만든 파일은 경로를 답에 적는다(메신저가 그 파일을 바로 미리보기로 보여 준다). 압축 파일(.zip)도 경로를 적으면 대표님이 채팅창의 「받기」 단추로 바로 받는다(막혀 있지 않다). JSX는 \`\`\`jsx 코드 블록이나 .jsx 파일 경로로 적으면 미리보기가 된다.
 ${HAND(r)}
@@ -2092,17 +2092,24 @@ function gActive(g){if(g.tmp)return true; // 임시 방은 있는 동안 내내 
 function lockedBy(r){if(!r||G(r))return null;return GROUPS.find(g=>(!g.p||g.p===P)&&(g.members.includes(r.id)||g.lead===r.id)&&gActive(g))||null}
 function grillRoom(r){
  if(!r)return false;
- // 진짜 새 세션: Claude 계정 1·2와 GPT 세션을 모두 버리고, 불판 간 시각(r.cut) 앞의 대화는 새 세션에 하나도 붙이지 않는다(인수인계·요약·단톡방 지난 대화·필터 걸린 말 포함). 화면의 글은 지우지 않는다.
- const KS=[P,P+'#2',P+'#gpt'],had=Object.keys(r.sids||{}).some(k=>KS.includes(k)),wk=working(r.id);
- if(!had&&!wk&&cutAt(r)&&!M(r).some(x=>!x.sys&&x.at>cutAt(r)))return false;
- if(r.sids)KS.forEach(k=>delete r.sids[k]);delete r.noPast;delete r._grill;const now=Date.now();(r.cut||(r.cut={}))[P]=now;
- // 일하는 중이면 그 실행은 앞의 대화를 기억한 채 돌고 있다 → 멈춘다(그대로 두면 다음 말이 옛 세션에 이어 들어간다)
- if(wk)stopRoom(r.id);
- M(r).push({r:'bot',t:'🔥 불판 갈았어요. 다음 말부터 완전히 새 세션이에요(앞의 대화는 넘기지 않아요).'+(wk?' 하던 일은 멈췄어요.':''),at:now,sys:1});save(r);GROUPS.filter(g=>g.members.includes(r.id)).forEach(g=>pushGLive(g.id));return true}
-$('#grill').onclick=()=>{const r=rooms.get(cur);if(!r)return;const g=G(r);
+ // 리셋(예전 「불판 갈기」): 컨텍스트 파일·기본 사항만 남기고 이 프로젝트에서 이 부서장의 것을 전부 지운다 — 대화(화면의 말풍선 포함), Claude 계정 1·2와 GPT 세션, 하던 일, 줄 서 있던 말.
+ // Claude에서 새 대화를 연 것과 같다: 앞의 대화는 메신저 어디에도 남지 않으므로 조회해도 나오지 않는다.
+ const KS=[P,P+'#2',P+'#gpt'],wk=working(r.id),gp=gid=>GROUPS.find(x=>x.id===gid)?.p;
+ if(r.sids)KS.forEach(k=>delete r.sids[k]);delete r.noPast;delete r._grill;delete r._inj;delete r._injG;delete r.doing;const now=Date.now();(r.cut||(r.cut={}))[P]=now;
+ if(wk)stopRoom(r.id); // 일하는 중이면 그 실행은 앞의 대화를 기억한 채 돌고 있다 → 끈다
+ if(r.run&&(r.run.p===P||!r.run.p))delete r.run;
+ if(r.q?.length)r.q=r.q.filter(y=>y.ctx?.g&&gp(y.ctx.g)&&gp(y.ctx.g)!==P); // 다른 프로젝트 방의 일만 남긴다
+ for(const o of [r.iv,r.apps])if(o&&P in o)delete o[P];
+ r.th[P]=[{r:'bot',t:'🔥 리셋했어요. 컨텍스트만 남기고 이 프로젝트의 앞 대화와 세션을 전부 지웠어요. 다음 말부터 완전히 새 세션이에요.'+(wk?' 하던 일은 멈췄어요.':''),at:now,sys:1}];r.unread=false;
+ save(r);GROUPS.filter(g=>g.members.includes(r.id)).forEach(g=>pushGLive(g.id));return true}
+let grillArm=null;
+$('#grill').onclick=()=>{const r=rooms.get(cur);if(!r)return;const g=G(r),B=$('#grill');
+ // 대화가 지워지는 단추라 두 번 눌러야 한다(8초 안)
+ if(!(grillArm&&grillArm.id===r.id&&grillArm.p===P&&Date.now()-grillArm.at<8000)){grillArm={id:r.id,p:P,at:Date.now()};B.textContent='한 번 더 누르면 리셋 (대화가 지워져요)';setTimeout(()=>{if(grillArm&&Date.now()-grillArm.at>=8000){grillArm=null;B.textContent='🔥 리셋'}},8100);return}
+ grillArm=null;B.textContent='🔥 리셋';
  const n=g?g.members.filter(id=>grillRoom(rooms.get(id))).length:(grillRoom(r)?1:0);
- if(g&&n){const now=Date.now();(r.cut||(r.cut={}))[P]=now;M(r).push({r:'bot',t:'🔥 이 방 불판을 갈았어요. 이 앞의 단톡방 대화는 부서장에게 다시 넘기지 않아요.',at:now,sys:1});save(r);pushGLive(r.id)} /* 단톡방 지난 대화도 여기서 끊는다 */
- note(n?(g?`${n}명 불판 갈았어요 · 다음 말부터 새 세션`:'불판 갈았어요 · 다음 말부터 새 세션'):'이미 새 세션이에요');renderAll()};
+ if(g){const now=Date.now();(r.cut||(r.cut={}))[P]=now;delete GPEND[g.id];r.th[P]=[{r:'bot',t:'🔥 이 방을 리셋했어요. 컨텍스트만 남기고 이 방의 앞 대화와 '+n+'명의 세션을 전부 지웠어요.',at:now,sys:1}];save(r);pushGLive(r.id)} /* 단톡방 대화도 지운다 */
+ note(g?`${n}명 리셋했어요 · 다음 말부터 새 세션`:'리셋했어요 · 다음 말부터 새 세션');renderAll()};
 $('#basebtn').onclick=async()=>{open('#bdlg');$('#basetxt').readOnly=!LOCAL;$('#basesave').hidden=$('#basereset').hidden=!LOCAL;$('#basetxt').value='불러오는 중…';try{$('#basetxt').value=await basics()}catch(e){$('#basetxt').value='기본 사항 파일을 못 불러왔어요.'}};
 async function saveBasics(body,msg){try{const x=await fetch('/api/basics',{method:'POST',body:JSON.stringify(body)});if(!x.ok)throw new Error(await x.text());const j=await x.json();$('#basetxt').value=j.text;try{localStorage.setItem('brell-basics-ver',String(Date.now()))}catch(e){}note(msg)}catch(e){note('기본 사항 저장 실패: '+e.message)}}
 $('#basesave').onclick=()=>saveBasics({text:$('#basetxt').value},'기본 사항을 저장했어요 · 다음 말부터 모든 부서장에게 적용돼요');
