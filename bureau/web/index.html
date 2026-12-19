@@ -2040,7 +2040,7 @@ function unmixSids(){let n=0;rooms.forEach(r=>{if(G(r)||!r.sids)return;const by=
 async function resumeWork(){let n=0;
  // 창이 여러 개(나이트메어 「부서장」 칸 + 메신저 창 등)여도 한 화면만 이어 가게 메신저에게 먼저 받아 간다
  const claim=async(id,at)=>{try{return (await (await fetch('/api/share/claim',{method:'POST',body:JSON.stringify({p:P,room:id,at:at||0})})).json()).ok}catch(e){return false}};
- for(const r of [...rooms.values()]){if(busy.has(r.id))continue;
+ for(const r of [...rooms.values()]){if(busy.has(r.id)||RUNS.has(r.id+'|'+P))continue; /* 메신저에서 이미 도는 일은 또 이어 보내지 않는다 */
   /* 이미 빠진 방의 일은 이어 가지 않는다 */
   if(!G(r)){const out=gid=>!!gid&&GROUPS.some(g=>g.id===gid)&&!inG(gid,r.id);let ch=false;if(out(r.run?.ctx?.g)){delete r.run;ch=true}if(r.q?.some(y=>out(y.ctx?.g))){r.q=r.q.filter(y=>!out(y.ctx?.g));ch=true}if(ch)save(r)}
   const x=r.run;
