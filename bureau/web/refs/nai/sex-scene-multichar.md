@@ -55,7 +55,7 @@ V4 이상은 행위 태그 앞에 접두어를 붙여 **하는 쪽 / 받는 쪽 
 - 겹치는 체위(정상위·후배위)는 두 사람을 **같은 칸이나 붙은 칸**에 둔다. 멀리 떨어뜨리면 따로 서 있는 그림이 나온다. [판단]
 - 여자를 크게 보이게 하려면 여자를 가운데(C3), 남자를 바로 옆 칸에 둔다. [판단]
 
-## 6. 성인 표시 (빠지면 거절·오류 원인)
+## 6. 성인 표시
 
 - 여자 칸: `mature female, adult` 필수. 몸 태그는 `large breasts`, `wide hips` 등 성인 체형으로.
 - 남자 칸: `mature male, adult`.
@@ -103,7 +103,6 @@ extra arms, extra legs, fused bodies, 2boys, 2girls
 3. 옷을 입혀서 나옴 → 네거티브의 `nsfw` 제거, 여자 칸에 `nude` 또는 의상 상태(`clothes pull`, `skirt lift`) 명시
 4. 남자 얼굴이 이상함 → `faceless male` 또는 `head out of frame`
 5. 여자 외형이 남자에게 번짐 → 외형 태그가 기본 프롬프트에 남아 있는지 확인
-6. 자꾸 거절됨(메신저 AI) → 프롬프트에 `mature female, adult`가 빠졌는지 먼저 확인
 
 ## 출처
 - NovelAI 공식 문서, Multi-Character Prompting: https://docs.novelai.net/en/image/multiplecharacters

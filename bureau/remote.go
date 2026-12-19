@@ -138,7 +138,7 @@ func remoteEnabled() bool {
 // 바깥(휴대폰)에서 쓸 수 있는 것만 연다.
 var remoteAllowed = map[string]bool{
 	"/api/load": true, "/api/save": true, "/api/share": true, "/api/share/relay": true, "/api/cli": true, "/api/file": true,
-	"/api/ping": true, "/api/usage": true, "/api/usage/jjam": true, "/api/limits": true, "/api/ctx": true, "/api/attach": true, "/api/cli/inject": true, "/api/cli/stop": true,
+	"/api/ping": true, "/api/usage": true, "/api/usage/jjam": true, "/api/limits": true, "/api/ctx": true, "/api/attach": true, "/api/cli/inject": true, "/api/cli/stop": true, "/api/cli/forget": true,
 	"/api/push/key": true, "/api/push/sub": true, "/api/push/latest": true,
 	"/api/mon/state": true, "/api/mon/read": true, "/api/mon/refresh": true, "/api/mon/login": true, "/api/mon/reset": true, "/api/mon/reply": true,
 }

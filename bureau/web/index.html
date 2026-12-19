@@ -467,7 +467,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.64';
+const VER='브렐 메신저 3.14.65';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -2096,12 +2096,14 @@ function grillRoom(r){
  // 리셋(예전 「불판 갈기」): 컨텍스트 파일·기본 사항만 남기고 이 프로젝트에서 이 부서장의 것을 전부 지운다 — 대화(화면의 말풍선 포함), Claude 계정 1·2와 GPT 세션, 하던 일, 줄 서 있던 말.
  // Claude에서 새 대화를 연 것과 같다: 앞의 대화는 메신저 어디에도 남지 않으므로 조회해도 나오지 않는다.
  const KS=[P,P+'#2',P+'#gpt'],wk=working(r.id),gp=gid=>GROUPS.find(x=>x.id===gid)?.p;
+ const oldS=KS.map(k=>(r.sids||{})[k]).filter(Boolean); // 버리는 대화 번호: 이 번호의 옛 대화 기록 파일도 PC에서 지운다
  if(r.sids)KS.forEach(k=>delete r.sids[k]);delete r.noPast;delete r._grill;delete r._inj;delete r._injG;delete r.doing;const now=Date.now();(r.cut||(r.cut={}))[P]=now;
  if(wk)stopRoom(r.id); // 일하는 중이면 그 실행은 앞의 대화를 기억한 채 돌고 있다 → 끈다
  if(r.run&&(r.run.p===P||!r.run.p))delete r.run;
  if(r.q?.length)r.q=r.q.filter(y=>y.ctx?.g&&gp(y.ctx.g)&&gp(y.ctx.g)!==P); // 다른 프로젝트 방의 일만 남긴다
  for(const o of [r.iv,r.apps])if(o&&P in o)delete o[P];
- r.th[P]=[{r:'bot',t:'🔥 리셋했어요. 컨텍스트만 남기고 이 프로젝트의 앞 대화와 세션을 전부 지웠어요. 다음 말부터 완전히 새 세션이에요.'+(wk?' 하던 일은 멈췄어요.':''),at:now,sys:1}];r.unread=false;
+ r.th[P]=[{r:'bot',t:'🔥 리셋했어요. 컨텍스트만 남기고 이 프로젝트의 앞 대화와 세션, PC에 남아 있던 옛 대화 기록 파일까지 전부 지웠어요. 다음 말부터 완전히 새 세션이에요.'+(wk?' 하던 일은 멈췄어요.':''),at:now,sys:1}];r.unread=false;
+ if(LOCAL&&oldS.length)setTimeout(()=>fetch('/api/cli/forget',{method:'POST',body:JSON.stringify({room:r.id,sids:oldS})}).then(x=>x.json()).then(j=>{if(j&&!j.ok)note('옛 대화 기록 파일 '+j.left+'개를 못 지웠어요(쓰는 중). 리셋은 됐어요.')}).catch(()=>{}),wk?1500:0);
  save(r);GROUPS.filter(g=>g.members.includes(r.id)).forEach(g=>pushGLive(g.id));return true}
 let grillArm=null;
 $('#grill').onclick=()=>{const r=rooms.get(cur);if(!r)return;const g=G(r),B=$('#grill');
