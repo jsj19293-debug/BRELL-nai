@@ -23,7 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.60"
+const version = "브렐 메신저 3.14.61"
 
 var (
 	lastPing = time.Now()
@@ -659,7 +659,39 @@ func handleGLive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if v, ok := gLive.Load(g); ok {
-		io.WriteString(w, v.(string))
+		// 불판 간 앞의 대화는 조회에도 내주지 않는다: 방 불판 시각과, 조회하는 사람(m)의 불판 시각 가운데 늦은 것 뒤의 줄만 준다
+		var d struct {
+			V     int    `json:"v"`
+			Head  string `json:"head"`
+			St    string `json:"st"`
+			Items []struct {
+				At int64  `json:"at"`
+				L  string `json:"l"`
+			} `json:"items"`
+			Cut  int64            `json:"cut"`
+			Cuts map[string]int64 `json:"cuts"`
+		}
+		if json.Unmarshal([]byte(v.(string)), &d) != nil || d.V != 1 {
+			io.WriteString(w, v.(string)) // 옛 화면이 올린 글
+			return
+		}
+		ct := d.Cut
+		if c := d.Cuts[r.URL.Query().Get("m")]; c > ct {
+			ct = c
+		}
+		var sb strings.Builder
+		sb.WriteString(d.Head + "\n" + d.St + "\n\n")
+		n := 0
+		for _, it := range d.Items {
+			if it.At > ct {
+				sb.WriteString(it.L + "\n")
+				n++
+			}
+		}
+		if n == 0 {
+			sb.WriteString("(불판을 간 뒤로 이 방에 올라온 말이 아직 없어요.)\n")
+		}
+		io.WriteString(w, sb.String())
 		return
 	}
 	io.WriteString(w, "아직 이 방에 올라온 진행이 없어요.")
