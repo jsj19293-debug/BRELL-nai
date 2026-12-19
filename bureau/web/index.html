@@ -466,7 +466,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.55';
+const VER='브렐 메신저 3.14.56';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -1639,8 +1639,13 @@ function restWords(g,text){ // 「/휴식 이름」, 「누구 휴식해」 → 
  return ids.map(id=>{const x=rooms.get(id);if(off){delete x.rest}else{x.rest=1;if(x.q?.length)x.q=x.q.filter(q=>!q.ctx?.g)}save(x);return (off?'🔵 ':'⚪ ')+x.name+(off?' 복귀':' 휴식')})}
 // 오타(뺴·뻬)도 「빼」로 읽는다
 const mwNorm=t=>String(t||'').replace(/[뺴뻬]/g,'빼');
+/* 내보내라는 말이 아닌 것: 「나가라는 말이 아닌데」「나가라고 한 적 없어」「나가란 소리가 아니라」처럼 그 말을 부정하거나 옮기는 말 */
+const mwNot=c=>/(나가|빼|빠져|내보내|제외|퇴장)[^\n,.!?]{0,10}(아닌|아니|않|안\s*했|한\s*적\s*없|적\s*없)/.test(c);
+/* 「나가」는 낱말 첫머리일 때만 본다: 「지나가다」「떠나가」「살아나가」의 나가는 내보내라는 말이 아니다. 이름에 바로 붙은 「나희나가」는 된다 */
+const mwOutRe=/(빼(?!고|면|서|는|도|지)|빠져(?!서|도|있)|(?<![가-힣])나가(?!서|면|는|도|고|지|다)|내보내(?!면|서|는|고|도|지)|제외(?!하고|하면|하는|되)|\bout\b)/i;
+const mwNames=c=>{let x=c;[...rooms.values()].forEach(r=>{if(!G(r)&&r.name){x=x.split(r.name).join(' ');const gv=giv(r);if(gv)x=x.split(gv).join(' ')}});return x.replace(/ (은|는|이|가|도|만|랑|이랑|씨|님|을|를|아|야)(?=[가-힣])/g,' ')};
 // 느슨하게 읽기: 이 말에 「누구를 방에서 빼라」는 뜻이 있으면 그 사람들 (문장이 나뉘어도, 오타가 있어도). 따지는 말·하지 말라는 말은 뺀다
-function looseOut(text){const c=mwNorm(text);if(!/(빼|나가|내보내|제외|퇴장|out)/i.test(c)||/(면\s*어떻게|지\s*마|말고|말라|마라)/.test(c))return [];
+function looseOut(text){const c=mwNorm(text);if(!/(빼|(?<![가-힣])나가|내보내|제외|퇴장|out)/i.test(mwNames(c))||/(면\s*어떻게|지\s*마|말고|말라|마라)/.test(c)||mwNot(c))return [];
  return [...rooms.values()].filter(x=>!G(x)&&x.name&&[x.name,giv(x)].filter(Boolean).some(n=>c.includes(n)&&!c.includes(n+'까지'))).map(x=>x.id)}
 // 대표님이 최근(1시간)에 이 사람을 빼라고 직접 말했는지 (단톡방 · 비서 개인톡). 문하린·빙채령은 대표님이 시킨 사람만 뺄 수 있다
 function bossSaidOut(g,id){const since=Date.now()-3600e3;return [g.id,...SECS].some(rid=>{const x=rooms.get(rid);return x&&M(x).slice(-60).some(m=>m.r==='me'&&m.at>since&&looseOut(m.t).includes(id))})}
@@ -1650,10 +1655,10 @@ function memberWords(g,text){
  const add=[],del=[];let only=true,carry=[],wait='';
  const bad=/(했지|했잖|했는데|했냐|했어\?|라니|면\s*어떻게|왜|말고|말라|마라|지\s*마|아니|실수|잘못)/; // 따지는 말·하지 말라는 말은 명단을 안 바꾼다
  for(const c of mwNorm(text).split(/[\n,，.。!?]|그리고|하고\s/).map(x=>x.trim()).filter(Boolean)){
-  const isDel=/(빼(?!고|면|서|는|도|지)|빠져(?!서|도|있)|나가(?!서|면|는|도|고|지)|내보내(?!면|서|는|고|도|지)|제외(?!하고|하면|하는|되)|\bout\b)/i.test(c),isAdd=!isDel&&/(추가|넣어|넣고|들어와|들어오|합류|불러|초대)/.test(c);
+  const isDel=mwOutRe.test(mwNames(c)),isAdd=!isDel&&/(추가|넣어|넣고|들어와|들어오|합류|불러|초대)/.test(c);
   const hit=[...rooms.values()].filter(x=>!G(x)&&x.name&&(c.includes(x.name)||(giv(x)&&c.includes(giv(x))))); // 성 빼고 불러도 된다(안 겹칠 때만)
   if(!(isAdd||isDel)){if(hit.length&&wait){const L=wait==='del'?del:add;hit.map(x=>x.id).filter(id=>!SECS.includes(id)&&(wait==='del'?g.members.includes(id):!g.members.includes(id))&&!L.includes(id)).forEach(id=>L.push(id));wait=''}else if(hit.length)carry=hit;only=false;continue} // 「빼라고. 나희랑 서다인.」처럼 이름이 뒤 마디에 와도 된다 // 이름만 있는 마디: 다음 마디의 「나가」「빼」가 이 사람들을 가리킨다 (「김나희랑 서다인은 왜 이 방에 있는지? 나가. 둘다」)
-  if(bad.test(c)){only=false;continue}
+  if(bad.test(c)||mwNot(c)){only=false;continue}
   const voc=x=>[x.name,giv(x)].filter(Boolean).some(n=>new RegExp(n+'(아|야)(?![가-힣])').test(c)); // 「하린아」는 말 듣는 사람이지 넣고 뺄 사람이 아니다
   let ids=hit.filter(x=>!voc(x));if(!ids.length&&hit.length===1)ids=hit;
   if(!hit.length){ids=carry;if(!carry.length)wait=isDel?'del':'add'}
