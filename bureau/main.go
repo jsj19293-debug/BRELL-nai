@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,9 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-
-// 3.14.72 = 3.14.25의 내용 그대로(대표님 지시 2026-12-20: 3.14.25로 다운그레이드). 번호만 올린 것은, 낮은 번호면 메신저가 스스로 최신판(3.14.71)으로 다시 올라가기 때문이다.
-const version = "브렐 메신저 3.14.72"
+const version = "브렐 메신저 3.14.73"
 
 var (
 	lastPing = time.Now()
@@ -88,7 +87,7 @@ func expand(p string) string {
 	return filepath.Clean(filepath.FromSlash(strings.ReplaceAll(p, "\\", "/")))
 }
 
-func syncRefs(cwd, projName, memo string) error {
+func syncRefs(cwd, projName, memo, ctxNote string) error {
 	refsMu.Lock()
 	defer refsMu.Unlock()
 	root := filepath.Join(cwd, ".brell-messenger")
@@ -106,17 +105,22 @@ func syncRefs(cwd, projName, memo string) error {
 		return err
 	}
 	os.WriteFile(filepath.Join(root, "VERSION.txt"), []byte(version), 0o644)
-	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n"+memo+"\n"+ctxIndex(cwd)), 0o644)
+	bt, _ := basicsText()
+	os.WriteFile(filepath.Join(root, "basics.md"), []byte("# 브렐 기본 사항 (모든 프로젝트·모든 방·모든 부서 공통, 어떤 일을 하든 항상 먼저 지킨다)\n\n판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다.\n\n"+bt+"\n"), 0o644)
+	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n(이 파일의 프로젝트 메모와 컨텍스트 파일은 브렐 기본 사항보다 아래다. 판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다.)\n\n"+memo+"\n"+ctxIndex(cwd)+ctxNote), 0o644)
 }
 
 type cliReq struct {
 	Cmd     string `json:"cmd"`
 	Cwd     string `json:"cwd"`
+	Home    string `json:"home"` // 프로젝트 폴더. cwd가 부서장의 세션 폴더일 때, 그 안에 이 폴더의 컨텍스트를 연결한다
 	Mode    string `json:"mode"`
 	Resume  string `json:"resume"`
 	Prompt  string `json:"prompt"`
 	Account int    `json:"account"`
 	Room    string `json:"room"`
+	P       string `json:"p"`      // 프로젝트 id: 같은 부서장이라도 프로젝트마다 실행을 따로 본다
+	Engine  string `json:"engine"` // "codex"면 GPT 부서장
 	Project struct {
 		Name string `json:"name"`
 		Memo string `json:"memo"`
@@ -155,8 +159,19 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "작업 폴더를 만들 수 없어요: "+err.Error(), 500)
 		return
 	}
-	if err := syncRefs(cwd, q.Project.Name, q.Project.Memo); err != nil {
+	ctxNote := ""
+	if home := expand(q.Home); strings.TrimSpace(q.Home) != "" && home != cwd {
+		if !linkCtx(cwd, home) { // 연결이 안 되는 PC: 컨텍스트 자리를 전체 경로로 알려 준다
+			wlog("컨텍스트 연결 실패 %s → 전체 경로로 안내", q.Room)
+			ctxNote = "\n## 컨텍스트 파일\n이 세션 폴더에는 「" + ctxDirName + "」 폴더가 연결돼 있지 않다. 프로젝트 컨텍스트 파일은 아래 폴더에 있다. 일을 시작하기 전에 이 폴더의 파일 목록을 보고 관련된 파일을 먼저 읽는다.\n- " + ctxDir(home) + "\n"
+		}
+	}
+	if err := syncRefs(cwd, q.Project.Name, q.Project.Memo, ctxNote); err != nil {
 		http.Error(w, "브렐 파일을 깔지 못했어요: "+err.Error(), 500)
+		return
+	}
+	if q.Engine == "codex" {
+		runCodex(w, r, q, cwd)
 		return
 	}
 	args := []string{"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-mode", q.Mode}
@@ -164,9 +179,20 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	if !isRemote(r) {
 		args = append(args, "--chrome")
 	}
+	// 기본 사항은 시스템 프롬프트에 붙여서 어떤 방·어떤 일에서도, 대화가 정리된 뒤에도 빠지지 않게 한다
+	args = append(args, "--append-system-prompt-file", filepath.Join(cwd, ".brell-messenger", "basics.md"))
 	if q.Resume != "" && safeTok(q.Resume) {
+		ensureSessionHere(q.Account, cwd, q.Resume)
 		args = append(args, "--resume", q.Resume)
 	}
+	wlog("시작 %s Claude resume=%v", q.Room, q.Resume != "")
+	sessOK, sessDone := sessTake(q.Resume)
+	if !sessOK {
+		wlog("거절 %s 같은 대화가 이미 실행 중", q.Room)
+		http.Error(w, "이 부서장의 같은 대화가 이미 다른 화면에서 도는 중이에요. 그 일이 끝나거나 멈춘 뒤 다시 보내 주세요", 409)
+		return
+	}
+	defer sessDone()
 	mu.Lock()
 	if updating {
 		mu.Unlock()
@@ -195,21 +221,22 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	}
 	var errBuf strings.Builder
 	cmd.Stderr = &limitWriter{b: &errBuf, n: 4000}
-	if err := cmd.Start(); err != nil {
+	if err := jobStart(cmd); err != nil {
 		http.Error(w, "Claude Code를 실행하지 못했어요: "+err.Error(), 500)
 		return
 	}
 	// 입력을 열어 두고, 일하는 중에 대표님이 더 보낸 말은 /api/cli/inject로 이어 넣는다.
-	lr := &liveRun{w: stdin}
+	lr := &liveRun{w: stdin, cmd: cmd}
 	lr.send(q.Prompt)
 	if q.Room != "" {
+		rk := runKey(q.Room, q.P)
 		liveMu.Lock()
-		liveRuns[q.Room] = lr
+		liveRuns[rk] = lr
 		liveMu.Unlock()
 		defer func() {
 			liveMu.Lock()
-			if liveRuns[q.Room] == lr {
-				delete(liveRuns, q.Room)
+			if liveRuns[rk] == lr {
+				delete(liveRuns, rk)
 			}
 			liveMu.Unlock()
 		}()
@@ -228,7 +255,7 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 1024*1024), 64*1024*1024)
 	for sc.Scan() {
-		lr.activity(strings.Contains(sc.Text(), `"type":"result"`))
+		lr.activity(strings.Contains(sc.Text(), `"type":"result"`), strings.HasPrefix(sc.Text(), `{"type":"assistant"`) && strings.Contains(sc.Text(), `"type":"text"`))
 		if b := sc.Bytes(); len(b) > 9 && strings.Contains(string(b), `"total_cost_usd"`) {
 			recordResult(acctName, q.Room, b)
 		}
@@ -244,6 +271,7 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 	werr := cmd.Wait()
 	close(done)
 	code := 0
+	defer func() { wlog("끝 %s Claude code=%d", q.Room, code) }()
 	if werr != nil {
 		code = -1
 		if ee, ok := werr.(*exec.ExitError); ok {
@@ -292,6 +320,7 @@ var fileTypes = map[string]string{
 	".mp4": "video/mp4", ".webm": "video/webm", ".svg": "image/svg+xml",
 	".jsx": "text/plain; charset=utf-8", ".tsx": "text/plain; charset=utf-8", ".js": "text/plain; charset=utf-8",
 	".html": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8",
+	".zip": "application/zip", // 부서장이 만든 압축 파일을 채팅창에서 바로 받기
 }
 
 // 답장에 나온 파일을 메신저에서 미리 보기. 사용자 폴더 안, 정해진 확장자만.
@@ -325,6 +354,22 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", 404)
 		return
 	}
+	// 압축 파일 받기: PC 화면에서는 「다운로드」 폴더에 넣고 탐색기로 보여 준다(나이트메어 안 화면은 내려받기가 안 돼서). 휴대폰·바깥에서는 그냥 내려받는다.
+	if ct == "application/zip" {
+		if r.URL.Query().Get("save") == "1" && !isRemote(r) {
+			dst, err := saveToDownloads(full)
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			wlog("압축 파일 받기 %s → %s", full, dst)
+			revealFile(dst)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			json.NewEncoder(w).Encode(map[string]any{"ok": true, "path": dst, "size": st.Size()})
+			return
+		}
+		w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(filepath.Base(full)))
+	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-File-Size", strconvI(st.Size()))
@@ -339,6 +384,46 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 	io.Copy(w, f)
+}
+
+// 파일을 사용자 「다운로드」 폴더로 복사한다. 같은 이름이 있으면 「이름 (2).zip」처럼 번호를 붙인다(덮어쓰지 않는다).
+func saveToDownloads(src string) (string, error) {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(h, "Downloads")
+	if filepath.Clean(filepath.Dir(src)) == dir {
+		return src, nil // 이미 다운로드 폴더에 있다
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	base := filepath.Base(src)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	dst := filepath.Join(dir, base)
+	for i := 2; i < 1000; i++ {
+		if _, err := os.Stat(dst); err != nil {
+			break
+		}
+		dst = filepath.Join(dir, stem+" ("+strconvI(int64(i))+")"+ext)
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		os.Remove(dst)
+		return "", err
+	}
+	return dst, out.Close()
 }
 
 func strconvI(n int64) string {
@@ -403,9 +488,14 @@ func handleWebFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleOpen(w http.ResponseWriter, r *http.Request) {
-	var q struct{ URL string }
+	var q struct {
+		URL string
+		Win bool
+	}
 	json.NewDecoder(r.Body).Decode(&q)
-	if strings.HasPrefix(q.URL, "claude://") || strings.HasPrefix(q.URL, "https://") {
+	if q.Win && strings.HasPrefix(q.URL, "https://claude.ai/chat/") {
+		openChatWin(q.URL) // 웹 채팅 캐릭터: 따로 된 창으로
+	} else if strings.HasPrefix(q.URL, "claude://") || strings.HasPrefix(q.URL, "https://") {
 		openURL(q.URL)
 	}
 	w.WriteHeader(204)
@@ -428,14 +518,6 @@ func main() {
 		}
 		return
 	}
-	// 다운그레이드 전의 저장 내용(data.json)을 한 번만 따로 남긴다: 옛 판이 저장하면서 새 판의 칸을 빼도 되돌릴 수 있게
-	if bk := filepath.Join(dataDir(), "data-3.14.71-백업.json"); true {
-		if _, e := os.Stat(bk); e != nil {
-			if b, e := os.ReadFile(dataPath()); e == nil {
-				os.WriteFile(bk, b, 0o644)
-			}
-		}
-	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/file", handleFile)
 	mux.HandleFunc("/api/setup", handleSetup)
@@ -450,9 +532,16 @@ func main() {
 	})
 	mux.HandleFunc("/api/cli", handleCLI)
 	mux.HandleFunc("/api/cli/inject", handleInject)
+	mux.HandleFunc("/api/cli/stop", handleStop)
+	mux.HandleFunc("/api/cli/forget", handleForget)
+	mux.HandleFunc("/api/cli/retire", handleRetire)
+	mux.HandleFunc("/api/own", handleOwn)
+	mux.HandleFunc("/api/chat/pull", handleChatPull)
+	mux.HandleFunc("/api/cli/session", handleSessionInfo)
 	mux.HandleFunc("/api/version", handleVersion)
 	mux.HandleFunc("/api/limits", handleLimits)
 	mux.HandleFunc("/api/ctx", handleCtx)
+	mux.HandleFunc("/api/basics", handleBasics)
 	mux.HandleFunc("/api/attach", handleAttach)
 	mux.HandleFunc("/api/cdp", handleCdp)
 	mux.HandleFunc("/api/sync/req", handleSyncReq)
@@ -469,6 +558,7 @@ func main() {
 	mux.HandleFunc("/api/mon/reply", handleMonReply)
 	mux.HandleFunc("/api/backup/save", handleBackupSave)
 	mux.HandleFunc("/api/backup/load", handleBackupLoad)
+	mux.HandleFunc("/api/backup/progress", handleBackupProgress)
 	mux.HandleFunc("/api/r2/config", handleR2Config)
 	mux.HandleFunc("/api/r2/upload", handleR2Upload)
 	go writeExt()
@@ -481,7 +571,8 @@ func main() {
 	mux.HandleFunc("/api/share/relay", handleShareRelay)
 	mux.HandleFunc("/api/share/claim", handleShareClaim)
 	mux.HandleFunc("/api/glive", handleGLive)
-	mux.HandleFunc("/api/push/", handlePush) // 휴대폰 전용 알림
+	mux.HandleFunc("/api/push/", handlePush)   // 휴대폰 전용 알림
+	mux.HandleFunc("/api/codex/", handleCodex) // GPT 부서장 (Codex) 설치·로그인
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		lastPing, pinged = time.Now(), true
@@ -586,7 +677,39 @@ func handleGLive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if v, ok := gLive.Load(g); ok {
-		io.WriteString(w, v.(string))
+		// 불판 간 앞의 대화는 조회에도 내주지 않는다: 방 불판 시각과, 조회하는 사람(m)의 불판 시각 가운데 늦은 것 뒤의 줄만 준다
+		var d struct {
+			V     int    `json:"v"`
+			Head  string `json:"head"`
+			St    string `json:"st"`
+			Items []struct {
+				At int64  `json:"at"`
+				L  string `json:"l"`
+			} `json:"items"`
+			Cut  int64            `json:"cut"`
+			Cuts map[string]int64 `json:"cuts"`
+		}
+		if json.Unmarshal([]byte(v.(string)), &d) != nil || d.V != 1 {
+			io.WriteString(w, v.(string)) // 옛 화면이 올린 글
+			return
+		}
+		ct := d.Cut
+		if c := d.Cuts[r.URL.Query().Get("m")]; c > ct {
+			ct = c
+		}
+		var sb strings.Builder
+		sb.WriteString(d.Head + "\n" + d.St + "\n\n")
+		n := 0
+		for _, it := range d.Items {
+			if it.At > ct {
+				sb.WriteString(it.L + "\n")
+				n++
+			}
+		}
+		if n == 0 {
+			sb.WriteString("(불판을 간 뒤로 이 방에 올라온 말이 아직 없어요.)\n")
+		}
+		io.WriteString(w, sb.String())
 		return
 	}
 	io.WriteString(w, "아직 이 방에 올라온 진행이 없어요.")

@@ -1,0 +1,202 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+)
+
+// 저장 방식(3.14.71~): 부서장은 프로젝트 폴더에서 같이 일하지 않고, 부서장마다·프로젝트마다·세션마다 자기 폴더에서 일한다.
+//
+//	<작업 폴더 옆>/brell-세션/<프로젝트>/<부서장>/<날짜-시각>/   ← 그 세션의 작업 폴더(처음엔 비어 있다)
+//	  컨텍스트            → 프로젝트 폴더의 「컨텍스트」로 가는 연결(복사가 아니다: 고치면 프로젝트 컨텍스트가 고쳐진다)
+//	  .brell-messenger    → 기본 사항·스킬 파일(실행할 때마다 새로 쓴다)
+//
+// 리셋하면 그 부서장은 새 날짜-시각 폴더에서 새 세션으로 시작하고, 옛 폴더는 통째로 brell-리셋보관으로 옮긴다(지우지 않는다).
+const sessSeg = "brell-세션"
+const archSeg = "brell-리셋보관"
+
+// 세션 폴더 안에 프로젝트 컨텍스트 폴더로 가는 연결을 만든다. 이미 있으면 그대로 둔다.
+func linkCtx(cwd, home string) bool {
+	link, target := filepath.Join(cwd, ctxDirName), ctxDir(home)
+	if _, err := os.Lstat(link); err == nil {
+		return true
+	}
+	if os.MkdirAll(target, 0o755) != nil {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		c := exec.Command("cmd", "/c", "mklink", "/J", link, target) // 폴더 연결(junction): 관리자 권한이 필요 없다
+		hide(c)
+		if c.Run() == nil {
+			if _, err := os.Stat(link); err == nil {
+				return true
+			}
+		}
+	}
+	if os.Symlink(target, link) == nil {
+		return true
+	}
+	return false
+}
+
+func hasSeg(p, seg string) int {
+	parts := strings.Split(filepath.ToSlash(p), "/")
+	for i, x := range parts {
+		if x == seg {
+			return i
+		}
+	}
+	return -1
+}
+
+func uniq(dst string) string {
+	if _, err := os.Lstat(dst); err != nil {
+		return dst
+	}
+	return dst + "-" + time.Now().Format("150405.000")
+}
+
+// 옛 세션 폴더(또는 그 위의 부서장·프로젝트 폴더)를 보관 자리로 옮긴다. brell-세션 아래의 것만 옮긴다.
+func retireDir(dir string) (string, bool) {
+	dir = expand(dir)
+	parts := strings.Split(filepath.ToSlash(dir), "/")
+	i := hasSeg(dir, sessSeg)
+	if i < 1 || i >= len(parts)-1 { // brell-세션 자체나 그 밖은 건드리지 않는다
+		return "", false
+	}
+	if st, err := os.Lstat(dir); err != nil || !st.IsDir() {
+		return "", true // 없으면 옮길 것도 없다
+	}
+	// 이 폴더 아래 세션 폴더들의 Claude 기록 폴더(메모리 포함)도 같이 치운다: 그 폴더에서 다시 일할 일이 없다
+	var subs []string
+	filepath.WalkDir(dir, func(p string, e os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if e.Name() == ctxDirName {
+			os.Remove(p) // 연결만 뗀다(연결이 아니라 진짜 폴더면 비어 있지 않아 안 지워진다)
+			subs = append(subs, filepath.Dir(p))
+			if e.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if e.IsDir() && e.Name() == ".brell-messenger" {
+			subs = append(subs, filepath.Dir(p))
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	root := filepath.FromSlash(strings.Join(parts[:i], "/"))
+	if root == "" || strings.HasSuffix(root, ":") {
+		root += string(filepath.Separator)
+	}
+	dst := uniq(filepath.Join(append([]string{root, archSeg}, parts[i+1:]...)...))
+	os.MkdirAll(filepath.Dir(dst), 0o755)
+	if os.Rename(dir, dst) != nil {
+		return "", false
+	}
+	seen := map[string]bool{}
+	for _, s := range append(subs, dir) {
+		if seen[s] {
+			continue
+		}
+		seen[s] = true
+		for key, cd := range claudeDirs() {
+			pd := filepath.Join(cd, "projects", claudeSlug(s))
+			if _, err := os.Stat(pd); err == nil {
+				to := uniq(filepath.Join(dst, "_Claude 기록", "계정"+key, filepath.Base(pd)))
+				os.MkdirAll(filepath.Dir(to), 0o755)
+				os.Rename(pd, to)
+			}
+		}
+	}
+	return dst, true
+}
+
+// 프로젝트 삭제: 메신저가 만든 자리(<작업 폴더>/<프로젝트 이름>)에 있는 프로젝트 폴더만 보관 자리로 옮긴다.
+func retireProj(dir string) (string, bool) {
+	dir = expand(dir)
+	h, _ := os.UserHomeDir()
+	par := filepath.Dir(dir)
+	if dir == h || par == dir || filepath.Dir(par) == par || par == h || hasSeg(dir, sessSeg) >= 0 || hasSeg(dir, archSeg) >= 0 {
+		return "", false
+	}
+	if st, err := os.Lstat(dir); err != nil || !st.IsDir() {
+		return "", true
+	}
+	dst := uniq(filepath.Join(filepath.Dir(par), archSeg, "_프로젝트 폴더", filepath.Base(dir)+" "+time.Now().Format("20060102-150405")))
+	os.MkdirAll(filepath.Dir(dst), 0o755)
+	if os.Rename(dir, dst) != nil {
+		return "", false
+	}
+	for key, cd := range claudeDirs() {
+		pd := filepath.Join(cd, "projects", claudeSlug(dir))
+		if _, err := os.Stat(pd); err == nil {
+			to := uniq(filepath.Join(dst, "_Claude 기록", "계정"+key))
+			os.MkdirAll(filepath.Dir(to), 0o755)
+			os.Rename(pd, to)
+		}
+	}
+	return dst, true
+}
+
+// POST /api/cli/retire {room, dirs:[옛 세션 폴더…], proj:"지울 프로젝트 폴더"} → {ok, moved:[옮겨 간 자리…], left}
+func handleRetire(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Room string   `json:"room"`
+		Dirs []string `json:"dirs"`
+		Proj string   `json:"proj"`
+	}
+	if r.Method != "POST" || json.NewDecoder(io.LimitReader(r.Body, 1<<18)).Decode(&q) != nil || len(q.Dirs) > 200 {
+		http.Error(w, "bad", 400)
+		return
+	}
+	moved, left := []string{}, 0
+	do := func(dst string, ok bool) {
+		if !ok {
+			left++
+		} else if dst != "" {
+			moved = append(moved, dst)
+		}
+	}
+	for _, d := range q.Dirs {
+		if strings.TrimSpace(d) != "" {
+			do(retireDir(d))
+		}
+	}
+	if strings.TrimSpace(q.Proj) != "" {
+		do(retireProj(q.Proj))
+	}
+	wlog("치움 %s 옛 폴더 %d개를 보관으로 옮김, 못 옮김 %d개", q.Room, len(moved), left)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(map[string]any{"ok": left == 0, "moved": moved, "left": left})
+}
+
+// GET /api/own?root=<개인 컨텍스트/프로젝트 id> → {부서장 id: {dir, files}} : 이 프로젝트에서 부서장마다 가진 개인 컨텍스트 파일 목록
+func handleOwn(w http.ResponseWriter, r *http.Request) {
+	out := map[string]any{}
+	root := expand(r.URL.Query().Get("root"))
+	if hasSeg(root, sessSeg) >= 1 {
+		ents, _ := os.ReadDir(root)
+		for _, e := range ents {
+			if !e.IsDir() {
+				continue
+			}
+			d := filepath.Join(root, e.Name(), ctxDirName)
+			if fs := listCtxIn(d); len(fs) > 0 {
+				out[e.Name()] = map[string]any{"dir": d, "files": fs}
+			}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(out)
+}
