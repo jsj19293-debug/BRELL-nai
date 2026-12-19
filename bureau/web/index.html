@@ -467,7 +467,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.65';
+const VER='브렐 메신저 3.14.66';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -795,7 +795,7 @@ function renderTop(){if(PV!==null){PVdirty=true;return}
  const h=$('#hint');
  if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
  else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pfold(pj)} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
- else h.textContent=r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':pj.link?`내 말을 복사하고 Claude 앱의 「${pj.name}」 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
+ else h.textContent=r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':COMMON_LINK?`내 말을 복사하고 Claude 앱의 공통 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
 }
 function mdInline(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<i>$2</i>')}
 function md(src){
@@ -1024,8 +1024,8 @@ async function renderCtx(b,it){
  let j={files:[],dir:''};try{j=await fetch(ctxApi()).then(r=>r.json())}catch(e){}
  it.files=j.files||[];
  const box=document.createElement('div');box.id='ctx';
- box.innerHTML=`<div class="cl"><div class="st">「${esc(proj().name)}」 · ${esc(j.dir||'')}<br>부서장은 일하기 전에 여기 파일 목록을 보고 관련 파일을 읽어요.${projUuid(proj())?'<br>「⇅ Claude와 맞추기」: 메신저가 (🔔 「로그인 관리」에서 한 번 로그인한) Claude 프로젝트 파일을 받아 오고, 여기서 고친 파일은 Claude 프로젝트에 올려요. 창을 열 때와 부서장이 일을 마칠 때 저절로도 맞춰요. ':''}</div>
-  <div class="row"><button type="button" class="tb" data-a="sync" style="border-color:var(--rose);font-weight:700" ${projUuid(proj())?'':'disabled title="프로젝트 설정에 Claude 프로젝트 링크가 없어요"'}>⇅ Claude와 맞추기</button><button type="button" class="tb" data-a="new">＋ 새 파일</button><button type="button" class="tb" data-a="tidy" title="문하린이 파일 이름을 「제목 VerX.Y」로 정리하고 옛 판은 백업으로 보내요">🧹 문하린에게 정리 맡기기</button><button type="button" class="tb" data-a="up">파일 넣기</button><button type="button" class="tb" data-a="ext">Claude 로그인</button></div>
+ box.innerHTML=`<div class="cl"><div class="st">「${esc(proj().name)}」 · ${esc(j.dir||'')}<br>부서장은 일하기 전에 여기 파일 목록을 보고 관련 파일을 읽어요.${projUuid(proj())?'<br>「⇅ Claude에서 받아 오기」: 메신저가 (🔔 「로그인 관리」에서 한 번 로그인한) Claude 프로젝트 파일을 받아 와요(받기 전용: 여기서 고친 것은 Claude 프로젝트에 올리지 않아요). 같은 이름 파일은 Claude 쪽 내용으로 덮어쓰고, 옛 내용은 「.이전 판」 폴더에 남겨요. 창을 열 때와 부서장이 일을 마칠 때 저절로도 받아 와요. ':''}</div>
+  <div class="row"><button type="button" class="tb" data-a="sync" style="border-color:var(--rose);font-weight:700" ${projUuid(proj())?'':'disabled title="프로젝트 설정에 Claude 프로젝트 링크가 없어요"'}>⇅ Claude에서 받아 오기</button><button type="button" class="tb" data-a="new">＋ 새 파일</button><button type="button" class="tb" data-a="tidy" title="문하린이 파일 이름을 「제목 VerX.Y」로 정리하고 옛 판은 백업으로 보내요">🧹 문하린에게 정리 맡기기</button><button type="button" class="tb" data-a="up">파일 넣기</button><button type="button" class="tb" data-a="ext">Claude 로그인</button></div>
   <ul>${it.files.map(f=>`<li><button type="button" data-n="${esc(f.name)}" aria-current="${f.name===it.sel}">${esc(f.name)}<small>${mb(f.size)} · ${new Date(f.mtime*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></button></li>`).join('')||'<li class="st">아직 파일이 없어요. 「＋ 새 파일」이나 「파일 넣기」, 또는 파일을 여기로 끌어다 놓으세요.</li>'}</ul>${(j.bk||[]).length?`<div class="st" style="margin-top:10px">🗄 백업 (옛 판 · 부서장은 평소에 안 읽어요)</div><ul>${j.bk.map(f=>`<li><button type="button" data-b="${esc(f.name)}" aria-current="${f.name===it.bsel}" style="opacity:.75">${esc(f.name)}<small>${mb(f.size)}</small></button></li>`).join('')}</ul>`:''}</div>
   <div class="ce">${it.bsel?`<div class="hd2"><b>🗄 ${esc(it.bsel)}</b><span class="st">백업 판 · 읽기만</span><button type="button" class="tb" data-a="bkout" style="border-color:var(--rose);font-weight:700">이 판 꺼내기 (새 버전으로)</button></div><textarea spellcheck="false" id="ctxbk" readonly placeholder="불러오는 중…"></textarea>`:it.sel?`<div class="hd2"><b>${esc(it.sel)}</b><span class="st" id="ctxst"></span><button type="button" class="tb" data-a="ren">이름 바꾸기</button><button type="button" class="tb" data-a="del">지우기</button></div><textarea spellcheck="false" id="ctxta" placeholder="불러오는 중…"></textarea><div class="row"><button type="button" class="tb" data-a="save" style="border-color:var(--rose)">저장 (Ctrl+S)</button><button type="button" class="tb" data-a="revert">되돌리기</button></div>`:'<p class="st" style="align-self:center;text-align:center">왼쪽에서 파일을 고르면 여기서 보고 고칠 수 있어요.</p>'}</div>
   <input type="file" multiple hidden accept=".md,.txt,.json,.html,.htm,.jsx,.tsx,.csv,.yaml,.yml">`;
@@ -1043,8 +1043,8 @@ async function renderCtx(b,it){
  box.onclick=async e=>{const f=e.target.closest('button[data-n]');{const bb=e.target.closest('button[data-b]');if(bb){it.bsel=bb.dataset.b;it.sel=null;it.draft=null;renderDock();return}}if(f){it.bsel=null;if(it.sel&&it.draft!=null&&it.draft!==it.orig&&!confirm('저장하지 않은 내용이 있어요. 버리고 다른 파일을 열까요?'))return;it.sel=f.dataset.n;it.draft=null;renderDock();return}
   const a=e.target.closest('button[data-a]')?.dataset.a;if(!a)return;
   try{
-   if(a==='ext'){const r=await fetch('/api/mon/login?site=claude',{method:'POST'});note(r.ok?'메신저 전용 창에 claude.ai를 열었어요. 거기서 한 번 로그인하고 창을 닫으면, 그다음부터 「⇅ Claude와 맞추기」가 그 로그인으로 돌아요.':'메신저 창 연결 포트가 안 열려 있어요. 메신저를 껐다 켜 주세요.');return}
-   if(a==='sync'){const bt=box.querySelector('[data-a=sync]');bt.disabled=true;bt.textContent='맞추는 중…';try{await claudeSync(false)}catch(e){if(/로그인이 아직/.test(e.message)){await fetch('/api/mon/login?site=claude',{method:'POST'}).catch(()=>{});note('Claude 로그인 창을 열었어요. 거기서 로그인하고 창을 닫은 뒤 「⇅ Claude와 맞추기」를 한 번 더 눌러 주세요.');return}throw e}finally{renderDock()}return}
+   if(a==='ext'){const r=await fetch('/api/mon/login?site=claude',{method:'POST'});note(r.ok?'메신저 전용 창에 claude.ai를 열었어요. 거기서 한 번 로그인하고 창을 닫으면, 그다음부터 「⇅ Claude에서 받아 오기」가 그 로그인으로 돌아요.':'메신저 창 연결 포트가 안 열려 있어요. 메신저를 껐다 켜 주세요.');return}
+   if(a==='sync'){const bt=box.querySelector('[data-a=sync]');bt.disabled=true;bt.textContent='맞추는 중…';try{await claudeSync(false)}catch(e){if(/로그인이 아직/.test(e.message)){await fetch('/api/mon/login?site=claude',{method:'POST'}).catch(()=>{});note('Claude 로그인 창을 열었어요. 거기서 로그인하고 창을 닫은 뒤 「⇅ Claude에서 받아 오기」를 한 번 더 눌러 주세요.');return}throw e}finally{renderDock()}return}
    if(a==='bkout'){await post({name:it.bsel,bk:true});note(it.bsel+' 을(를) 새 버전으로 꺼냈어요. 지금 판은 백업으로 옮겨요.');it.bsel=null;renderDock();return}
    if(a==='tidy'){const h=rooms.get('harin');if(!h)return;ask(h,`[컨텍스트 정리 · 대표님 지시]\n「${proj().name}」 프로젝트의 컨텍스트 폴더(${pfold(proj())}/컨텍스트)를 정리한다.\n- 파일 이름을 「제목 VerX.Y.md」로 바꾼다. 제목은 내용에 맞게(메인프롬프트 / JSX 틀 / 에덴 양식 / 로어북 양식처럼). 버전이 없던 파일은 Ver0.1부터.\n- 같은 내용의 판이 여러 개면 가장 새것만 최신 번호로 두고, 나머지는 낮은 번호로 둔다(메신저가 옛 판을 「컨텍스트/백업」으로 옮긴다).\n- 내용은 고치지 않는다. 지우지 않는다.\n끝나면 바뀐 이름을 「옛 이름 → 새 이름」으로 적는다.`,0,null);openRoom('harin');note('문하린에게 컨텍스트 정리를 맡겼어요');return}
    if(a==='new'){let n=prompt('새 파일 이름 (.md로 끝나면 좋아요)','작업개요.md');if(!n)return;n=n.trim();if(!/\.[a-z]+$/i.test(n))n+='.md';await post({name:n,text:''});it.sel=n;it.draft=null;renderDock()}
@@ -1057,7 +1057,9 @@ async function renderCtx(b,it){
 }
 // ---------- Claude 프로젝트 연동 ----------
 // 메신저 창(Edge)에 로그인된 claude.ai 탭 안에서 프로젝트 파일을 읽고 쓴다. 로그인 정보는 꺼내지 않는다.
-const projUuid=p=>(String(p?.link||'').match(/project\/([0-9a-f-]{36})/)||[])[1];
+// 대표님 지시(2026-12-19): 모든 프로젝트의 Claude 프로젝트 ID·링크를 하나로 통일한다. 받기 전용 — 저 프로젝트의 컨텍스트를 받아 오기만 하고 올리지 않는다.
+const COMMON_LINK='https://claude.ai/project/01a23cc2-57d9-740a-bf3b-776d620234d6';
+const projUuid=p=>(COMMON_LINK.match(/project\/([0-9a-f-]{36})/)||[])[1];
 const SYK='bsm-ctxsync-';
 function syncMap(pid){try{return JSON.parse(localStorage.getItem(SYK+pid)||'{}')}catch(e){return {}}}
 function setSyncMap(pid,m){try{localStorage.setItem(SYK+pid,JSON.stringify(m))}catch(e){}}
@@ -1068,11 +1070,11 @@ async function claudeSync(silent){
  const p=proj(),pid=projUuid(p);
  if(!pid){if(!silent)note('이 프로젝트에 Claude 프로젝트 링크가 없어요. 「프로젝트 설정」에 claude.ai/project/… 링크를 넣어 주세요.');return}
  if(!LOCAL||REMOTE){if(!silent)note('Claude 연동은 PC 메신저에서만 돼요.');return}
- const q=await fetch('/api/sync/req',{method:'POST',body:JSON.stringify({pid,folder:pfold(p),name:p.name})}).then(r=>r.json());
+ const q=await fetch('/api/sync/req',{method:'POST',body:JSON.stringify({pid,folder:pfold(p),name:p.name,pull:true})}).then(r=>r.json());
  if(!q.ext){window.__extMissing=true;if(!silent)note('Chrome에 「브렐 연동」이 아직 안 켜져 있어요. Chrome만 켜 두면 돼요.');}
  for(let k=0;k<(q.ext?90:40);k++){await new Promise(r=>setTimeout(r,1500));
   const s=await fetch('/api/sync/status?id='+q.id).then(r=>r.json()).catch(()=>({}));window.__extMissing=!s.ext;
-  const jb=s.job;if(jb&&(jb.state==='done'||jb.state==='fail')){if(jb.state==='fail')throw new Error(jb.msg);if(!silent||!/받아 옴 0개 · 올림 0개/.test(jb.msg))note(jb.msg);return jb.msg}}
+  const jb=s.job;if(jb&&(jb.state==='done'||jb.state==='fail')){if(jb.state==='fail')throw new Error(jb.msg);if(!silent||!/받아 옴 0개 · 올림 0개|새로 받음 0개/.test(jb.msg))note(jb.msg);return jb.msg}}
  throw new Error('Chrome 「브렐 연동」 응답이 없어요. Chrome이 켜져 있는지 봐 주세요.');
 }
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)+':'+s.length}
@@ -1453,7 +1455,7 @@ async function openUrl(u){
 const linkId=(s,kind)=>{const m=(s||'').match(new RegExp('^(?:https://claude\\.ai|claude://claude\\.ai)/'+kind+'/([A-Za-z0-9-]+)'));return m?m[1]:''};
 function appUrl(r,text){
  const c=linkId(r.apps[P],'chat');if(c)return 'claude://claude.ai/chat/'+c;
- const p=linkId(proj().link,'project');if(p)return 'claude://claude.ai/project/'+p;
+ const p=linkId(COMMON_LINK,'project');if(p)return 'claude://claude.ai/project/'+p;
  const intro=`[브렐 부서장 메신저] 너는 브렐 팀 ${r.dept} 부서장 ${r.name}. 말투: ${r.tone} 브렐 스킬로 ${(r.cmds||[]).join('·')} 일을 맡아. 브렐 절대규칙을 지키고, 결정할 게 있으면 끝에 A/B/C 선택지와 추천을 달아 줘.\n\n대표님: `;
  return 'claude://cowork/new?q='+encodeURIComponent(intro+text);
 }
@@ -2022,7 +2024,7 @@ let pEdit=null,pDelArm=false;
 function openProj(p){
  pEdit=p;pDelArm=false;
  $('#jdlgt').textContent=p?`「${p.name}」 프로젝트 설정`:'새 프로젝트';
- $('#jname').value=p?.name||'';$('#jlink').value=p?.link||'';$('#jfolder').value=p?.folder||'';$('#jmemo').value=p?.memo||'';
+ $('#jname').value=p?.name||'';$('#jlink').value=COMMON_LINK;$('#jlink').readOnly=true;$('#jlink').title='모든 프로젝트가 이 Claude 프로젝트의 컨텍스트를 받아 와요(받기 전용).';$('#jfolder').value=p?.folder||'';$('#jmemo').value=p?.memo||'';
  $('#jdel').hidden=!p||p.id==='base';$('#jdel').textContent='프로젝트 삭제';$('#jdelinfo').hidden=true;$('#jnew').hidden=!p;
  open('#jdlg');$('#jname').focus();
 }
