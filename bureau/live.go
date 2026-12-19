@@ -19,6 +19,8 @@ type liveRun struct {
 	w      io.WriteCloser
 	cmd    *exec.Cmd // 멈추기: 다른 화면에서 눌러도 이 실행을 끈다
 	closed bool
+	broken bool        // 입력 쓰기가 실패했다(실행이 죽음)
+	out    chan []byte // 입력에 쓸 줄 (pump가 차례로 쓴다)
 	t      *time.Timer
 	sent   int       // 넣은 대표님 말 수
 	ans    bool      // 긴급으로 끊고 대표님 말에 답하는 중 (이 답은 다음 긴급이 와도 끊지 않는다)
@@ -31,10 +33,45 @@ var (
 	liveRuns = map[string]*liveRun{}
 )
 
+// 입력(stdin) 쓰기는 따로 도는 한 줄(pump)이 한다. 넣기·끊기·답 읽기가 쓰기를 기다리지 않게.
+// (3.14.54까지: 자물쇠를 쥔 채 파이프에 직접 썼다. Claude가 그 순간 입력을 안 읽으면 쓰기가 멈추고,
+//
+//	답을 읽는 쪽(activity)도 같은 자물쇠를 기다려 출력이 막혀서 서로 영영 기다렸다 → 불러도 답이 없고,
+//	넣은 말은 실행이 죽는 순간에야 한꺼번에 「결과=false」로 찍혔다: 12/19 12:21:19 김나희 8건)
+func (l *liveRun) push(b []byte) bool { // l.mu를 쥔 채 부른다. 기다리지 않는다
+	if l.closed {
+		return false
+	}
+	if l.out == nil {
+		l.out = make(chan []byte, 512)
+		go func(out chan []byte, w io.WriteCloser) {
+			bad := false
+			for b := range out {
+				if bad {
+					continue
+				}
+				if _, err := w.Write(b); err != nil {
+					bad = true
+					l.mu.Lock()
+					l.broken = true
+					l.mu.Unlock()
+				}
+			}
+			w.Close()
+		}(l.out, l.w)
+	}
+	select {
+	case l.out <- b:
+		return true
+	default:
+		return false // 밀린 말이 너무 많다
+	}
+}
+
 func (l *liveRun) send(text string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.closed {
+	if l.closed || l.broken {
 		return false
 	}
 	if l.t != nil {
@@ -42,7 +79,7 @@ func (l *liveRun) send(text string) bool {
 		l.t = nil
 	}
 	b, _ := json.Marshal(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": []map[string]string{{"type": "text", "text": text}}}})
-	if _, err := l.w.Write(append(b, '\n')); err != nil {
+	if !l.push(append(b, '\n')) {
 		return false
 	}
 	l.sent++
@@ -53,12 +90,12 @@ func (l *liveRun) send(text string) bool {
 func (l *liveRun) interrupt() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.closed || (l.ans && time.Since(l.ansAt) < 2*time.Minute) {
+	if l.closed || l.broken || (l.ans && time.Since(l.ansAt) < 2*time.Minute) {
 		return // 이미 대표님 말에 답하는 중이면 그 답을 또 끊지 않는다. 연달아 부르면 답이 한 줄도 못 나오던 문제(12/19 05:08 문하린)
 	}
 	l.ans, l.ansAt = true, time.Now()
 	b, _ := json.Marshal(map[string]any{"type": "control_request", "request_id": "req_int_" + strconv.FormatInt(time.Now().UnixNano(), 36), "request": map[string]any{"subtype": "interrupt"}})
-	l.w.Write(append(b, '\n'))
+	l.push(append(b, '\n'))
 }
 
 func (l *liveRun) close() {
@@ -66,7 +103,11 @@ func (l *liveRun) close() {
 	defer l.mu.Unlock()
 	if !l.closed {
 		l.closed = true
-		l.w.Close()
+		if l.out != nil {
+			close(l.out) // 밀린 말을 다 쓴 뒤 pump가 입력을 닫는다
+		} else {
+			l.w.Close()
+		}
 	}
 }
 
