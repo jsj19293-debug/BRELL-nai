@@ -391,6 +391,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
   <label>맡은 일<textarea id="frole" rows="2" maxlength="400"></textarea></label>
   <label id="flinkl">이 프로젝트의 Claude 앱 대화 링크 (있으면 그 대화로 열어요)<input id="flink" placeholder="https://claude.ai/chat/..."></label>
   <p id="fsid"></p>
+  <div id="fsess" style="display:grid;gap:6px;margin:4px 0 10px;font-size:13px"></div>
   <div class="btns">
    <button id="fdel" type="button" class="danger">방 삭제</button>
    <button id="fnew" type="button" class="tb">PC 세션 새로</button>
@@ -467,7 +468,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.66';
+const VER='브렐 메신저 3.14.67';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -545,7 +546,7 @@ const proj=()=>projs.get(P)||projs.get('base');
 const pfold=p=>p?.folder||((pc.cwd||'~/brell-work')+(p&&p.id!=='base'?'/'+String(p.name||p.id).replace(/[\\/:*?"<>|]/g,'_').trim():''));
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
-const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q','rest','p','bv','leftG'];
+const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q','rest','p','bv','leftG','keep'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
  if(v&&GONE_GROUPS.includes(v.id)){if(!v.deleted)ARCH[v.id]=v;return}
@@ -1994,7 +1995,7 @@ function openDlg(r){
  $('#fimgx').hidden=!r?.E;
  $('#emos').innerHTML=r?.E?EMO.map(e=>`<figure><img alt="" src="${full(r,e)}"><figcaption>${e}</figcaption></figure>`).join(''):'';
  $('#fsid').innerHTML=r?`${r.work?'출신 작품: '+esc(r.work)+'<br>':''}${r.refs?.length?'브렐 파일: '+esc(r.refs.join(', '))+'<br>':''}PC 세션(「${esc(proj().name)}」): ${r.sids?.[P]?esc(r.sids[P]):'아직 없음'}`:'';
- $('#fimg').value='';previewAv();open('#dlg');$('#fname').focus();
+ renderSess(r);$('#fimg').value='';previewAv();open('#dlg');$('#fname').focus();
 }
 function previewAv(){$('#fav').innerHTML=avHtml({...(editing||{}),name:$('#fname').value||'?',color:$('#fcolor').value,av:newAv??editing?.av??''},false,'기본')}
 $('#edit').onclick=()=>openDlg(rooms.get(cur));
@@ -2016,7 +2017,33 @@ $('#form').addEventListener('submit',e=>{
  save(r);$('#dlg').classList.remove('on');openRoom(r.id);
 });
 $('#flink').addEventListener('input',()=>$('#flink').setCustomValidity(''));
-$('#fnew').onclick=()=>{delete editing.sids[P];save(editing);$('#fsid').textContent='PC 세션: 다음에 보낼 때 새로 만들어요';renderTop()};
+$('#fnew').onclick=()=>{delete editing.sids[SK(editing)];save(editing);$('#fsid').textContent='PC 세션: 다음에 보낼 때 새로 만들어요';renderSess(editing);renderTop()};
+/* 세션 불러오기 · 보관
+   보관: 지금 이 부서장이 쓰는 PC 세션 번호에 이름을 붙여 남긴다. 보관한 세션은 리셋해도 기록 파일을 지우지 않는다(자리에서만 뗀다).
+   불러오기: 보관한 세션이나 직접 적은 PC 세션 번호를 이 부서장의 이 프로젝트 자리에 넣는다. 다음 말부터 그 세션을 그대로 이어 쓴다. */
+const keptAll=()=>[...rooms.values()].flatMap(x=>(x.keep||[]).map(k=>({...k,owner:x.id})));
+const isKept=sid=>!!sid&&keptAll().some(k=>k.sid===sid);
+const sidUser=(sid,me)=>[...rooms.values()].find(x=>x.id!==me&&!G(x)&&Object.values(x.sids||{}).includes(sid));
+async function loadSess(r,sid){sid=String(sid||'').trim();
+ if(!/^[A-Za-z0-9_-]{8,80}$/.test(sid)){note('세션 번호 모양이 아니에요.');return false}
+ const u=sidUser(sid,r.id);if(u){note('그 세션은 지금 '+u.name+' 자리에서 쓰는 중이에요. 한 세션을 두 사람이 같이 쓸 수 없어요.');return false}
+ if(working(r.id)){note(r.name+'이(가) 일하는 중이에요. 끝나거나 멈춘 뒤에 불러와 주세요.');return false}
+ let j={};try{j=await fetch('/api/cli/session?sid='+encodeURIComponent(sid)).then(x=>x.json())}catch(e){}
+ if(!j.found){note('이 PC에서 그 번호의 대화 기록을 못 찾았어요.');return false}
+ if((j.kind==='codex')!==!!isGpt(r)){note(j.kind==='codex'?'그 번호는 GPT 세션이에요. GPT 부서장에게만 넣을 수 있어요.':'그 번호는 Claude 세션이에요. GPT 부서장에게는 못 넣어요.');return false}
+ r.sids[SK(r)]=sid;(r.rc||(r.rc={}))[sid]=1;if(r.iv)delete r.iv[P];delete r.noPast; /* 불러온 세션에는 이 방의 지난 대화를 붙이지 않고, 메신저 규칙만 한 번 알려 준다 */
+ save(r);renderAll();note('세션을 불러왔어요 · '+r.name+' · 「'+proj().name+'」 · 다음 말부터 이 세션으로 이어 가요');return true}
+function renderSess(r){const box=$('#fsess');if(!box)return;if(!r||G(r)||!LOCAL){box.innerHTML='';return}
+ const cur=(r.sids||{})[SK(r)]||'',ks=keptAll();
+ box.innerHTML=`<div><b>세션 불러오기</b> · 「${esc(proj().name)}」에서 ${esc(r.name)}이(가) 쓸 PC 세션</div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="fsidin" placeholder="불러올 PC 세션 번호" style="flex:1;min-width:200px"><button type="button" class="tb" id="fload">이 번호 불러오기</button></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="fkname" placeholder="보관할 이름 (예: 홈페이지 장인)" maxlength="30" style="flex:1;min-width:200px"><button type="button" class="tb" id="fkeep" ${cur&&!isKept(cur)?'':'disabled'}>${cur?(isKept(cur)?'지금 세션은 보관돼 있어요':'지금 세션 보관'):'보관할 세션이 아직 없어요'}</button></div>
+ ${ks.length?'<div>보관한 세션 (리셋해도 기록이 남아요)</div>'+ks.map(k=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px">${k.gpt?'[GPT] ':''}<b>${esc(k.name)}</b> · ${esc(rooms.get(k.owner)?.name||'')} · <code>${esc(k.sid)}</code>${k.sid===cur?' · 지금 쓰는 중':''}</span><button type="button" class="tb" data-ld="${esc(k.sid)}" ${k.sid===cur?'disabled':''}>불러오기</button><button type="button" class="tb" data-uk="${esc(k.sid)}">보관 풀기</button></div>`).join(''):''}`;
+ $('#fload').onclick=async()=>{if(await loadSess(r,$('#fsidin').value))openDlgSess(r)};
+ $('#fkeep').onclick=()=>{if(!cur||isKept(cur))return;(r.keep||(r.keep=[])).push({sid:cur,name:$('#fkname').value.trim()||(r.name+' '+hm(Date.now())),at:Date.now(),p:P,...(isGpt(r)?{gpt:1}:{})});save(r);note('세션을 보관했어요 · 리셋해도 이 세션의 기록은 지우지 않아요');openDlgSess(r)};
+ box.querySelectorAll('[data-ld]').forEach(b=>b.onclick=async()=>{if(await loadSess(r,b.dataset.ld))openDlgSess(r)});
+ box.querySelectorAll('[data-uk]').forEach(b=>b.onclick=()=>{for(const x of rooms.values())if(x.keep?.some(k=>k.sid===b.dataset.uk)){x.keep=x.keep.filter(k=>k.sid!==b.dataset.uk);save(x)}note('보관을 풀었어요 · 기록 파일은 그대로 있고, 다음 리셋부터는 같이 지워져요');openDlgSess(r)})}
+function openDlgSess(r){$('#fsid').innerHTML=`PC 세션(「${esc(proj().name)}」): ${(r.sids||{})[SK(r)]?esc(r.sids[SK(r)]):'아직 없음'}`;renderSess(r);renderTop()}
 $('#fclear').onclick=()=>{const b=$('#fclear');if(b.textContent!=='정말 비우기'){b.textContent='정말 비우기';return}editing.th[P]=[];(editing.clr||(editing.clr={}))[P]=Date.now();editing.unread=false;save(editing);$('#dlg').classList.remove('on');renderAll()};
 $('#fdel').onclick=()=>{if(!delArm){delArm=true;$('#fdel').textContent='한 번 더 누르면 삭제';return}const r=editing;rooms.delete(r.id);save(r,true);if(cur===r.id){cur=null;$('#app').classList.remove('in')}$('#dlg').classList.remove('on');renderAll()};
 
@@ -2098,7 +2125,7 @@ function grillRoom(r){
  // 리셋(예전 「불판 갈기」): 컨텍스트 파일·기본 사항만 남기고 이 프로젝트에서 이 부서장의 것을 전부 지운다 — 대화(화면의 말풍선 포함), Claude 계정 1·2와 GPT 세션, 하던 일, 줄 서 있던 말.
  // Claude에서 새 대화를 연 것과 같다: 앞의 대화는 메신저 어디에도 남지 않으므로 조회해도 나오지 않는다.
  const KS=[P,P+'#2',P+'#gpt'],wk=working(r.id),gp=gid=>GROUPS.find(x=>x.id===gid)?.p;
- const oldS=KS.map(k=>(r.sids||{})[k]).filter(Boolean); // 버리는 대화 번호: 이 번호의 옛 대화 기록 파일도 PC에서 지운다
+ const oldS=KS.map(k=>(r.sids||{})[k]).filter(x=>x&&!isKept(x)); /* 보관한 세션은 자리에서만 떼고 기록 파일은 남긴다 */ // 버리는 대화 번호: 이 번호의 옛 대화 기록 파일도 PC에서 지운다
  if(r.sids)KS.forEach(k=>delete r.sids[k]);delete r.noPast;delete r._grill;delete r._inj;delete r._injG;delete r.doing;const now=Date.now();(r.cut||(r.cut={}))[P]=now;
  if(wk)stopRoom(r.id); // 일하는 중이면 그 실행은 앞의 대화를 기억한 채 돌고 있다 → 끈다
  if(r.run&&(r.run.p===P||!r.run.p))delete r.run;

@@ -74,3 +74,32 @@ func handleForget(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]any{"ok": len(left) == 0, "removed": n, "left": len(left)})
 }
+
+// GET /api/cli/session?sid=… → 그 번호의 대화 기록이 이 PC에 있는지 {found, kind(claude|codex), size, mtime}
+// 「세션 불러오기」가 번호를 부서장 자리에 넣기 전에 확인한다.
+func handleSessionInfo(w http.ResponseWriter, r *http.Request) {
+	sid := strings.TrimSpace(r.URL.Query().Get("sid"))
+	out := map[string]any{"found": false}
+	if sidRe.MatchString(sid) {
+		var size, mt int64
+		kind := ""
+		for _, p := range sessionFiles(sid) {
+			st, err := os.Stat(p)
+			if err != nil || st.IsDir() {
+				continue
+			}
+			if st.Size() >= size {
+				size, mt = st.Size(), st.ModTime().Unix()
+				kind = "claude"
+				if strings.Contains(filepath.ToSlash(p), "/sessions/") && strings.Contains(filepath.Base(p), "rollout") {
+					kind = "codex"
+				}
+			}
+		}
+		if kind != "" {
+			out = map[string]any{"found": true, "kind": kind, "size": size, "mtime": mt}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
+}
