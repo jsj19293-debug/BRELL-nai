@@ -3,6 +3,7 @@
 package main
 
 import (
+	"path/filepath"
 	"os"
 	"os/exec"
 )
@@ -18,6 +19,7 @@ func openURL(u string) { exec.Command("xdg-open", u).Start() }
 func openApp(u string) { openURL(u) }
 
 func openFolder(p string) { exec.Command("xdg-open", p).Start() }
+func revealFile(p string) { openFolder(filepath.Dir(p)) }
 func openChromeExt()      {}
 
 func launchMonChrome(visible bool, u string) error { return os.ErrNotExist }

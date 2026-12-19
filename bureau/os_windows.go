@@ -67,6 +67,13 @@ func openApp(u string) {
 
 func openFolder(p string) { exec.Command("explorer.exe", p).Start() }
 
+// 탐색기에서 그 파일을 골라 놓은 채로 폴더를 연다
+func revealFile(p string) {
+	c := exec.Command("explorer.exe")
+	c.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + p + `"`}
+	c.Start()
+}
+
 func openChromeExt() {
 	for _, env := range []string{"ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"} {
 		if b := os.Getenv(env); b != "" {

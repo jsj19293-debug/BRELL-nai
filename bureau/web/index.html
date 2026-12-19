@@ -466,7 +466,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.57';
+const VER='브렐 메신저 3.14.58';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -865,11 +865,11 @@ function bubble(r,m){
  }else{w.append(d,t);t.style.textAlign='end'}
  return w;
 }
-const FEXT=/\.(webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?)$/i;
+const FEXT=/\.(webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?|zip)$/i;
 function filesIn(t){
  const out=new Set();
  for(const x of (t||'').matchAll(/`([^`\n]{3,300})`/g)){const p=x[1].trim();if(FEXT.test(p))out.add(p)}
- for(const x of (t||'').matchAll(/(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/])?(?:[\w.\-()가-힣]+[\\/])*[\w.\-()가-힣]+\.(?:webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?)\b/gi)){const p=x[0];if(![...out].some(o=>o.endsWith(p)||p.endsWith(o)))out.add(p)}
+ for(const x of (t||'').matchAll(/(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/])?(?:[\w.\-()가-힣]+[\\/])*[\w.\-()가-힣]+\.(?:webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?|zip)\b/gi)){const p=x[0];if(![...out].some(o=>o.endsWith(p)||p.endsWith(o)))out.add(p)}
  return [...out].filter(p=>!/^https?:/.test(p)).slice(0,8);
 }
 const fileUrl=p=>'/api/file?p='+encodeURIComponent(p)+'&cwd='+encodeURIComponent(pfold(proj()));
@@ -886,6 +886,13 @@ function extras(m){
   if(ext==='jsx'||ext==='tsx'||ext==='html'||ext==='htm'){
    const b=document.createElement('button');b.type='button';b.className='jx';b.textContent='▶ '+name+' 미리보기';
    b.onclick=async()=>{try{const r=await fetch(fileUrl(p));if(!r.ok)throw new Error(r.status===404?'파일이 없어요':'열 수 없어요 ('+r.status+')');(/html?$/.test(ext)?openHtml:openJsx)(await r.text(),name)}catch(e){note(name+': '+e.message)}};
+   box.append(b);continue;
+  }
+  if(ext==='zip'){ /* 압축 파일 받기: PC 화면은 「다운로드」 폴더에 넣고 탐색기로 보여 준다. 휴대폰은 그냥 내려받는다 */
+   const b=document.createElement('button');b.type='button';b.className='jx';b.textContent='⬇ '+name+' 받기';
+   fetch(fileUrl(p),{method:'HEAD'}).then(h=>{if(!h.ok){b.textContent='⬇ '+name+' · 파일을 못 찾았어요';b.disabled=true;return}const z=+h.headers.get('X-File-Size')||0;if(z)b.textContent='⬇ '+name+' 받기 · '+mb(z)}).catch(()=>{});
+   b.onclick=async()=>{if(REMOTE){const a=document.createElement('a');a.href=fileUrl(p);a.download=name;document.body.append(a);a.click();a.remove();return}
+    try{const r=await fetch(fileUrl(p)+'&save=1');if(!r.ok)throw new Error(r.status===404?'파일이 없어요':await r.text());const j=await r.json();note('⬇ 「다운로드」 폴더에 넣었어요: '+String(j.path).split(/[\\/]/).pop())}catch(e){note(name+': '+e.message)}};
    box.append(b);continue;
   }
   const f=document.createElement('div');f.className='fp';
@@ -1420,7 +1427,7 @@ function cliIntro(r,bt){
 일하기 전에 작업 폴더의 아래 파일을 읽고 그대로 따른다. 브렐 플러그인이 설치돼 있으면 그 스킬을 써도 된다.
 ${files.map(f=>'- '+f).join('\n')}
 브렐 기본 사항(.brell-messenger/basics.md)은 모든 프로젝트·모든 방·모든 일에서 항상 먼저 지키는 메인 규칙이다. 대표님이 기본 사항이나 절대규칙을 물으면 이 내용대로 답한다. 모른다고 하지 않는다.${bt?'\n\n# 브렐 기본 사항\n'+bt+'\n':''}
-프로젝트 메모·컨텍스트 파일 목록: .brell-messenger/project.md (일을 시작하기 전에 먼저 읽고, 거기 적힌 컨텍스트 파일 중 관련된 것을 읽는다)\n답은 메신저에 표시되니 짧게: 결과물 → 내가 정한 것 → 다음 할 일 1개. 만든 파일은 경로를 답에 적는다(메신저가 그 파일을 바로 미리보기로 보여 준다). JSX는 \`\`\`jsx 코드 블록이나 .jsx 파일 경로로 적으면 미리보기가 된다.
+프로젝트 메모·컨텍스트 파일 목록: .brell-messenger/project.md (일을 시작하기 전에 먼저 읽고, 거기 적힌 컨텍스트 파일 중 관련된 것을 읽는다)\n답은 메신저에 표시되니 짧게: 결과물 → 내가 정한 것 → 다음 할 일 1개. 만든 파일은 경로를 답에 적는다(메신저가 그 파일을 바로 미리보기로 보여 준다). 압축 파일(.zip)도 경로를 적으면 대표님이 채팅창의 「받기」 단추로 바로 받는다(막혀 있지 않다). JSX는 \`\`\`jsx 코드 블록이나 .jsx 파일 경로로 적으면 미리보기가 된다.
 ${HAND(r)}
 ${RULES}`;
 }

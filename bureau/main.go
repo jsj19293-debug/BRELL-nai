@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,7 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.57"
+const version = "브렐 메신저 3.14.58"
 
 var (
 	lastPing = time.Now()
@@ -311,6 +312,7 @@ var fileTypes = map[string]string{
 	".mp4": "video/mp4", ".webm": "video/webm", ".svg": "image/svg+xml",
 	".jsx": "text/plain; charset=utf-8", ".tsx": "text/plain; charset=utf-8", ".js": "text/plain; charset=utf-8",
 	".html": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8",
+	".zip": "application/zip", // 부서장이 만든 압축 파일을 채팅창에서 바로 받기
 }
 
 // 답장에 나온 파일을 메신저에서 미리 보기. 사용자 폴더 안, 정해진 확장자만.
@@ -344,6 +346,22 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", 404)
 		return
 	}
+	// 압축 파일 받기: PC 화면에서는 「다운로드」 폴더에 넣고 탐색기로 보여 준다(나이트메어 안 화면은 내려받기가 안 돼서). 휴대폰·바깥에서는 그냥 내려받는다.
+	if ct == "application/zip" {
+		if r.URL.Query().Get("save") == "1" && !isRemote(r) {
+			dst, err := saveToDownloads(full)
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			wlog("압축 파일 받기 %s → %s", full, dst)
+			revealFile(dst)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			json.NewEncoder(w).Encode(map[string]any{"ok": true, "path": dst, "size": st.Size()})
+			return
+		}
+		w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(filepath.Base(full)))
+	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-File-Size", strconvI(st.Size()))
@@ -358,6 +376,46 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 	io.Copy(w, f)
+}
+
+// 파일을 사용자 「다운로드」 폴더로 복사한다. 같은 이름이 있으면 「이름 (2).zip」처럼 번호를 붙인다(덮어쓰지 않는다).
+func saveToDownloads(src string) (string, error) {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(h, "Downloads")
+	if filepath.Clean(filepath.Dir(src)) == dir {
+		return src, nil // 이미 다운로드 폴더에 있다
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	base := filepath.Base(src)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	dst := filepath.Join(dir, base)
+	for i := 2; i < 1000; i++ {
+		if _, err := os.Stat(dst); err != nil {
+			break
+		}
+		dst = filepath.Join(dir, stem+" ("+strconvI(int64(i))+")"+ext)
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		os.Remove(dst)
+		return "", err
+	}
+	return dst, out.Close()
 }
 
 func strconvI(n int64) string {
