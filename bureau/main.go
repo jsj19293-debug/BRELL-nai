@@ -22,7 +22,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.56"
+const version = "브렐 메신저 3.14.57"
 
 var (
 	lastPing = time.Now()
