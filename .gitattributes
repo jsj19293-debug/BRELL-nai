@@ -1,2 +1,8 @@
 bureau/** text eol=lf
 *.go text eol=lf
+bureau/**/*.jpg binary
+bureau/**/*.jpeg binary
+bureau/**/*.png binary
+bureau/**/*.webp binary
+bureau/**/*.gif binary
+bureau/**/*.ico binary
