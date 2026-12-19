@@ -65,6 +65,27 @@ func openApp(u string) {
 	openURL(u)
 }
 
+// 웹 채팅 캐릭터: 대표님이 평소 쓰는 Chrome(없으면 Edge)의 기본 프로필로, 주소줄 없는 따로 된 창에 그 채팅을 띄운다.
+// 평소 로그인 그대로 열리고, 메신저는 그 창에 글을 넣지도 읽지도 않는다(디버깅 포트를 열지 않는다).
+func openChatWin(u string) {
+	cands := []string{}
+	for _, app := range [][]string{{"Google", "Chrome", "Application", "chrome.exe"}, {"Microsoft", "Edge", "Application", "msedge.exe"}} {
+		for _, env := range []string{"ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"} {
+			if b := os.Getenv(env); b != "" {
+				cands = append(cands, filepath.Join(append([]string{b}, app...)...))
+			}
+		}
+	}
+	for _, p := range cands {
+		if _, err := os.Stat(p); err == nil {
+			if exec.Command(p, "--app="+u, "--window-size=620,900").Start() == nil {
+				return
+			}
+		}
+	}
+	openURL(u)
+}
+
 func openFolder(p string) { exec.Command("explorer.exe", p).Start() }
 
 // 탐색기에서 그 파일을 골라 놓은 채로 폴더를 연다

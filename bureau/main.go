@@ -23,7 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.69"
+const version = "브렐 메신저 3.14.70"
 
 var (
 	lastPing = time.Now()
@@ -480,9 +480,14 @@ func handleWebFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleOpen(w http.ResponseWriter, r *http.Request) {
-	var q struct{ URL string }
+	var q struct {
+		URL string
+		Win bool
+	}
 	json.NewDecoder(r.Body).Decode(&q)
-	if strings.HasPrefix(q.URL, "claude://") || strings.HasPrefix(q.URL, "https://") {
+	if q.Win && strings.HasPrefix(q.URL, "https://claude.ai/chat/") {
+		openChatWin(q.URL) // 웹 채팅 캐릭터: 따로 된 창으로
+	} else if strings.HasPrefix(q.URL, "claude://") || strings.HasPrefix(q.URL, "https://") {
 		openURL(q.URL)
 	}
 	w.WriteHeader(204)

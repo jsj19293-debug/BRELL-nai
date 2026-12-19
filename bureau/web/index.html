@@ -468,7 +468,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.69';
+const VER='브렐 메신저 3.14.70';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -791,12 +791,12 @@ function renderTop(){if(PV!==null){PVdirty=true;return}
  $('#mode').value=r.mode||'chat';{const co=$('#mode option[value=cli]');if(co)co.textContent=isGpt(r)?'PC GPT (Codex)':'PC Claude Code'}
  {const ao=$('#mode option[value=app]');if(ao)ao.textContent=appState==='none'?'Claude 앱 (이 PC에 없음)':'Claude 앱';}
  const mode=r.mode||'chat',b=busy.has(r.id),pj=proj();
- $('#send').textContent=mode==='app'?(r.web?'복사하고 채팅 열기':'복사하고 앱 열기'):b?'이어서 보내기':mode==='cli'?'PC로 보내기':'보내기';
+ $('#send').textContent=mode==='app'?(r.web?'웹 채팅 창 열기':'복사하고 앱 열기'):b?'이어서 보내기':mode==='cli'?'PC로 보내기':'보내기';
  $('#send').disabled=false;$('#stop').hidden=!(b||working(r.id));$('#logrep').hidden=mode!=='app';
  const h=$('#hint');
  if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
  else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pfold(pj)} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
- else h.textContent=r.web&&r.apps[P]?'웹 채팅 캐릭터예요. 내 말을 복사하고 그 웹 채팅을 열어요. 채팅 입력칸에 Ctrl+V, Enter. 답은 복사해서 [받은 답 기록]에 붙이면 여기 남아요.':r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':COMMON_LINK?`내 말을 복사하고 Claude 앱의 공통 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
+ else h.textContent=r.web&&r.apps[P]?'웹 채팅 캐릭터예요. 아무것도 안 적고 단추를 누르면 그 웹 채팅이 따로 된 창으로 떠요. 거기서 바로 주고받으면 돼요. 여기에 말을 적고 누르면 말을 복사해서 같이 열어요(Ctrl+V, Enter). 남기고 싶은 답은 [받은 답 기록]에 붙여요.':r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':COMMON_LINK?`내 말을 복사하고 Claude 앱의 공통 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
 }
 function mdInline(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<i>$2</i>')}
 function md(src){
@@ -1444,8 +1444,8 @@ async function fullOk(ask){
  if(s==='prompt'&&ask){const m=await desk.permissions.request(['full-access']).catch(()=>({}));s=m['full-access']}
  return s==='granted';
 }
-async function openUrl(u){
- if(LOCAL){fetch('/api/open',{method:'POST',body:JSON.stringify({url:u})}).catch(()=>{});return}
+async function openUrl(u,win){
+ if(LOCAL){fetch('/api/open',{method:'POST',body:JSON.stringify({url:u,win:!!win})}).catch(()=>{});return}
  if(await fullOk(false)){
   try{const pl=await desk.os.platform();
    const cp=pl==='win32'?desk.childProcess.spawn('rundll32',['url.dll,FileProtocolHandler',u]):desk.childProcess.spawn(pl==='darwin'?'open':'xdg-open',[u]);
@@ -1826,6 +1826,7 @@ async function uploadAtt(){const out=[];for(const a of pend){const r=await fetch
 const attNote=att=>att?.length?'\n\n[대표님 첨부 '+att.length+'개 — Read 도구로 직접 열어 보고 판단한다]\n'+att.map(a=>'- '+a.path).join('\n'):'';
 async function send(text){
  const r=rooms.get(cur);text=(text??$('#text').value).trim();
+ if(r&&r.web&&!text&&!pend.length&&linkId(r.apps[P],'chat')){openUrl('https://claude.ai/chat/'+linkId(r.apps[P],'chat'),true);note('웹 채팅 창을 열었어요 · 그 창에서 바로 주고받으면 돼요');return} /* 웹 채팅 캐릭터: 빈 칸으로 누르면 채팅 창만 띄운다 */
  if(!r||(!text&&!pend.length))return;
  let att=null;
  if(pend.length){if(!LOCAL){note('첨부는 PC 메신저나 휴대폰 연결에서만 돼요.');return}if((r.mode||'chat')==='app'){note('Claude 앱으로 보내기에는 첨부가 안 돼요. 「PC Claude Code」로 바꿔 주세요.');return}
@@ -1868,7 +1869,7 @@ function send2(r,text,att){
  const mode=r.mode||'chat';
  if(mode==='app'){
   navigator.clipboard?.writeText(appText(r,text)).catch(()=>{});
-  openUrl(appUrl(r,text));
+  openUrl(appUrl(r,text),!!r.web);
   M(r).push({r:'me',t:text,at:Date.now(),relay:true});
  }else if(busy.has(r.id)){
   const qm={r:'me',t:text,at:Date.now(),queued:true,att};M(r).push(qm);
