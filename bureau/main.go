@@ -23,7 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.70"
+const version = "브렐 메신저 3.14.71"
 
 var (
 	lastPing = time.Now()
@@ -87,7 +87,7 @@ func expand(p string) string {
 	return filepath.Clean(filepath.FromSlash(strings.ReplaceAll(p, "\\", "/")))
 }
 
-func syncRefs(cwd, projName, memo string) error {
+func syncRefs(cwd, projName, memo, ctxNote string) error {
 	refsMu.Lock()
 	defer refsMu.Unlock()
 	root := filepath.Join(cwd, ".brell-messenger")
@@ -107,12 +107,13 @@ func syncRefs(cwd, projName, memo string) error {
 	os.WriteFile(filepath.Join(root, "VERSION.txt"), []byte(version), 0o644)
 	bt, _ := basicsText()
 	os.WriteFile(filepath.Join(root, "basics.md"), []byte("# 브렐 기본 사항 (모든 프로젝트·모든 방·모든 부서 공통, 어떤 일을 하든 항상 먼저 지킨다)\n\n판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다.\n\n"+bt+"\n"), 0o644)
-	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n(이 파일의 프로젝트 메모와 컨텍스트 파일은 브렐 기본 사항보다 아래다. 판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다.)\n\n"+memo+"\n"+ctxIndex(cwd)), 0o644)
+	return os.WriteFile(filepath.Join(root, "project.md"), []byte("# "+projName+"\n\n(이 파일의 프로젝트 메모와 컨텍스트 파일은 브렐 기본 사항보다 아래다. 판정 순서: 기본 사항 > 컨텍스트(컨텍스트 파일·프로젝트 메모). 무슨 사항이 있어도 기본 사항이 컨텍스트보다 위 판정 지침이다. 둘이 어긋나면 기본 사항을 따르고, 어긋난 곳을 대표님께 한 줄로 알린다.)\n\n"+memo+"\n"+ctxIndex(cwd)+ctxNote), 0o644)
 }
 
 type cliReq struct {
 	Cmd     string `json:"cmd"`
 	Cwd     string `json:"cwd"`
+	Home    string `json:"home"` // 프로젝트 폴더. cwd가 부서장의 세션 폴더일 때, 그 안에 이 폴더의 컨텍스트를 연결한다
 	Mode    string `json:"mode"`
 	Resume  string `json:"resume"`
 	Prompt  string `json:"prompt"`
@@ -158,7 +159,14 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "작업 폴더를 만들 수 없어요: "+err.Error(), 500)
 		return
 	}
-	if err := syncRefs(cwd, q.Project.Name, q.Project.Memo); err != nil {
+	ctxNote := ""
+	if home := expand(q.Home); strings.TrimSpace(q.Home) != "" && home != cwd {
+		if !linkCtx(cwd, home) { // 연결이 안 되는 PC: 컨텍스트 자리를 전체 경로로 알려 준다
+			wlog("컨텍스트 연결 실패 %s → 전체 경로로 안내", q.Room)
+			ctxNote = "\n## 컨텍스트 파일\n이 세션 폴더에는 「" + ctxDirName + "」 폴더가 연결돼 있지 않다. 프로젝트 컨텍스트 파일은 아래 폴더에 있다. 일을 시작하기 전에 이 폴더의 파일 목록을 보고 관련된 파일을 먼저 읽는다.\n- " + ctxDir(home) + "\n"
+		}
+	}
+	if err := syncRefs(cwd, q.Project.Name, q.Project.Memo, ctxNote); err != nil {
 		http.Error(w, "브렐 파일을 깔지 못했어요: "+err.Error(), 500)
 		return
 	}
@@ -526,6 +534,8 @@ func main() {
 	mux.HandleFunc("/api/cli/inject", handleInject)
 	mux.HandleFunc("/api/cli/stop", handleStop)
 	mux.HandleFunc("/api/cli/forget", handleForget)
+	mux.HandleFunc("/api/cli/retire", handleRetire)
+	mux.HandleFunc("/api/own", handleOwn)
 	mux.HandleFunc("/api/chat/pull", handleChatPull)
 	mux.HandleFunc("/api/cli/session", handleSessionInfo)
 	mux.HandleFunc("/api/version", handleVersion)

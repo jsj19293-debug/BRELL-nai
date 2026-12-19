@@ -21,6 +21,10 @@ func sessionFiles(sid string) []string {
 		out = append(out, ms...)
 		ds, _ := filepath.Glob(filepath.Join(d, "projects", "*", sid))
 		out = append(out, ds...)
+		for _, g := range []string{filepath.Join("todos", sid+"*"), filepath.Join("file-history", sid), filepath.Join("session-env", sid), filepath.Join("tasks", sid), filepath.Join("debug", sid+"*")} { // 그 세션 번호로 남는 곁다리 기록
+			xs, _ := filepath.Glob(filepath.Join(d, g))
+			out = append(out, xs...)
+		}
 	}
 	h, _ := os.UserHomeDir()
 	roots := []string{filepath.Join(h, ".codex", "sessions")}
