@@ -468,7 +468,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.74';
+const VER='브렐 메신저 3.14.75';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -887,6 +887,11 @@ function bubble(r,m){
 const FEXT=/\.(webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?|zip)$/i;
 function filesIn(t){
  const out=new Set();
+ /* file:///C:/…/이름%20Ver0.6.jpg 꼴(마크다운 링크 안 포함): %20 같은 글자를 풀어 진짜 경로로 읽는다. 예전에는 % 뒤만 잘려 「20Ver0.6.jpg」로 읽혀 파일을 못 찾았다 */
+ const dec=p=>{try{return decodeURIComponent(p)}catch(e){return p}};
+ const FURL=/file:\/{2,3}([^\s)\]`'"<>]+)/gi;
+ for(const x of (t||'').matchAll(FURL)){const p=dec(x[1]).replace(/^\/(?=[A-Za-z]:)/,'');if(FEXT.test(p))out.add(p)}
+ t=(t||'').replace(FURL,' ');
  for(const x of (t||'').matchAll(/`([^`\n]{3,300})`/g)){const p=x[1].trim();if(FEXT.test(p))out.add(p)}
  for(const x of (t||'').matchAll(/(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/])?(?:[\w.\-()가-힣]+[\\/])*[\w.\-()가-힣]+\.(?:webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?|zip)\b/gi)){const p=x[0];if(![...out].some(o=>o.endsWith(p)||p.endsWith(o)))out.add(p)}
  return [...out].filter(p=>!/^https?:/.test(p)).slice(0,8);
