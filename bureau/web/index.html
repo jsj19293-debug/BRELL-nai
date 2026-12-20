@@ -468,7 +468,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.73';
+const VER='브렐 메신저 3.14.74';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -745,6 +745,7 @@ const okSrc=s=>isRemote(s)||/^[ef]\/[a-z]+_\d+\.jpg$/.test(s||'')||/^data:image\
 const avSrc=(r,e)=>r.av||face(r,e||r.emo||'기본');
 const avHtml=(r,dot,e)=>{const s=avSrc(r,e),rm=isRemote(s);return `<span class="av${rm?' rcw':''}" style="--c:${col6(r.color)}">${okSrc(s)?`<img alt=""${rm?' class="rc"':''} src="${s}">`:esc((r.name||'?').slice(0,1))}${dot?'<i></i>':''}</span>`};
 const inP=r=>{const g=G(r);return !g||!g.p||g.p===P}; // 임시 방은 만든 프로젝트에서만 보인다
+const GRP=()=>GROUPS.filter(g=>!g.p||g.p===P); // 지금 프로젝트의 방만: 이름으로 방을 찾거나 부서장에게 방 목록을 알려 줄 때 다른 프로젝트의 방이 섞이지 않게
 const sorted=()=>[...rooms.values()].filter(inP).sort((a,b)=>(isWait(b)-isWait(a))||((last(b)?.at||0)-(last(a)?.at||0))||(a.order-b.order));
 
 function renderProj(){
@@ -1372,7 +1373,7 @@ ${teamText(r)}
 [[전달:부서장 이름]]
 할 일, 파일 경로, 지킬 것, 끝나면 누구에게 알릴지
 [[/전달]]
-그룹(부 단톡방): ${GROUPS.map(g=>`${g.name}(담당 ${rooms.get(g.lead)?.name||''} · ${g.members.map(id=>rooms.get(id)?.name).join('·')})`).join(' / ')}. 한 그룹 전체에 일을 내릴 때는 [[부:그룹 이름]] 할 일 [[/부]] 블록을 쓴다. 그 그룹 담당이 받아서 소속 부서장에게 나눠 맡기고, 진행은 그 그룹 단톡방에 실시간으로 올라온다.
+그룹(부 단톡방): ${GRP().map(g=>`${g.name}(담당 ${rooms.get(g.lead)?.name||''} · ${g.members.map(id=>rooms.get(id)?.name).join('·')})`).join(' / ')}. 한 그룹 전체에 일을 내릴 때는 [[부:그룹 이름]] 할 일 [[/부]] 블록을 쓴다. 그 그룹 담당이 받아서 소속 부서장에게 나눠 맡기고, 진행은 그 그룹 단톡방에 실시간으로 올라온다.
 ${SECS.includes(r.id)?`일이 여러 부에 걸치거나 정해진 그룹과 사람이 다르면 임시 방을 판다: [[임시방:방 이름|이름1,이름2,이름3]] 할 일 [[/임시방]]. 처음 적은 사람이 그 방 담당이 되어 나눠 맡기고, 방 사람들은 병렬로 일하면서 서로 진행을 보고 같이 맞춘다. 임시 방은 그룹 목록 맨 위에 뜬다.\n대표님이 새 프로젝트를 만들자고 하거나 새 작품·새 일을 프로젝트로 시작하자고 하면 [[새프로젝트:프로젝트 이름|옮길 컨텍스트 파일1,파일2]] 한 줄 메모 [[/새프로젝트]] 블록을 붙인다. 블록을 붙여야 메신저에 프로젝트가 실제로 생긴다(작업 폴더는 메신저가 정한다). 옮길 컨텍스트는 지금 프로젝트 컨텍스트 폴더에서 모든 작품에 공용으로 쓰는 배운 기술(에덴 양식·로어북 양식·JSX 틀·작업 방식 같은 것)만 고른다. 특정 캐챗의 내용(인물·세계관·시나리오)과 그 캐챗에만 쓰는 기능은 옮기지 않는다. 고른 파일과 뺀 파일을 답에 한 줄씩 적는다. 그냥 언급만 한 거면 만들지 말고 만들지 먼저 묻는다.\n방 인원을 넣고 뺄 때는 말로만 하지 않고 [[인원:방 이름]] +넣을 이름, -뺄 이름 [[/인원]] 블록을 붙인다. 블록을 붙여야 방 명단이 실제로 바뀐다. 대표님이 시킬 때만 한다.\n`:''}다른 부서장 이름으로 서브에이전트(Task 등)를 돌려 그 일을 대신 처리하지 않는다. 그 부서장에게 맡길 일은 반드시 위 블록으로 넘긴다. 블록을 붙이지 않았으면 "넘겼다", "맡겼다", "그 부서장이 끝냈다"고 말하지 않는다.
 Cloudflare R2(brell.uk)에 파일을 올릴 때는 파일을 읽어서 나르지 않는다. 메신저가 이 PC에서 바로 올린다(크기 제한 없음): PowerShell로 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47321/api/r2/upload -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{paths=@('올릴 파일·폴더·zip의 전체 경로');prefix='M12/'}|ConvertTo-Json))) 를 실행한다. zip은 풀어서 안의 파일들을 올리고, 폴더는 통째로 올린다. 응답 마지막 줄의 files에 올라간 주소(url)가 있다. 실패한 파일(err)이 있으면 그대로 보고한다.
 사이트에 로그인이 필요한 일(에덴·우마이·루나톡·젠잇·챗플 댓글에 답글 달기, 작품 화면에서 누르기 등)은 대표님께 로그인해 달라고 하지 않는다. Chrome 도구(mcp__claude-in-chrome__…)로 대표님 Chrome에 새 탭을 열어 직접 한다. 대표님 Chrome은 이미 로그인돼 있다. 메신저 전용 로그인 창을 띄우지 않는다. 답글은 하나 달 때마다 그 화면에서 실제로 달렸는지 확인하고, 같은 댓글에 두 번 달지 않는다. Chrome 도구가 안 보이면 그 사실만 한 줄로 알린다.
@@ -1586,7 +1587,7 @@ function finish(r,m,ctx){
  const go=parseGroupOrders(m.t);if(go.length)m.gorders=go.map(x=>x.to);
  return hs;
 }
-const findRoom=n=>{n=(n||'').replace(/[「」"'\s]/g,'');return [...rooms.values()].find(x=>x.name===n||x.dept===n||n.startsWith(x.name)||n.includes(x.name))};
+const findRoom=n=>{n=(n||'').replace(/[「」"'\s]/g,'');return [...rooms.values()].filter(inP).find(x=>x.name===n||x.dept===n||n.startsWith(x.name)||n.includes(x.name))}; /* 다른 프로젝트의 방은 이름이 같아도 찾지 않는다 */
 function groupLog(gid,n,forId){const g=rooms.get(gid);if(!g)return '';const fr=forId&&rooms.get(forId),ct=Math.max(cutAt(g),fr?cutAt(fr):0);return M(g).filter(x=>!x.pending&&!x.err&&!(x.at<=ct)).slice(-(n||8)).map(x=>(x.r==='me'?'대표님'+(x.to?.length?'→'+x.to.map(i=>rooms.get(i)?.name).join('·'):''):(rooms.get(x.from)?.name||'?'))+(x.r==='peer'?'→'+(rooms.get(x.to)?.name||''):'')+': '+strip(x.t).replace(HB,'').replace(GB,'').replace(TB,'').replace(/\s+/g,' ').slice(0,260)).join('\n')}
 const stopWord=t=>/(중단|멈춰|멈추|그만|스톱|stop|하지\s?마|취소)/i.test(String(t||'').slice(0,400));
 function deliver(from,h,hop,ctx){
@@ -1791,13 +1792,13 @@ async function ask(r,body,hop=0,ctx=null,bp0=null){const bp=(ctx?.g&&GROUPS.find
  if(m.jjam?.length&&!m.err)sendJjam(r,m);
  if(gm&&rooms.has(gr.id)&&!m.err&&meh(m.t)){const i=M(gr).indexOf(gm);if(i>=0)M(gr).splice(i,1);save(gr);pushGLive(gr.id)} // 안 불린 사람의 「.」 같은 빈 답은 단톡방에 안 올린다
  else if(gm&&rooms.has(gr.id)){Object.assign(gm,{t:m.err?'':m.t,err:m.err,at:m.at,emo:m.emo,via:m.via,acct:m.acct});delete gm.pending;delete gm.st;if(cur!==gr.id||document.hidden)gr.unread=true;save(gr);pushGLive(gr.id)}
- if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GROUPS.find(y=>y.name.replace(/\s/g,'')===nm)||GROUPS.find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&giv(y)&&tn.startsWith(giv(y))))?.id;if(id&&(a||d)&&!G(rooms.get(id))&&(!d||bossSaidOut(g,id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
+ if(SECS.includes(r.id)&&!m.err&&!m.memDone){const ms=[...String(m.t||'').matchAll(MB)];if(ms.length){m.memDone=1;for(const x of ms){const nm=x[1].replace(/[「」"'\s]/g,''),g=GRP().find(y=>y.name.replace(/\s/g,'')===nm)||GRP().find(y=>nm.includes(y.name.replace(/\s/g,''))||y.name.replace(/\s/g,'').includes(nm));if(!g){note('문하린이 말한 방 「'+x[1]+'」을 못 찾았어요');continue}const add=[],del=[];for(const tk of x[2].split(/[\n,，·、\/]+/).map(t=>t.trim()).filter(Boolean)){const d=/^[-−–]|빼|빠|나가|제외/.test(tk),a=!d&&(/^\+/.test(tk)||/추가|넣|들어/.test(tk));const tn=tk.replace(/^[+\-−–]|추가|넣기|넣어|빼기|빼|빠짐|나가|제외|들어옴|[:：]/g,'').trim(),id=(findRoom(tn)||[...rooms.values()].find(y=>!G(y)&&y.name&&giv(y)&&tn.startsWith(giv(y))))?.id;if(id&&(a||d)&&!G(rooms.get(id))&&(!d||bossSaidOut(g,id)))(d?del:add).push(id)}memberChange(g,add,del,r.name)}save(r)}}
  if(SECS.includes(r.id)&&!m.err&&!m.npDone){const nps=[...String(m.t||'').matchAll(NPB)];if(nps.length){m.npDone=1;const fromP=proj();m.npSent=nps.map(x=>{const [nm,fl]=x[1].split(/[|｜]/);const o=newProj(nm,x[2]);if(o&&fl&&LOCAL)ctxCopy(fromP,o.p,fl.split(/[,，、·]/)).then(k=>{if(k)note('「'+o.p.name+'」에 공용 컨텍스트 '+k+'개를 옮겼어요')});return o?o.p.name+(o.old?'(이미 있음)':''):''}).filter(Boolean);if(m.npSent.length){note('새 프로젝트: '+m.npSent.join(', ')+' · 위 프로젝트 목록에서 고르면 돼요');renderProj()}save(r)}}
  if(SECS.includes(r.id)&&!m.err&&!m.cpDone&&LOCAL){const cps=[...String(m.t||'').matchAll(/\[\[공용복사\s*[:：]\s*([^|｜\]]+)[|｜]([^\]]+)\]\]/g)];if(cps.length){m.cpDone=1;save(r);const fromP=projs.get((Object.entries(r.th||{}).find(([k,ms])=>ms.includes(m))||[])[0])||proj();/* 이 답이 나온 프로젝트 */for(const x of cps){const to=[...projs.values()].find(p=>p.name.replace(/\s/g,'')===x[1].replace(/[「」\s]/g,''));if(to&&to.id!==fromP.id)ctxCopy(fromP,to,x[2].split(/[,，、·]/)).then(k=>note('「'+to.name+'」에 공용 컨텍스트 '+k+'개를 옮겼어요'))}}}
  const tms=SECS.includes(r.id)&&!m.err?parseTmp(m.t):[];
  if(tms.length&&!m.tmpDone){m.tmpDone=1;m.tmpSent=tms.map(o=>makeTmp(r,o,hop+1)).filter(Boolean).map(id=>rooms.get(id)?.name);save(r)}
  const gos=parseGroupOrders(m.t);
- if(gos.length&&!m.err){const sentG=[];for(const o of gos){const g=GROUPS.find(x=>x.name===o.to.replace(/\s/g,'')||o.to.includes(x.name));if(g){const gr=rooms.get(g.id);M(gr).push({r:'peer',from:r.id,to:g.lead,t:o.t,at:Date.now()});save(gr);groupOrder(g,r.name,o.t,hop+1,r.name);sentG.push(g.name)}}m.gsent=sentG;save(r)}
+ if(gos.length&&!m.err){const sentG=[];for(const o of gos){const g=GRP().find(x=>x.name===o.to.replace(/\s/g,'')||o.to.includes(x.name));if(g){const gr=rooms.get(g.id);M(gr).push({r:'peer',from:r.id,to:g.lead,t:o.t,at:Date.now()});save(gr);groupOrder(g,r.name,o.t,hop+1,r.name);sentG.push(g.name)}}m.gsent=sentG;save(r)}
  if(hs.length){
   if(hop>=7)m.handNote='넘기기가 너무 길게 이어져서 여기서 멈췄어요. 대표님이 확인해 주세요.';
   else{const sent=hs.map(h=>deliver(r,h,hop+1,ctx)).filter(Boolean);m.handSent=sent;save(r)}
@@ -1882,7 +1883,7 @@ function send2(r,text,att){
   g.members.filter(id=>id!==g.lead&&!skip(id)).forEach(id=>{const t=rooms.get(id);if(!t)return;
    pushWork(t,`[${g.name} 단톡방 · 대표님이 모두에게]\n${text+attNote(att)}\n\n같은 방: ${g.members.map(i=>rooms.get(i)?.name+(i===g.lead?'(담당)':'')).join(', ')}.\n지금까지 ${g.name} 단톡방:\n${groupLog(g.id,12,t.id)}\n\n${gliveHow(g,t.id)}\n단톡방이다. 일하는 중이었다면 먼저 이 말에 한두 줄로 답하고, 하던 일을 끝까지 마저 한다(하던 일은 버리지 않는다). 대표님 말에 네 입장에서 바로 짧게 답한다(알아들은 것, 네가 할 몫, 막히는 것). 일 나누기는 담당 ${rooms.get(g.lead)?.name}이 하니, 네 몫이 분명할 때만 바로 시작하고 아니면 담당이 [[전달]]로 줄 때까지 기다린다. 남의 몫을 하지 않는다.`,0,{g:g.id},ug?'force':true)});
   return}
- {const lg=GROUPS.find(x=>x.id===r.leftG)||null,ng=GROUPS.find(x=>x.name&&text.replace(/\s/g,'').includes(x.name.replace(/\s/g,'')));const tg=ng||lg;if(tg&&!tg.members.includes(r.id)&&![...rooms.values()].some(x=>!G(x)&&x.id!==r.id&&x.name&&(text.includes(x.name)||(giv(x)&&text.includes(giv(x)))))&&/(들어와|들어오|들어가|합류|돌아와|돌아가)/.test(text)&&!/(지\s*마|말고|말라|마라|아니)/.test(text)){const ch=memberChange(tg,[r.id],[],'대표님');if(ch.length){note(ch.join(' · '));r.unread=false;M(r).push({r:'me',t:text,at:Date.now()});$('#text').value='';grow();save(r);renderAll();return}}} // 개인톡에서 「들어와」면 마지막에 나간 방(또는 말한 방)으로 다시 넣는다
+ {const lg=GRP().find(x=>x.id===r.leftG)||null,ng=GRP().find(x=>x.name&&text.replace(/\s/g,'').includes(x.name.replace(/\s/g,'')));const tg=ng||lg;if(tg&&!tg.members.includes(r.id)&&![...rooms.values()].some(x=>!G(x)&&x.id!==r.id&&x.name&&(text.includes(x.name)||(giv(x)&&text.includes(giv(x)))))&&/(들어와|들어오|들어가|합류|돌아와|돌아가)/.test(text)&&!/(지\s*마|말고|말라|마라|아니)/.test(text)){const ch=memberChange(tg,[r.id],[],'대표님');if(ch.length){note(ch.join(' · '));r.unread=false;M(r).push({r:'me',t:text,at:Date.now()});$('#text').value='';grow();save(r);renderAll();return}}} // 개인톡에서 「들어와」면 마지막에 나간 방(또는 말한 방)으로 다시 넣는다
  if(r.rest){delete r.rest;note('🔵 '+r.name+' 휴식 끝 · 대기 중')} // 개인톡으로 직접 부르면 휴식이 풀린다
  const mode=r.mode||'chat';
  if(mode==='app'){
