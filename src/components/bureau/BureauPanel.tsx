@@ -93,7 +93,7 @@ export function BureauPanel({ onClose, embedded, footer }: { onClose?: () => voi
     return (
         <aside className={embedded ? "relative min-w-0 flex-1 flex flex-col rounded-xl border border-border/50 overflow-hidden" : "layout-surface relative min-w-0 flex-shrink-0 flex flex-col bg-card/50 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden shadow-lg"} style={embedded ? undefined : { width }}>
             <div className="h-10 flex items-center gap-1 px-3 border-b border-border/50">
-                <span className="text-sm font-semibold flex-1">부서장</span>
+                <span className="text-sm font-semibold flex-1">비서실</span>
                 <button type="button" className={"flex items-center gap-1 rounded-md px-2 py-1 text-xs " + (debugOn ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "hover:bg-muted/60 text-muted-foreground")} title={debugOn ? '디버깅 포트 켜짐 (9222) — 누르면 끔' : '디버깅 포트 켜기 — 부서장이 나이트메어를 다룰 수 있게'} onClick={() => { void toggleDebug() }}><Bug className="h-3.5 w-3.5" />{debugOn ? '포트 켜짐 9222' : '디버깅 포트'}</button>
                 <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="다시 불러오기" onClick={() => setKey(k => k + 1)}><RotateCw className="h-4 w-4" /></button>
                 <button type="button" className="p-1.5 rounded-md hover:bg-muted/60" title="따로 창으로 열기" onClick={() => { void popOut() }}><ExternalLink className="h-4 w-4" /></button>
@@ -102,10 +102,10 @@ export function BureauPanel({ onClose, embedded, footer }: { onClose?: () => voi
             <div className="flex-1 min-h-0 relative">
                 {popErr && <div className="absolute top-0 inset-x-0 z-10 bg-destructive/90 text-destructive-foreground text-xs px-3 py-1">{popErr}</div>}
                 {alive ? (
-                    <iframe key={key} src={BUREAU_URL} title="부서장 메신저" className="absolute inset-0 h-full w-full border-0 bg-background" allow="clipboard-read; clipboard-write" />
+                    <iframe key={key} src={BUREAU_URL} title="비서실 메신저" className="absolute inset-0 h-full w-full border-0 bg-background" allow="clipboard-read; clipboard-write" />
                 ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
-                        {alive === null ? '부서장 메신저를 켜는 중…' : '부서장 메신저가 아직 안 켜졌어요. 잠시 뒤 ↻ 를 눌러 주세요.'}
+                        {alive === null ? '비서실 메신저를 켜는 중…' : '비서실 메신저가 아직 안 켜졌어요. 잠시 뒤 ↻ 를 눌러 주세요.'}
                     </div>
                 )}
             </div>

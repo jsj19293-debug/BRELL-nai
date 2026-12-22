@@ -1,6 +1,7 @@
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
 mod bureau;
 mod app_data_migration;
+mod gpt_image;
 mod inbox_native;
 mod rell_native;
 mod reference_paths;
@@ -1834,8 +1835,56 @@ fn read_reference_bytes(
         .map_err(|error| format!("Failed to decode reference image: {error}"))
 }
 
+/// V5 레퍼런스가 받는 크기: 약 1메가픽셀, 가로·세로 모두 64의 배수 (src/lib/v5-reference.ts와 같은 표).
+fn v5_reference_buckets() -> Vec<(u32, u32)> {
+    const MEGAPIXEL: u32 = 1024 * 1024;
+    let mut portrait = Vec::new();
+    let mut height = 4096u32;
+    while height >= 1024 {
+        portrait.push((MEGAPIXEL / height / 64 * 64, height));
+        height -= 64;
+    }
+    let landscape: Vec<(u32, u32)> = portrait[..portrait.len() - 1]
+        .iter()
+        .rev()
+        .map(|&(width, height)| (height, width))
+        .collect();
+    portrait.extend(landscape);
+    portrait
+}
+
+/// 원본 비율에 가장 가까운 V5 크기와, 덮도록 늘린 크기·잘라 낼 왼쪽 위 좌표.
+fn pick_v5_reference_bucket(width: u32, height: u32) -> (u32, u32, u32, u32, u32, u32) {
+    let width = width.max(1);
+    let height = height.max(1);
+    let aspect = (width as f64 / height as f64).ln();
+    let buckets = v5_reference_buckets();
+    let mut best = buckets[0];
+    let mut best_distance = (aspect - (best.0 as f64 / best.1 as f64).ln()).abs();
+    for bucket in &buckets {
+        let distance = (aspect - (bucket.0 as f64 / bucket.1 as f64).ln()).abs();
+        if distance < best_distance {
+            best = *bucket;
+            best_distance = distance;
+        }
+    }
+    let (bucket_width, bucket_height) = best;
+    let scale = (bucket_width as f64 / width as f64).max(bucket_height as f64 / height as f64);
+    let resize_width = ((width as f64 * scale + 0.5).floor() as u32).max(bucket_width);
+    let resize_height = ((height as f64 * scale + 0.5).floor() as u32).max(bucket_height);
+    (
+        bucket_width,
+        bucket_height,
+        resize_width,
+        resize_height,
+        (resize_width - bucket_width) / 2,
+        (resize_height - bucket_height) / 2,
+    )
+}
+
 async fn prepare_character_reference(
     reference: NativeCharacterReference,
+    v5: bool,
 ) -> Result<String, String> {
     tokio::task::spawn_blocking(move || {
         use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -1850,6 +1899,23 @@ async fn prepare_character_reference(
         let source = image::load_from_memory(&bytes)
             .map_err(|error| format!("Unsupported character reference image: {error}"))?;
         let (width, height) = source.dimensions();
+        if v5 {
+            // V5: 덮도록 늘리고 가운데를 잘라 PNG로 보낸다 (V4.5의 검은 여백 캔버스·JPEG와 다르다).
+            let (bucket_width, bucket_height, resize_width, resize_height, left, top) =
+                pick_v5_reference_bucket(width, height);
+            let fitted = if width == bucket_width && height == bucket_height {
+                source
+            } else {
+                source
+                    .resize_exact(resize_width, resize_height, FilterType::Lanczos3)
+                    .crop_imm(left, top, bucket_width, bucket_height)
+            };
+            let mut encoded = Vec::new();
+            image::DynamicImage::ImageRgb8(fitted.to_rgb8())
+                .write_to(&mut std::io::Cursor::new(&mut encoded), image::ImageFormat::Png)
+                .map_err(|error| format!("Failed to encode character reference: {error}"))?;
+            return Ok(STANDARD.encode(encoded));
+        }
         let (target_width, target_height) = if width > height {
             (1536, 1024)
         } else if width < height {
@@ -1889,6 +1955,10 @@ async fn prepare_generation_references(
 ) -> Result<(serde_json::Value, Vec<String>), NativeGenerationError> {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
 
+    let v5 = payload
+        .get("model")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|model| model.contains("nai-diffusion-5-"));
     let mut processed_characters = Vec::new();
     let mut cached_characters = Vec::new();
     for mut reference in character_references {
@@ -1898,7 +1968,7 @@ async fn prepare_generation_references(
             if let Some(path) = reference.file_path.take().filter(|path| !path.is_empty()) {
                 reference.file_path = Some(resolve_reference_path(app.clone(), path)?);
             }
-            processed_characters.push(prepare_character_reference(reference).await?);
+            processed_characters.push(prepare_character_reference(reference, v5).await?);
         }
     }
 
@@ -2830,6 +2900,9 @@ pub fn run() {
             bureau::bureau_debug_status,
             bureau::bureau_set_debug,
             bureau::bureau_popout,
+            gpt_image::gpt_auth_status,
+            gpt_image::gpt_generate_image,
+            gpt_image::gpt_cancel_image,
             verify_token,
             get_anlas_balance,
             upscale_image,

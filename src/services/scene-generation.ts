@@ -10,6 +10,7 @@ import { generateImage, generateImageStream } from '@/services/novelai-api'
 import { BaseDirectory, writeFile, mkdir, exists } from '@tauri-apps/plugin-fs'
 import { pictureDir, join } from '@tauri-apps/api/path'
 import { buildGenerationRequest } from '@/lib/generation-request'
+import { imageBytesForSave } from '@/lib/save-image-bytes'
 import { getModelCapabilities } from '@/lib/model-capabilities'
 import { useCharacterStore } from '@/stores/character-store'
 import { assetBehaviourEnabled, resolveCharacterAssetOverride } from '@/lib/character-asset-presets'
@@ -61,6 +62,10 @@ export async function generateSceneImage(options: {
     onSaved?: (info: SceneImageSavedInfo) => void;
     /** 씬 후처리 템플릿을 입히지 않는다 (i2i 싸이클 1단계 등 중간 결과) */
     skipPostprocess?: boolean;
+    /** 가속 모드: 이 한 장을 맡은 계정. 주면 계정 순환·대체 없이 이 계정으로만 요청한다. */
+    accountToken?: string;
+    /** 가속 모드에서 진행 미리보기를 보여 주지 않는 장 (첫 계정만 보여 준다). */
+    quietProgress?: boolean;
 }): Promise<string | undefined> {
     const { scene, presetId: activePresetId, sequenceEntry = null } = options
     const { savePath, useStreaming: streamingView } = useSettingsStore.getState()
@@ -264,7 +269,7 @@ export async function generateSceneImage(options: {
     const params = await buildGenerationRequest({
         fragmentResolver: options.workspace?.fragmentResolver,
         positiveParts: [
-            { value: genState.basePrompt },
+            { value: genState.basePrompt, fixed: true },
             { value: genState.sourceImage && genState.mask && genState.i2iMode === 'inpaint' ? genState.inpaintingPrompt : '' },
             { value: genState.additionalPrompt },
             { value: scene.scenePrompt },
@@ -311,6 +316,7 @@ export async function generateSceneImage(options: {
         promptWhitespaceMode: latestSettingsStore.promptWhitespaceMode,
         removeEmptyPromptSeparators: latestSettingsStore.removeEmptyPromptSeparators,
         insertBlankLinesBetweenPromptParts: latestSettingsStore.insertBlankLinesBetweenPromptParts,
+        weakenGeneralWeight: latestSettingsStore.weakenGeneralTags ? latestSettingsStore.generalTagWeight : null,
         promptParts: {
             base: genState.basePrompt,
             additional: genState.additionalPrompt,
@@ -321,10 +327,11 @@ export async function generateSceneImage(options: {
     })
 
     const streamMimeType = params.imageFormat === 'webp' ? 'image/webp' : 'image/png'
-    const result = await useAuthStore.getState().runGenerationWithAccountFallback(async generationToken => {
+    const requestWithToken = async (generationToken: string) => {
         if (!streamingView) return generateImage(generationToken, params)
         // Streaming Generation - real-time preview updates
         return generateImageStream(generationToken, params, (progress, image) => {
+            if (options.quietProgress) return
             if (image) {
                 setStreamingData(scene.id, `data:${streamMimeType};base64,${image}`, progress / 100)
             } else {
@@ -332,7 +339,10 @@ export async function generateSceneImage(options: {
                 setStreamingData(scene.id, null, progress / 100)
             }
         })
-    })
+    }
+    const result = options.accountToken
+        ? await requestWithToken(options.accountToken)
+        : await useAuthStore.getState().runGenerationWithAccountFallback(requestWithToken)
 
     // Persist newly encoded vibes before releasing transient source data.
     if (result.encodedVibes && result.encodedVibes.length > 0) {
@@ -381,8 +391,8 @@ export async function generateSceneImage(options: {
         const fileName = `${fileNamePrefix()}_SCENE_${Date.now()}.${fileExt}`
 
         try {
-            const base64Data = result.imageData.replace(/^data:image\/(png|webp);base64,/, '')
-            const binaryData = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0))
+            // "EXIF 제거"가 켜져 있으면 메타데이터를 지운 바이트를 쓴다.
+            const binaryData = await imageBytesForSave(result.imageData, fileExt)
 
             const { useAbsolutePath } = useSettingsStore.getState()
             let fullPath: string

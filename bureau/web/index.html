@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="부서장">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>브렐 부서장 메신저</title>
+<title>브렐 비서실 메신저</title>
 <meta name="claude:search" content="브렐 팀 부서장 13명과 대화하는 메신저형 데스크톱 프로그램이에요. 부서장은 여러 작품의 여성 캐릭터이고 답할 때마다 표정 이미지가 바뀌어요. 프로젝트를 고르면 그 프로젝트의 대화·작업 폴더·Claude 앱 프로젝트로 이어지고, 메신저 안 Claude, PC의 Claude Code, Claude 앱 중 하나로 답을 받아요. 카카오톡이나 슬랙 같은 채팅 앱 모양이에요.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -139,7 +139,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 </style>
 <div id="app">
 <aside id="side">
- <header><h1>브렐 <b>부서장</b> 메신저 <button id="monb" class="tb" type="button" title="새 댓글·채팅수 (에덴·우마이·루나톡·챗플·젠잇)" aria-label="알림">🔔<span class="bd" hidden></span></button><button id="repb" class="tb" type="button" title="보고함 — 부서장이 낸 보고서 모음" aria-label="보고함">📥<span class="bd" hidden></span></button></h1><p id="sub">방 13개</p>
+ <header><h1>브렐 <b>비서실</b> 메신저 <button id="monb" class="tb" type="button" title="새 댓글·채팅수 (에덴·우마이·루나톡·챗플·젠잇)" aria-label="알림">🔔<span class="bd" hidden></span></button><button id="repb" class="tb" type="button" title="보고함 — 부서장이 낸 보고서 모음" aria-label="보고함">📥<span class="bd" hidden></span></button></h1><p id="sub">방 13개</p>
  <div id="acctbar" hidden><span>Claude</span><button type="button" data-a="1">계정 1</button><button type="button" data-a="2">계정 2</button><button type="button" id="gptbtn" class="gpt" title="GPT 부서장(서다인·차세나·빙채령)이 쓰는 ChatGPT 구독 로그인. API 키는 안 써요">GPT 연결</button></div>
  <button id="usage" type="button" hidden title="눌러서 요금제 한도·최근 7일 보기">사용량 불러오는 중…</button></header>
  <div id="projrow"><select id="proj" aria-label="프로젝트"></select><button id="projbtn" type="button">프로젝트 설정</button></div>
@@ -2253,7 +2253,7 @@ function setupAppInstall(){
   else note(/iPhone|iPad/.test(navigator.userAgent)?'Safari 아래쪽 공유 버튼 → 「홈 화면에 추가」를 누르세요.':'Chrome 오른쪽 위 ⋮ → 「앱 설치」(또는 「홈 화면에 추가」 → 「설치」)를 누르세요.')};
 }
 async function setupPush(){
- const b=$('#pushon');if(!b||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){if(b&&/iPhone|iPad/.test(navigator.userAgent)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){b.hidden=false;b.onclick=()=>note('아이폰은 「홈 화면에 추가」로 설치한 앱에서만 알림이 돼요. 설치한 「부서장」 앱으로 열고 다시 눌러 주세요.')}return}
+ const b=$('#pushon');if(!b||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){if(b&&/iPhone|iPad/.test(navigator.userAgent)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){b.hidden=false;b.onclick=()=>note('아이폰은 「홈 화면에 추가」로 설치한 앱에서만 알림이 돼요. 설치한 「비서실」 앱으로 열고 다시 눌러 주세요.')}return}
  b.hidden=false;
  const reg=await navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>null);if(!reg)return;
  const draw=async()=>{const s=await reg.pushManager.getSubscription().catch(()=>null);b.textContent=s&&Notification.permission==='granted'?'🔕 알림 끄기':'🔔 알림 켜기';return s};

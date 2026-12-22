@@ -40,3 +40,15 @@ export const shouldRetryWithNextAuthAccount = (
     httpStatus: number | undefined,
     accountCount: number,
 ) => enabled && skipUnavailable && httpStatus === 402 && accountCount > 1
+
+/** 가속 모드에서 동시에 쓸 계정들. 꺼져 있거나 쓸 계정이 둘 미만이면 빈 배열(평소처럼 한 장씩). */
+export const getAccelerationTokens = (
+    enabled: boolean,
+    activeToken: string,
+    tokens: string[] = [],
+    excluded: string[] = [],
+) => {
+    if (!enabled) return []
+    const chosen = normalizeAuthTokenList(activeToken, tokens).filter(token => !excluded.includes(token))
+    return chosen.length >= 2 ? chosen : []
+}

@@ -1,6 +1,6 @@
-# `/나이트메어` 나이트메어 4(NAIS2 Forge)로 NAI 이미지 뽑기
+# `/나이트메어` 나이트메어 5(NAIS2 Forge)로 NAI 이미지 뽑기
 
-제작자 PC의 나이트메어 4 앱을 **마우스 없이** 조종해 NovelAI 이미지를 뽑고, 결과를 모아 비교표로 보여 준다. 2026-12-08·12-12·12-13 세션에서 실제로 성공한 방법만 적었다(나이트메어 4 = NAIS2 v4.0.0 개조판, 설치 경로 `C:\Program Files\Nightmare 4\nais2.exe`).
+제작자 PC의 나이트메어 5 앱을 **마우스 없이** 조종해 NovelAI 이미지를 뽑고, 결과를 모아 비교표로 보여 준다. 2026-12-08·12-12·12-13 세션에서 실제로 성공한 방법만 적었다(나이트메어 5 = NAIS2 v4.0.0 개조판, 설치 경로 `C:\Program Files\Nightmare 5\nais2.exe`).
 
 프롬프트 내용은 `references/nai/nai.md`(필요하면 `cady-mode.md`·`sex-scene.md`)를 따른다. 이 파일은 **앱 조작법**만 다룬다.
 
@@ -15,14 +15,14 @@
 
 ## 1. 디버깅 포트를 연 상태로 켜기
 
-나이트메어 4는 Tauri 앱이고 화면은 Edge WebView2(크롬 계열)다. 9222 포트를 연 채로 켜야 크롬처럼 조종할 수 있다.
+나이트메어 5는 Tauri 앱이고 화면은 Edge WebView2(크롬 계열)다. 9222 포트를 연 채로 켜야 크롬처럼 조종할 수 있다.
 
 - **먼저 열려 있는지 본다.** 내장 브라우저로 `http://127.0.0.1:9222/json/version`을 연다. 열리면 바로 2절로 간다. 같은 앱이 켜져 있는 동안 page id는 그대로다(12-12 → 12-13 같은 id).
 - 안 열리면 제작자에게 **바탕화면 `나이트메어_Claude연결.bat` 더블클릭**을 부탁한다(2026-12-12 제작자 지적 "왜 맨날 입력을 해놔도 또 하라고". 긴 명령 줄을 매번 붙여넣게 하지 않는다). 파일이 없으면 `scripts/nightmare_connect.bat`을 바탕화면에 `나이트메어_Claude연결.bat`으로 만들어 준다(바탕화면 폴더 권한 → `device_commit_files`). 이 BAT는 켜져 있던 나이트메어를 강제 종료하니 저장 안 된 작업을 먼저 묻는다.
 - BAT 안의 한 줄(직접 붙여넣을 때):
 
 ```
-cmd /c "taskkill /F /IM nais2.exe & timeout /t 2 & set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 --remote-allow-origins=*" & start "" "C:\Program Files\Nightmare 4\nais2.exe" --remote-debugging-port=9222 --remote-allow-origins=*"
+cmd /c "taskkill /F /IM nais2.exe & timeout /t 2 & set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 --remote-allow-origins=*" & start "" "C:\Program Files\Nightmare 5\nais2.exe" --remote-debugging-port=9222 --remote-allow-origins=*"
 ```
 
 - **Claude는 이 줄도 BAT도 직접 실행할 수 없다.** 실행 창(Win+R)·명령 프롬프트는 컴퓨터 사용 권한으로도 타이핑이 막혀 있다(Windows 셸 = 클릭 전용).
@@ -32,7 +32,7 @@ cmd /c "taskkill /F /IM nais2.exe & timeout /t 2 & set "WEBVIEW2_ADDITIONAL_BROW
 ## 2. 붙기 (내장 브라우저)
 
 1. 내장 브라우저 스킬을 읽고, `preview_start`로 `http://127.0.0.1:9222/json/version`을 연다. `"Browser": "Edg/..."`가 보이면 포트가 열린 것이다.
-2. `http://127.0.0.1:9222/json/list`에서 `"title": "Nightmare 4"`, `"url": "http://tauri.localhost/"`인 항목의 `webSocketDebuggerUrl`(page id)을 읽는다. **page id는 앱을 켤 때마다 바뀐다.**
+2. `http://127.0.0.1:9222/json/list`에서 `"title": "Nightmare 5"`, `"url": "http://tauri.localhost/"`인 항목의 `webSocketDebuggerUrl`(page id)을 읽는다. **page id는 앱을 켤 때마다 바뀐다.**
 3. 그 탭에서 `scripts/nightmare_cdp.js`의 내용을 `javascript_tool`로 실행해 도우미 함수를 깐다. 첫 줄의 `PAGE_ID`를 2번 값으로 바꾼다.
    - `cdpm(method, params)`: CDP 명령 하나. **웹소켓을 하나 열어 두고 계속 쓴다.** 명령마다 새로 열면 `Emulation` 설정이 연결과 함께 풀린다.
    - `cdp(expr)`: 앱 화면 안에서 자바스크립트를 실행하고 값을 돌려받는다.

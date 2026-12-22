@@ -26,6 +26,7 @@ import {
     Coins,
     FolderOpen,
     Palette,
+    Lock,
     Type,
     Zap,
     RotateCcw,
@@ -77,6 +78,7 @@ import {
     type PathMapping,
 } from '@/lib/storage-migration'
 import { getAuthTokenRows } from '@/lib/auth-token-list'
+import { GenerationSettingsSection, PrivacySettingsSection } from '@/components/settings/Nightmare5Sections'
 import { AccountStatusCard } from '@/components/account/AccountStatus'
 
 const LANGUAGES = [
@@ -85,11 +87,13 @@ const LANGUAGES = [
     { code: 'ja', name: '日本語' },
 ]
 
-type SettingsSection = 'general' | 'appearance' | 'api' | 'storage' | 'shortcuts' | 'expert' | 'backup'
+type SettingsSection = 'general' | 'generation' | 'privacy' | 'appearance' | 'api' | 'storage' | 'shortcuts' | 'expert' | 'backup'
 type TokenStatus = 'idle' | 'valid' | 'invalid' | 'verifying'
 
 const SECTIONS = [
     { id: 'general' as const, icon: Settings2, labelKey: 'settingsPage.sections.general' },
+    { id: 'generation' as const, icon: Zap, labelKey: 'settingsPage.sections.generation' },
+    { id: 'privacy' as const, icon: Lock, labelKey: 'settingsPage.sections.privacy' },
     { id: 'appearance' as const, icon: Palette, labelKey: 'settingsPage.sections.appearance' },
     { id: 'api' as const, icon: Key, labelKey: 'settingsPage.sections.api' },
     { id: 'storage' as const, icon: FolderOpen, labelKey: 'settingsPage.sections.storage' },
@@ -533,6 +537,9 @@ export default function Settings() {
             {/* Content */}
             <main className="flex-1 p-6 overflow-y-auto">
                 <div className="max-w-2xl space-y-8">
+                    {activeSection === 'generation' && <GenerationSettingsSection />}
+                    {activeSection === 'privacy' && <PrivacySettingsSection />}
+
                     {/* General Section */}
                     {activeSection === 'general' && (
                         <section className="space-y-6">

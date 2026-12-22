@@ -27,7 +27,7 @@
     "confirm": "確認しました"
   },
   "app": {
-    "name": "Nightmare 4",
+    "name": "Nightmare 5",
     "description": "NovelAI 統合スタジオ"
   },
   "shareCard": {
@@ -353,6 +353,7 @@
     "charRefWarning": "キャラクター参照が検出されました。Director Tools経由で抽出がサポートされています。"
   },
   "nav": {
+    "gptImage": "GPT画像",
     "cadybook": "キャディブック",
     "cover": "表紙",
     "reserve": "予約",
@@ -794,6 +795,8 @@
     "title": "設定",
     "description": "NAIS2アプリケーションの設定を管理します",
     "sections": {
+      "generation": "生成",
+      "privacy": "プライバシー",
       "general": "一般",
       "appearance": "外観",
       "api": "API",

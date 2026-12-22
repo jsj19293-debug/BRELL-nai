@@ -1,6 +1,6 @@
 {
- "name": "브렐 부서장 메신저",
- "short_name": "부서장",
+ "name": "브렐 비서실 메신저",
+ "short_name": "비서실",
  "start_url": "/",
  "display": "standalone",
  "background_color": "#1b1324",
@@ -21,6 +21,6 @@
  ],
  "id": "/",
  "scope": "/",
- "description": "브렐 부서장 메신저 (비공개)",
+ "description": "브렐 비서실 메신저 (비공개)",
  "orientation": "portrait"
 }

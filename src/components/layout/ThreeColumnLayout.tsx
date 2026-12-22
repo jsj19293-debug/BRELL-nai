@@ -48,6 +48,7 @@ import {
     Loader2,
     UserRound,
     Users,
+    Sparkles,
 } from 'lucide-react'
 
 interface ThreeColumnLayoutProps {
@@ -112,7 +113,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     })))
     // 알림 모아보기는 세 칸(플랫폼·목록·상세)을 쓰므로 양쪽 패널 없이 전체 폭으로 보여준다.
     // 저장된 패널 설정은 건드리지 않아서 다른 탭으로 가면 그대로 돌아온다.
-    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover'
+    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover' || location.pathname === '/gpt'
     const leftWidthRef = useRef(leftSidebarWidth)
     const rightWidthRef = useRef(rightSidebarWidth)
     const leftPanelRef = useRef<HTMLElement>(null)
@@ -275,6 +276,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
         { path: '/scenes', icon: Film, labelKey: 'nav.scenes' },
         { path: '/cadybook', icon: Shirt, labelKey: 'nav.cadybook' },
         { path: '/cover', icon: Clapperboard, labelKey: 'nav.cover' },
+        { path: '/gpt', icon: Sparkles, labelKey: 'nav.gptImage' },
         { path: '/tools', icon: Wand2, labelKey: 'smartTools.title' },
         { path: '/folders', icon: FolderOpen, labelKey: 'nav.folders' },
         { path: '/library', icon: Images, labelKey: 'nav.library' },
@@ -402,10 +404,10 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
             type="button"
             onClick={() => setBureauOpen(v => { localStorage.setItem('bureau.open', v ? '0' : '1'); return !v })}
             className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors", bureauOpen ? "border-primary/60 bg-primary/15 text-foreground" : "border-border/60 bg-muted/30 text-foreground/70 hover:bg-muted/60 hover:text-foreground")}
-            title="부서장 메신저 칸 열기/닫기"
+            title="비서실 메신저 칸 열기/닫기"
         >
             <Users className="h-4 w-4" />
-            <span>부서장</span>
+            <span>비서실</span>
         </button>
     )
     const accountControls = <div className="flex items-center gap-1">{bureauToggle}{accountMenu}{accountSettings}<RemoteControl /><WorkLogButton /><SeedVaultButton />{blurToggle}</div>
@@ -541,7 +543,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
                     {/* Page Content */}
                     <main data-character-position-host className={cn(
                         "flex-1 relative",
-                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
+                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover' || location.pathname === '/gpt') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
                     )}>
                         {children}
                         {fragmentPanelOpen && (

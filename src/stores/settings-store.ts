@@ -97,6 +97,22 @@ interface SettingsState {
     libraryPath: string
     useAbsoluteLibraryPath: boolean
 
+    // Nightmare 5: 생성 패널 아래 토글 (Atelier 0.3.0에서 옮김)
+    /** 저장하는 이미지에서 EXIF와 프롬프트 메타데이터를 지운다. */
+    stripExifOnSave: boolean
+    /** 기본 프롬프트(고정 칸) 아래 칸들을 가중치로 감싸 약하게 보낸다. */
+    weakenGeneralTags: boolean
+    /** 태그 약화 가중치 (0.3 ~ 1). */
+    generalTagWeight: number
+    /** 가속 모드: 등록한 계정이 각각 한 장씩 동시에 생성한다. */
+    accelerationEnabled: boolean
+    /** 가속 모드에서 뺄 계정(토큰). */
+    accelerationExcludedTokens: string[]
+    // Nightmare 5: 프라이버시 모드
+    privacyEnabled: boolean
+    privacyMinutes: number
+    privacyLockOnHide: boolean
+
     // Image format setting
     imageFormat: 'png' | 'webp'
     exportImageFormat: 'png' | 'webp' | 'jpeg'
@@ -181,6 +197,14 @@ interface SettingsState {
     applyStorageNaming: (naming: StorageNaming, paths: Partial<Pick<SettingsState, 'savePath' | 'libraryPath' | 'exifAutoSavePath'>>) => void
     setSceneRefI2iCycle: (config: Partial<Pick<SettingsState, 'sceneRefI2iCycleEnabled' | 'sceneRefI2iStrength' | 'sceneRefI2iNoise' | 'sceneRefI2iDisableVibes'>>) => void
     setLibraryPath: (path: string, useAbsolute?: boolean) => void
+    setStripExifOnSave: (enabled: boolean) => void
+    setWeakenGeneralTags: (enabled: boolean) => void
+    setGeneralTagWeight: (weight: number) => void
+    setAccelerationEnabled: (enabled: boolean) => void
+    setAccelerationExcludedTokens: (tokens: string[]) => void
+    setPrivacyEnabled: (enabled: boolean) => void
+    setPrivacyMinutes: (minutes: number) => void
+    setPrivacyLockOnHide: (enabled: boolean) => void
     setImageFormat: (format: 'png' | 'webp') => void
     setExportImageFormat: (format: 'png' | 'webp' | 'jpeg') => void
     setExportWebpQuality: (quality: number) => void
@@ -257,6 +281,14 @@ export const useSettingsStore = create<SettingsState>()(
             sceneRefI2iDisableVibes: false,
             libraryPath: 'NAIS_Library', // Default: relative to Pictures folder
             useAbsoluteLibraryPath: false, // Default: relative to Pictures folder
+            stripExifOnSave: false,
+            weakenGeneralTags: false,
+            generalTagWeight: 0.75,
+            accelerationEnabled: false,
+            accelerationExcludedTokens: [],
+            privacyEnabled: false,
+            privacyMinutes: 10,
+            privacyLockOnHide: false,
             imageFormat: 'png', // Default: PNG format
             exportImageFormat: 'png',
             exportWebpQuality: 90,
@@ -369,6 +401,16 @@ export const useSettingsStore = create<SettingsState>()(
                 libraryPath,
                 useAbsoluteLibraryPath: useAbsolute ?? false
             }),
+            setStripExifOnSave: (stripExifOnSave) => set({ stripExifOnSave }),
+            setWeakenGeneralTags: (weakenGeneralTags) => set({ weakenGeneralTags }),
+            setGeneralTagWeight: (weight) => set({
+                generalTagWeight: Math.min(1, Math.max(0.3, Number.isFinite(weight) ? Math.round(weight * 100) / 100 : 0.75)),
+            }),
+            setAccelerationEnabled: (accelerationEnabled) => set({ accelerationEnabled }),
+            setAccelerationExcludedTokens: (accelerationExcludedTokens) => set({ accelerationExcludedTokens }),
+            setPrivacyEnabled: (privacyEnabled) => set({ privacyEnabled }),
+            setPrivacyMinutes: (privacyMinutes) => set({ privacyMinutes: [5, 10, 15, 30].includes(privacyMinutes) ? privacyMinutes : 10 }),
+            setPrivacyLockOnHide: (privacyLockOnHide) => set({ privacyLockOnHide }),
             setImageFormat: (format) => set({ imageFormat: format }),
             setExportImageFormat: (exportImageFormat) => set({ exportImageFormat }),
             setExportWebpQuality: (quality) => set({ exportWebpQuality: Math.max(10, Math.min(100, Math.round(quality))) }),

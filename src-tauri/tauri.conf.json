@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Nightmare 4",
-  "version": "4.0.0",
+  "productName": "Nightmare 5",
+  "version": "5.0.0",
   "identifier": "com.iztaciyu.nais2forge",
   "build": {
     "frontendDist": "../dist",
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "Nightmare 4",
+        "title": "Nightmare 5",
         "width": 1600,
         "height": 900,
         "resizable": true,

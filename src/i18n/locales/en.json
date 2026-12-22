@@ -27,7 +27,7 @@
     "confirm": "I understand"
   },
   "app": {
-    "name": "Nightmare 4",
+    "name": "Nightmare 5",
     "description": "NovelAI Integrated Studio"
   },
   "shareCard": {
@@ -354,6 +354,7 @@
     "charRefWarning": "Character Reference detected. Extraction supported via Director Tools."
   },
   "nav": {
+    "gptImage": "GPT Image",
     "cadybook": "Cadybook",
     "cover": "Cover",
     "reserve": "Reserve",
@@ -795,6 +796,8 @@
     "title": "Settings",
     "description": "Manage NAIS2 application settings",
     "sections": {
+      "generation": "Generation",
+      "privacy": "Privacy",
       "general": "General",
       "appearance": "Appearance",
       "api": "API",

@@ -13,6 +13,8 @@ import { pictureDir, join } from '@tauri-apps/api/path'
 import { useCharacterStore } from './character-store'
 import { useCharacterPromptStore } from './character-prompt-store'
 import { buildGenerationRequest } from '@/lib/generation-request'
+import { imageBytesForSave } from '@/lib/save-image-bytes'
+import { getAccelerationTokens } from '@/lib/auth-token-list'
 import { getRandomCharacterCandidates, pickRandomCharacters } from '@/lib/random-character-selection'
 import i18n from '@/i18n'
 import type { RemoteGenerationSettings } from '@/lib/remote-generation'
@@ -429,14 +431,15 @@ export const useGenerationStore = create<GenerationState>()(
                 })
 
                 try {
-                    for (let i = 0; i < batchCount; i++) {
+                    // 한 장을 만든다. false를 돌려주면 남은 장수를 멈춘다. forcedToken은 가속 모드에서 이 장을 맡은 계정.
+                    const generateOne = async (i: number, forcedToken: string | null, primary: boolean): Promise<boolean> => {
                         // Check if cancelled or session changed (race condition protection)
                         if (get().isCancelled || get().generationSessionId !== sessionId || options?.shouldContinue?.() === false) {
                             console.log('[Generate] Session invalidated, stopping batch loop')
-                            break
+                            return false
                         }
 
-                        set({ currentBatch: i + 1 })
+                        set({ currentBatch: Math.max(forcedToken ? get().currentBatch : 0, i + 1) })
 
                         const startTime = Date.now()
 
@@ -491,6 +494,8 @@ export const useGenerationStore = create<GenerationState>()(
                             promptWhitespaceMode,
                             removeEmptyPromptSeparators,
                             insertBlankLinesBetweenPromptParts,
+                            weakenGeneralTags,
+                            generalTagWeight,
                         } = useSettingsStore.getState()
 
                         // Helper function to round to nearest multiple of 64 (NovelAI requirement)
@@ -523,7 +528,7 @@ export const useGenerationStore = create<GenerationState>()(
                         const generationParams = await buildGenerationRequest({
                             fragmentResolver: options?.workspace?.fragmentResolver,
                             positiveParts: [
-                                { value: basePrompt },
+                                { value: basePrompt, fixed: true },
                                 { value: i2iMode === 'inpaint' ? inpaintingPrompt : '' },
                                 { value: additionalPrompt },
                                 { value: detailPrompt },
@@ -559,6 +564,7 @@ export const useGenerationStore = create<GenerationState>()(
                             promptWhitespaceMode,
                             removeEmptyPromptSeparators,
                             insertBlankLinesBetweenPromptParts,
+                            weakenGeneralWeight: weakenGeneralTags ? generalTagWeight : null,
                             promptParts: {
                                 base: basePrompt,
                                 additional: additionalPrompt,
@@ -568,7 +574,7 @@ export const useGenerationStore = create<GenerationState>()(
                             },
                         })
 
-                        if (get().isCancelled || get().generationSessionId !== sessionId) break
+                        if (get().isCancelled || get().generationSessionId !== sessionId) return false
 
                         // Reset progress
                         set({ streamProgress: 0 })
@@ -578,13 +584,15 @@ export const useGenerationStore = create<GenerationState>()(
                         const canUseStreaming = useStreaming
 
                         const streamMimeType = imageFormat === 'webp' ? 'image/webp' : 'image/png'
-                        const result = await useAuthStore.getState().runGenerationWithAccountFallback(async generationToken => {
+                        const requestWithToken = async (generationToken: string) => {
                             if (!canUseStreaming) {
                                 console.log('[Generate] Using standard API...')
                                 return generateImage(generationToken, generationParams)
                             }
                             console.log('[Generate] Using streaming API...')
                             return generateImageStream(generationToken, generationParams, (progress, partialImage) => {
+                                // 가속 모드에서는 첫 계정의 진행만 미리보기에 보여 준다 (여러 장이 번갈아 깜빡이지 않게).
+                                if (!primary) return
                                 // Update preview image directly (no null clearing - causes flicker)
                                 if (partialImage) {
                                     set({ streamProgress: progress, previewImage: `data:${streamMimeType};base64,${partialImage}` })
@@ -592,8 +600,11 @@ export const useGenerationStore = create<GenerationState>()(
                                     set({ streamProgress: progress })
                                 }
                             })
-                        })
-                        if (canUseStreaming) set({ streamProgress: 0 })
+                        }
+                        const result = forcedToken
+                            ? await requestWithToken(forcedToken)
+                            : await useAuthStore.getState().runGenerationWithAccountFallback(requestWithToken)
+                        if (canUseStreaming && primary) set({ streamProgress: 0 })
 
                         // Persist newly encoded vibes before releasing transient source data.
                         if (result.encodedVibes && result.encodedVibes.length > 0) {
@@ -630,7 +641,7 @@ export const useGenerationStore = create<GenerationState>()(
                         // Check if cancelled or session changed after API call
                         if (get().isCancelled || get().generationSessionId !== sessionId) {
                             console.log('[Generate] Session invalidated after API call, discarding result')
-                            break
+                            return false
                         }
 
                         const generationTime = Date.now() - startTime
@@ -651,11 +662,8 @@ export const useGenerationStore = create<GenerationState>()(
 
                             if (autoSave) {
                                 try {
-                                    const binaryString = atob(result.imageData)
-                                    const bytes = new Uint8Array(binaryString.length)
-                                    for (let j = 0; j < binaryString.length; j++) {
-                                        bytes[j] = binaryString.charCodeAt(j)
-                                    }
+                                    // "EXIF 제거"가 켜져 있으면 메타데이터를 지운 바이트를 쓴다.
+                                    const bytes = await imageBytesForSave(result.imageData, imageFormat === 'webp' ? 'webp' : 'png')
 
                                     // Determine generation type prefix
                                     let typePrefix = ''
@@ -743,7 +751,37 @@ export const useGenerationStore = create<GenerationState>()(
                                 description: result.error || i18n.t('toast.unknownError'),
                                 variant: 'destructive',
                             })
-                            break
+                            return false
+                        }
+                        return true
+                    }
+
+                    const { accelerationEnabled, accelerationExcludedTokens } = useSettingsStore.getState()
+                    const accelerationTokens = options?.settings || batchCount < 2 ? [] : getAccelerationTokens(
+                        accelerationEnabled,
+                        token,
+                        useAuthStore.getState().tokens,
+                        accelerationExcludedTokens,
+                    )
+                    if (accelerationTokens.length >= 2) {
+                        // 가속 모드: 계정마다 한 장씩 동시에 만들고, 끝난 계정이 다음 장을 이어받는다.
+                        // 한 계정이 실패하면(잔량 부족 등) 그 계정만 빠지고, 못 만든 장은 남은 계정이 이어받는다.
+                        let nextIndex = 0
+                        const retryIndexes: number[] = []
+                        await Promise.all(accelerationTokens.slice(0, batchCount).map(async (accountToken, slot) => {
+                            for (;;) {
+                                if (get().isCancelled || get().generationSessionId !== sessionId) return
+                                const index = retryIndexes.length > 0 ? retryIndexes.shift()! : nextIndex < batchCount ? nextIndex++ : -1
+                                if (index < 0) return
+                                if (!await generateOne(index, accountToken, slot === 0)) {
+                                    if (!get().isCancelled && get().generationSessionId === sessionId) retryIndexes.push(index)
+                                    return
+                                }
+                            }
+                        }))
+                    } else {
+                        for (let i = 0; i < batchCount; i++) {
+                            if (!await generateOne(i, null, true)) break
                         }
                     }
 

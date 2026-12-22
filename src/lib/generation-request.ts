@@ -14,6 +14,8 @@ import { stripDeleteDirectives, deletePromptTags } from '@/lib/delete-prompts'
 import { splitCostumePrompt } from '@/lib/costume-prompt'
 import { resolveConditionalNegativePrompt, resolveConditionalPositivePrompt } from '@/lib/conditional-prompts'
 import { getCharacterGender } from '@/lib/character-gender'
+import { composeWeakened, parseGeneralWeight } from '@/lib/tag-weaken'
+import { clampReferenceStrength, isV5Model, supportsVibeTransfer } from '@/lib/v5-reference'
 import {
     appendQuotedTextPrompt,
     appendTransparentBackgroundPrompt,
@@ -33,6 +35,8 @@ export interface GenerationCharacterInput {
 
 export interface GenerationPromptPart {
     value: string | null | undefined
+    /** 태그 약화에서 그대로 두는 고정 칸 (기본 프롬프트). */
+    fixed?: boolean
 }
 
 export interface GenerationRequestInput {
@@ -72,6 +76,8 @@ export interface GenerationRequestInput {
     insertBlankLinesBetweenPromptParts: boolean
     promptParts?: GenerationParams['promptParts']
     generationSources?: Nais2GenerationSources
+    /** 태그 약화 가중치. 값이 있으면 고정 칸 아래 칸들을 이 가중치로 감싼다. */
+    weakenGeneralWeight?: number | null
 }
 
 const joinPromptParts = (
@@ -174,8 +180,30 @@ export const buildGenerationRequest = async (input: GenerationRequestInput): Pro
         characterGenders: activeCharacterInputs.map(({ character }) => getCharacterGender(character.prompt)),
         mainCharacterGenders: activeMainCharacterInputs.map(({ character }) => getCharacterGender(character.prompt)),
     }
-    const expandedMain = stripDeleteDirectives(
-        await processWildcards(resolveConditionalPositivePrompt(rawMainPrompt, conditionalContext), input.fragmentResolver), positiveDeletes)
+    const expandPositive = async (raw: string) => stripDeleteDirectives(
+        await processWildcards(resolveConditionalPositivePrompt(raw, conditionalContext), input.fragmentResolver), positiveDeletes)
+    // 태그 약화: 고정 칸과 나머지 칸을 따로 펼친 뒤(주석 제거·조각 치환이 끝난 글에) 나머지만 감싼다.
+    const weakenWeight = input.weakenGeneralWeight == null ? null : parseGeneralWeight(input.weakenGeneralWeight)
+    const weakenSplit = weakenWeight !== null && weakenWeight < 1
+        && input.positiveParts.some(part => part.fixed) && input.positiveParts.some(part => !part.fixed && part.value?.trim())
+    let weakenedMain: string | null = null
+    if (weakenSplit) {
+        const joinGroup = (parts: GenerationPromptPart[]) => joinPromptParts(
+            parts,
+            input.promptWhitespaceMode,
+            input.insertBlankLinesBetweenPromptParts,
+            positiveDeletes,
+        )
+        const rawFixed = [modePromptPrefix, joinGroup(input.positiveParts.filter(part => part.fixed))].filter(Boolean).join(', ')
+        const fixedExpanded = cleanup(await expandPositive(rawFixed))
+        const restExpanded: string[] = []
+        for (const part of input.positiveParts.filter(part => !part.fixed)) {
+            const raw = joinGroup([part])
+            if (raw.trim()) restExpanded.push(cleanup(await expandPositive(raw)))
+        }
+        weakenedMain = composeWeakened(fixedExpanded, restExpanded, weakenWeight!)
+    }
+    const expandedMain = weakenedMain ?? await expandPositive(rawMainPrompt)
     const expandedCharacters = await Promise.all(characterPrompts.map(async ({ rawPrompt, rawNegative, ...character }) => ({
         ...character,
         prompt: stripDeleteDirectives(await processWildcards(resolveConditionalPositivePrompt(rawPrompt, conditionalContext), input.fragmentResolver), positiveDeletes),
@@ -186,7 +214,7 @@ export const buildGenerationRequest = async (input: GenerationRequestInput): Pro
     const prompt = appendQuotedTextPrompt(
         deletePromptTags(mergeQualityTags(
             appendTransparentBackgroundPrompt(
-                cleanup(expandedMain),
+                weakenedMain ?? cleanup(expandedMain),
                 capabilities.supportsTransparentBackground && input.transparentBackground,
             ),
             input.model,
@@ -205,6 +233,10 @@ export const buildGenerationRequest = async (input: GenerationRequestInput): Pro
         input.model,
         input.ucPreset,
     ), negativeDeletes)
+    // V5는 바이브를 받지 않고, 인페인트에는 캐릭터 레퍼런스를 붙이지 않으며, 충실도는 항상 1이다.
+    const v5 = isV5Model(input.model)
+    const sentCharacterImages = v5 && input.mask ? [] : input.characterImages
+    const sentVibeImages = supportsVibeTransfer(input.model) ? input.vibeImages : []
     const generationSources = input.generationSources ?? {
         characterPrompts: input.characterInputs
             .slice(0, getModelCapabilities(input.model).maxCharacterPrompts)
@@ -257,18 +289,18 @@ export const buildGenerationRequest = async (input: GenerationRequestInput): Pro
         strength: input.strength,
         noise: input.noise,
         mask: input.mask,
-        charImages: input.characterImages.map(image => image.base64 || ''),
-        charImagePaths: input.characterImages.map(image => image.filePath || null),
-        charStrength: input.characterImages.map(image => image.strength),
-        charFidelity: input.characterImages.map(image => image.fidelity ?? 0.6),
-        charReferenceType: input.characterImages.map(image => image.referenceType ?? 'character&style'),
-        charCacheKeys: input.characterImages.map(image => image.cacheKey || null),
-        vibeImages: input.vibeImages.map(image => image.base64 || ''),
-        vibeImagePaths: input.vibeImages.map(image => image.filePath || null),
-        vibeEncodedPaths: input.vibeImages.map(image => image.encodedVibePath || null),
-        vibeInfo: input.vibeImages.map(image => image.informationExtracted),
-        vibeStrength: input.vibeImages.map(image => image.strength),
-        preEncodedVibes: input.vibeImages.map(image => image.encodedVibe || null),
+        charImages: sentCharacterImages.map(image => image.base64 || ''),
+        charImagePaths: sentCharacterImages.map(image => image.filePath || null),
+        charStrength: sentCharacterImages.map(image => v5 ? clampReferenceStrength(image.strength, input.model) : image.strength),
+        charFidelity: sentCharacterImages.map(image => v5 ? 1 : image.fidelity ?? 0.6),
+        charReferenceType: sentCharacterImages.map(image => image.referenceType ?? 'character&style'),
+        charCacheKeys: sentCharacterImages.map(image => image.cacheKey || null),
+        vibeImages: sentVibeImages.map(image => image.base64 || ''),
+        vibeImagePaths: sentVibeImages.map(image => image.filePath || null),
+        vibeEncodedPaths: sentVibeImages.map(image => image.encodedVibePath || null),
+        vibeInfo: sentVibeImages.map(image => image.informationExtracted),
+        vibeStrength: sentVibeImages.map(image => image.strength),
+        preEncodedVibes: sentVibeImages.map(image => image.encodedVibe || null),
         characterPrompts: resolvedCharacterPrompts,
         characterPositionEnabled: input.characterPositionEnabled,
         imageFormat: input.imageFormat,

@@ -10,6 +10,7 @@ import MainMode from '@/pages/MainMode'
 import { DrawOverHost } from '@/components/tools/DrawOverHost'
 import { PostprocessPopupHost } from '@/components/postprocess/PostprocessPopup'
 import { preloadEngine } from '@/services/postprocess-engine'
+import { PrivacyLock } from '@/components/privacy/PrivacyLock'
 import { AnnouncementDialog } from '@/components/AnnouncementDialog'
 import { startInboxInBackground } from '@/inbox'
 import { installBlurMode } from '@/lib/blur-mode'
@@ -27,6 +28,7 @@ const PromptNotes = lazy(() => import('@/pages/PromptNotes'))
 const CensorReview = lazy(() => import('@/pages/CensorReview'))
 const FileTools = lazy(() => import('@/pages/FileTools'))
 const CoverStudio = lazy(() => import('@/pages/CoverStudio'))
+const GptImage = lazy(() => import('@/pages/GptImage'))
 const Inbox = lazy(() => import('@/pages/Inbox'))
 const CadyBook = lazy(() => import('@/pages/CadyBook'))
 
@@ -79,6 +81,7 @@ function AppContent() {
                         <Route path="/censor" element={<CensorReview />} />
                         <Route path="/filetools" element={<FileTools />} />
                         <Route path="/cover" element={<CoverStudio />} />
+                        <Route path="/gpt" element={<GptImage />} />
                         <Route path="/cadybook" element={<CadyBook />} />
                         <Route path="/library" element={<Library />} />
                         <Route path="/inbox" element={<Inbox />} />
@@ -90,6 +93,7 @@ function AppContent() {
             <DrawOverHost />
             <PostprocessPopupHost />
             <AnnouncementDialog />
+            <PrivacyLock />
         </>
     )
 }

@@ -7,6 +7,7 @@ import { useGenerationStore } from '@/stores/generation-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { calculateGenerationDelay } from '@/lib/generation-delay'
 import { useAuthStore } from '@/stores/auth-store'
+import { getAccelerationTokens } from '@/lib/auth-token-list'
 import { useCharacterStore } from '@/stores/character-store'
 import { notifyGenerationDone } from '@/lib/generation-notify'
 import { generateSceneImage } from '@/services/scene-generation'
@@ -172,14 +173,33 @@ export function useSceneGeneration() {
             setStreamingData(scene.id, null, 0)
 
             try {
-                await generateSceneImage({
+                // 가속 모드: 계정 수만큼 예약을 더 꺼내 각 계정이 한 장씩 동시에 만든다.
+                // 꺼져 있거나 계정이 하나면 평소처럼 한 장씩 만든다.
+                const { accelerationEnabled, accelerationExcludedTokens } = useSettingsStore.getState()
+                const authState = useAuthStore.getState()
+                const accelerationTokens = getAccelerationTokens(
+                    accelerationEnabled,
+                    authState.token,
+                    authState.tokens,
+                    accelerationExcludedTokens,
+                )
+                const burst = [{ scene, sequenceEntry }]
+                while (burst.length < accelerationTokens.length) {
+                    const extra = getNextCharacterSequenceScene(activePresetId)
+                    if (!extra?.scene) break
+                    burst.push({ scene: extra.scene, sequenceEntry: extra.entry ?? null })
+                }
+                await Promise.all(burst.map(async (item, slot) => await generateSceneImage({
                     presetId: activePresetId,
-                    scene,
-                    sequenceEntry,
-                    onSaved: info => recordSceneI2iFirstPass(sessionId, scene.id, sequenceEntry, info),
+                    scene: item.scene,
+                    sequenceEntry: item.sequenceEntry,
+                    onSaved: info => recordSceneI2iFirstPass(sessionId, item.scene.id, item.sequenceEntry, info),
                     // i2i 싸이클의 1단계는 중간 결과라 후처리하지 않는다 (2단계 결과에 입힌다).
                     skipPostprocess: isSceneI2iFirstPass(sessionId),
-                })
+                    ...(accelerationTokens.length >= 2
+                        ? { accountToken: accelerationTokens[slot], quietProgress: slot > 0 }
+                        : {}),
+                })))
 
                 // Reset Streaming Data
                 setStreamingData(null, null, 0)

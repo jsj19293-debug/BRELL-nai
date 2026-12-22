@@ -5,6 +5,7 @@ import { embedNais2Params, type Nais2GenerationSources } from '@/lib/nais2-png-m
 import { removePromptComments } from '@/lib/prompt-comments'
 import type { ImageGenerationEntitlement } from '@/lib/anlas-calculator'
 import { toSubscriptionInfo, type SubscriptionInfo } from '@/lib/account-status'
+import { applyModelRequestRules, isV5Model, pickV5ReferenceBucket } from '@/lib/v5-reference'
 
 // TESTING: Always use native window.fetch
 // Tauri's plugin-http causes 500 errors - the webview may handle CORS differently
@@ -434,12 +435,33 @@ async function encodeVibeImage(token: string, imageBase64: string, info: number 
  * Adheres to NovelAI Official Specs: 1472x1472, 1536x1024, or 1024x1536
  * Arbitrary sizes cause 400 Bad Request errors.
  */
-function processCharacterImage(imageBase64: string): Promise<string> {
+function processCharacterImage(imageBase64: string, model = ''): Promise<string> {
     return new Promise((resolve, reject) => {
         const img = new Image()
         img.onload = () => {
             const width = img.width
             const height = img.height
+
+            if (isV5Model(model)) {
+                // V5: 약 1메가픽셀 크기 중 비율이 가장 가까운 것으로 덮어 늘리고 가운데를 잘라 PNG로 보낸다.
+                const bucket = pickV5ReferenceBucket(width, height)
+                const bucketCanvas = document.createElement('canvas')
+                bucketCanvas.width = bucket.width
+                bucketCanvas.height = bucket.height
+                const bucketCtx = bucketCanvas.getContext('2d')
+                if (!bucketCtx) {
+                    reject(new Error('Canvas context failed'))
+                    return
+                }
+                bucketCtx.drawImage(img, -bucket.left, -bucket.top, bucket.resizeWidth, bucket.resizeHeight)
+                console.log(`[CharRef] V5 bucket: ${width}x${height} -> ${bucket.width}x${bucket.height}`)
+                const bucketUrl = bucketCanvas.toDataURL('image/png')
+                bucketCanvas.width = 0
+                bucketCanvas.height = 0
+                img.src = ''
+                resolve(bucketUrl.split(',')[1])
+                return
+            }
             let targetW = 1472, targetH = 1472
 
             if (width > height) { targetW = 1536; targetH = 1024 }
@@ -545,7 +567,7 @@ export async function generateImage(
                     continue
                 }
                 try {
-                    const processed = await processCharacterImage(params.charImages[i])
+                    const processed = await processCharacterImage(params.charImages[i], params.model)
                     processedCharImages.push(processed)
                     charImagesThatNeedProcessing.push(i)
                 } catch (e) {
@@ -771,6 +793,8 @@ export async function generateImage(
                 apiParameters.noise = params.noise ?? 0.0
             }
         }
+
+        applyModelRequestRules(apiParameters as unknown as Record<string, unknown>, params.model)
 
         // Build request payload
         const payload = {
@@ -1100,7 +1124,7 @@ export async function generateImageStream(
                     continue
                 }
                 try {
-                    const processed = await processCharacterImage(params.charImages[i])
+                    const processed = await processCharacterImage(params.charImages[i], params.model)
                     processedCharImages.push(processed)
                     charImagesThatNeedProcessingStream.push(i)
                 } catch (e) {
@@ -1330,6 +1354,8 @@ export async function generateImageStream(
                 apiParameters.noise = params.noise ?? 0.0
             }
         }
+
+        applyModelRequestRules(apiParameters as unknown as Record<string, unknown>, params.model)
 
         const requestBody = {
             input: params.prompt,

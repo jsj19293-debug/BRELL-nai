@@ -46,6 +46,7 @@ import {
     ChevronUp,
 } from 'lucide-react'
 import { ShareCardDialog } from '@/components/image/ShareCardDialog'
+import { GenerationToggles } from '@/components/generation/GenerationToggles'
 import { useGenerationStore, AVAILABLE_MODELS } from '@/stores/generation-store'
 import { resolveSceneCharacterAddition, useSceneStore } from '@/stores/scene-store'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -1017,6 +1018,8 @@ export function PromptPanel() {
                 onOpenChange={setShareCardOpen}
             />
 
+
+            <GenerationToggles />
 
             {/* Bottom Generate Button Area */}
             <div className="p-0">
