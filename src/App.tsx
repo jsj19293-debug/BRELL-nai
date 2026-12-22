@@ -28,6 +28,7 @@ const PromptNotes = lazy(() => import('@/pages/PromptNotes'))
 const CensorReview = lazy(() => import('@/pages/CensorReview'))
 const FileTools = lazy(() => import('@/pages/FileTools'))
 const CoverStudio = lazy(() => import('@/pages/CoverStudio'))
+const GrandScene = lazy(() => import('@/pages/GrandScene'))
 const GptImage = lazy(() => import('@/pages/GptImage'))
 const Inbox = lazy(() => import('@/pages/Inbox'))
 const CadyBook = lazy(() => import('@/pages/CadyBook'))
@@ -82,6 +83,7 @@ function AppContent() {
                         <Route path="/filetools" element={<FileTools />} />
                         <Route path="/cover" element={<CoverStudio />} />
                         <Route path="/gpt" element={<GptImage />} />
+                        <Route path="/grand" element={<GrandScene />} />
                         <Route path="/cadybook" element={<CadyBook />} />
                         <Route path="/library" element={<Library />} />
                         <Route path="/inbox" element={<Inbox />} />

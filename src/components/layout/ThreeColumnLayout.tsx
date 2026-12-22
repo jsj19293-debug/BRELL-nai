@@ -49,6 +49,7 @@ import {
     UserRound,
     Users,
     Sparkles,
+    LayoutGrid,
 } from 'lucide-react'
 
 interface ThreeColumnLayoutProps {
@@ -113,7 +114,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     })))
     // 알림 모아보기는 세 칸(플랫폼·목록·상세)을 쓰므로 양쪽 패널 없이 전체 폭으로 보여준다.
     // 저장된 패널 설정은 건드리지 않아서 다른 탭으로 가면 그대로 돌아온다.
-    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover' || location.pathname === '/gpt'
+    const fullWidthPage = location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover' || location.pathname === '/gpt' || location.pathname === '/grand'
     const leftWidthRef = useRef(leftSidebarWidth)
     const rightWidthRef = useRef(rightSidebarWidth)
     const leftPanelRef = useRef<HTMLElement>(null)
@@ -274,6 +275,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
     const navItems = [
         { path: '/', icon: Home, labelKey: 'nav.main' },
         { path: '/scenes', icon: Film, labelKey: 'nav.scenes' },
+        { path: '/grand', icon: LayoutGrid, labelKey: 'nav.grandScene' },
         { path: '/cadybook', icon: Shirt, labelKey: 'nav.cadybook' },
         { path: '/cover', icon: Clapperboard, labelKey: 'nav.cover' },
         { path: '/gpt', icon: Sparkles, labelKey: 'nav.gptImage' },
@@ -543,7 +545,7 @@ export function ThreeColumnLayout({ children }: ThreeColumnLayoutProps) {
                     {/* Page Content */}
                     <main data-character-position-host className={cn(
                         "flex-1 relative",
-                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover' || location.pathname === '/gpt') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
+                        (location.pathname === '/' || location.pathname === '/library' || location.pathname === '/inbox' || location.pathname === '/prompts' || location.pathname === '/censor' || location.pathname === '/filetools' || location.pathname === '/cover' || location.pathname === '/gpt' || location.pathname === '/grand') ? "p-0 overflow-hidden" : "p-4 overflow-y-auto"
                     )}>
                         {children}
                         {fragmentPanelOpen && (

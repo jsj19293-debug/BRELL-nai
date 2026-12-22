@@ -59,6 +59,7 @@ jobs:
           npm run check:scene-preset-folders
           npm run check:shortcuts
           npm run check:installer-continuity
+          npm run check:grand-scene
 
       - uses: actions/setup-go@v5
         with:

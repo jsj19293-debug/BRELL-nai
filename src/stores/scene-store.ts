@@ -11,6 +11,7 @@ import { getSceneFolderFromImages, replaceSceneFolderPrefix, replaceSceneFolderP
 import { getUniqueDuplicateName } from '@/lib/scene-copy-name'
 import { planCharacterAssetPresets, type AssetCharacter, type CharacterAssetInfo } from '@/lib/character-asset-presets'
 import { planReservation, type ReservationJob, type ReservationRequest } from '@/lib/scene-reservation'
+import { planGrandScenes, type GrandRequest } from '@/lib/grand-scene'
 import { createHistoryIndexScope, moveHistoryIndexPathPrefix } from '@/lib/history-index'
 import { normalizeCostumePromptMarkersForExport } from '@/lib/costume-prompt'
 import { buildSceneQueueOrder, findNextQueuedSceneIndex } from '@/lib/scene-queue-order'
@@ -201,6 +202,8 @@ interface SceneState {
     duplicatePreset: (id: string) => void
     /** 예약대형: 계획을 세워 프리셋으로 만들고(또는 이어서 예약하고) 실행 순서대로 작업 목록을 돌려준다. */
     createReservation: (request: ReservationRequest) => ReservationJob[]
+    /** 대형 씬모드: 고른 씬을 캐릭터마다 예약하고, 실행 순서(캐릭터 순서)대로의 프리셋 id와 생성될 장수를 돌려준다. */
+    createGrandScenes: (request: GrandRequest) => { presetIds: string[]; images: number }
     /** 고른 작품들의 씬 전체를 캐릭터 이름으로 복제한다. 만든 프리셋 id와 건너뛴 이름을 돌려준다. */
     createCharacterAssetPresets: (
         sourcePresetIds: string[],
@@ -506,6 +509,19 @@ export const useSceneStore = create<SceneState>()(
                 )
                 if (plan.jobs.length > 0) set({ presets: plan.presets })
                 return plan.jobs
+            },
+
+            createGrandScenes: (request) => {
+                flushScenePromptDrafts()
+                const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+                const plan = planGrandScenes<SceneCard, ScenePreset>(
+                    get().presets,
+                    request,
+                    index => `scene-preset-grand-${stamp}-${index}`,
+                    Date.now(),
+                )
+                if (plan.presetIds.length > 0) set({ presets: plan.presets })
+                return { presetIds: plan.presetIds, images: plan.images }
             },
 
             duplicatePreset: (presetId) => {

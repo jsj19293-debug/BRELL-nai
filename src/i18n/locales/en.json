@@ -354,6 +354,7 @@
     "charRefWarning": "Character Reference detected. Extraction supported via Director Tools."
   },
   "nav": {
+    "grandScene": "Grand Scenes",
     "gptImage": "GPT Image",
     "cadybook": "Cadybook",
     "cover": "Cover",

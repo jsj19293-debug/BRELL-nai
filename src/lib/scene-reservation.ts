@@ -99,6 +99,8 @@ export function reservationI2iFolder(asset: CharacterAssetInfo | undefined, scen
  */
 export function reservationSeed(asset: CharacterAssetInfo | undefined, pass: 'first' | 'i2i' = 'first'): number | 'random' | null {
     if (!asset?.reservation) return null
+    // 대형 씬모드는 시드를 따로 정하지 않는다: 씬에 고정한 시드 → 메인의 시드 설정을 따른다.
+    if (asset.grand) return null
     const mode = pass === 'i2i' ? asset.i2iSeedMode : asset.seedMode
     if (mode === 'fixed' && (asset.fixedSeed ?? 0) > 0) return asset.fixedSeed as number
     return 'random'
@@ -164,7 +166,7 @@ export function planReservation<Scene extends AssetScene, Preset extends AssetPr
         // 이 캐릭터 폴더에 이미 있는 씬 폴더 이름 (이전 예약 포함): 다른 묶음의 같은 이름 씬과 섞이지 않게 한다.
         const takenFolders = new Set<string>()
         for (const preset of next) {
-            if (!preset.characterAsset?.reservation || preset.characterAsset.characterPromptId !== character.id) continue
+            if (!preset.characterAsset?.reservation || preset.characterAsset.grand || preset.characterAsset.characterPromptId !== character.id) continue
             for (const scene of preset.scenes) {
                 if (scene.folderPath) takenFolders.add(lastSegment(scene.folderPath).toLocaleLowerCase())
             }
@@ -173,6 +175,7 @@ export function planReservation<Scene extends AssetScene, Preset extends AssetPr
         for (const source of sources) {
             const existingIndex = next.findIndex(preset =>
                 preset.characterAsset?.reservation
+                && !preset.characterAsset.grand
                 && preset.characterAsset.characterPromptId === character.id
                 && preset.characterAsset.parentPresetId === source.id)
 
@@ -254,7 +257,7 @@ export function planReservation<Scene extends AssetScene, Preset extends AssetPr
             // 같은 캐릭터의 예약끼리 모이게 넣는다.
             let last = -1
             next.forEach((item, position) => {
-                if (item.characterAsset?.reservation && item.characterAsset.characterPromptId === character.id) last = position
+                if (item.characterAsset?.reservation && !item.characterAsset.grand && item.characterAsset.characterPromptId === character.id) last = position
             })
             next.splice(last >= 0 ? last + 1 : next.length, 0, preset)
             jobs.push({

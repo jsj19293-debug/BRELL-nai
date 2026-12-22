@@ -14,6 +14,8 @@ export interface CharacterAssetInfo {
     i2iCycle?: boolean
     /** 예약(대형) 생성으로 만든 프리셋 */
     reservation?: boolean
+    /** 대형 씬모드 탭으로 만든 프리셋 (reservation도 같이 켜져 있다). i2i는 돌리지 않고 시드는 평소 설정을 따른다. */
+    grand?: boolean
     /** 예약: 시드를 고정할지 풀지 */
     seedMode?: 'fixed' | 'random'
     /** 예약: 레퍼런스 캐릭터의 i2i 시드를 고정할지 풀지 */
@@ -265,7 +267,8 @@ export function characterAssetProgress<Preset extends AssetPreset>(
         const asset = preset.characterAsset
         if (!asset) continue
         if (kind === 'asset' && asset.reservation) continue
-        if (kind === 'reservation' && !asset.reservation) continue
+        // 대형 씬모드 프리셋은 그 탭에서만 보여 준다.
+        if (kind === 'reservation' && (!asset.reservation || asset.grand)) continue
         const needed = asset.i2iCycle ? 2 : 1
         const prefix = `${asset.characterName} - `
         const parent = presets.find(candidate => candidate.id === asset.parentPresetId)
@@ -308,5 +311,7 @@ export function assetBehaviourEnabled(
 ): boolean {
     const asset = preset?.characterAsset
     if (!asset) return false
+    // 대형 씬모드는 따로 스위치가 없다: 탭에서 만든 프리셋은 항상 그 캐릭터와 고른 레퍼런스로만 뽑는다.
+    if (asset.grand) return true
     return asset.reservation ? switches.sceneReservationEnabled : switches.characterAssetScenesEnabled
 }

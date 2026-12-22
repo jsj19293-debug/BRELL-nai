@@ -354,6 +354,7 @@
     "charRefWarning": "캐릭터 레퍼런스가 감지되었습니다. Director Tools를 통해 추출이 지원됩니다."
   },
   "nav": {
+    "grandScene": "대형 씬모드",
     "gptImage": "GPT 이미지",
     "cadybook": "캐디북",
     "cover": "표지",
