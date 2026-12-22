@@ -165,6 +165,73 @@ async fn verify_token(token: String) -> VerifyTokenResult {
     }
 }
 
+/// 결제 정보 칸은 이름(키)과 숫자만 남기고 글자 값은 가린다 (원본 응답을 화면에 보여 줄 때 쓴다).
+fn mask_payment_strings(value: &mut serde_json::Value, inside_payment: bool) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, child) in map.iter_mut() {
+                let lower = key.to_lowercase();
+                let hide = inside_payment || lower.contains("payment") || lower.contains("email");
+                mask_payment_strings(child, hide);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for child in items.iter_mut() {
+                mask_payment_strings(child, inside_payment);
+            }
+        }
+        serde_json::Value::String(text) if inside_payment => {
+            *text = "(가림)".to_string();
+        }
+        _ => {}
+    }
+}
+
+/// NovelAI `/user/subscription` 응답 원본. 부스터처럼 아직 읽지 않는 값의 이름을 확인하는 용도.
+#[tauri::command]
+async fn nai_subscription_raw(token: String) -> Result<String, String> {
+    let response = reqwest::Client::new()
+        .get("https://image.novelai.net/user/subscription")
+        .header("Authorization", format!("Bearer {}", token.trim()))
+        .header("Content-Type", "application/json")
+        .send()
+        .await
+        .map_err(|e| format!("네트워크 오류: {}", e))?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| format!("응답 읽기 실패: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("HTTP {}: {}", status.as_u16(), text.chars().take(300).collect::<String>()));
+    }
+    match serde_json::from_str::<serde_json::Value>(&text) {
+        Ok(mut value) => {
+            mask_payment_strings(&mut value, false);
+            serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+        }
+        Err(_) => Ok(text),
+    }
+}
+
+#[cfg(test)]
+mod subscription_raw_tests {
+    use super::mask_payment_strings;
+
+    #[test]
+    fn raw_native_masks_payment_strings_only() {
+        let mut value = serde_json::json!({
+            "usage": { "percent": 42, "label": "keep" },
+            "paymentProcessorData": { "c": "cus_123", "n": 7, "o": { "x": "y" } },
+            "accountEmail": "a@b.c"
+        });
+        mask_payment_strings(&mut value, false);
+        assert_eq!(value["usage"]["label"], "keep");
+        assert_eq!(value["usage"]["percent"], 42);
+        assert_eq!(value["paymentProcessorData"]["c"], "(가림)");
+        assert_eq!(value["paymentProcessorData"]["n"], 7);
+        assert_eq!(value["paymentProcessorData"]["o"]["x"], "(가림)");
+        assert_eq!(value["accountEmail"], "(가림)");
+    }
+}
+
 #[tauri::command]
 async fn get_anlas_balance(token: String) -> AnlasResult {
     let client = reqwest::Client::new();
@@ -2905,6 +2972,7 @@ pub fn run() {
             gpt_image::gpt_cancel_image,
             verify_token,
             get_anlas_balance,
+            nai_subscription_raw,
             upscale_image,
             augment_image,
             remove_background,

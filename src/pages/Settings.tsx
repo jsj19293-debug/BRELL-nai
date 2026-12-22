@@ -79,6 +79,7 @@ import {
 } from '@/lib/storage-migration'
 import { getAuthTokenRows } from '@/lib/auth-token-list'
 import { GenerationSettingsSection, PrivacySettingsSection } from '@/components/settings/Nightmare5Sections'
+import { UsageRawCard } from '@/components/settings/UsageRawCard'
 import { AccountStatusCard } from '@/components/account/AccountStatus'
 
 const LANGUAGES = [
@@ -956,6 +957,7 @@ export default function Settings() {
                             {isVerified && (
                                 <AccountStatusCard usage={imageGenerationUsage} subscription={subscription} />
                             )}
+                            {isVerified && token && <UsageRawCard token={token} />}
 
                             <div className="border border-border/50 rounded-xl p-6 space-y-4 bg-card/30">
                                 <div className="space-y-2">
