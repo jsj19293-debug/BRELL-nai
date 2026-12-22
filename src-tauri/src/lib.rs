@@ -80,6 +80,9 @@ pub struct UsageLimit {
     is_negative: Option<bool>,
     #[serde(rename = "timeUntilNextPercent")]
     time_until_next_percent: Option<i64>,
+    /// 결제한 부스터(Opus Usage Boost) 잔량 %. 없는 계정은 값이 오지 않는다.
+    #[serde(rename = "purchasedPercent", default, skip_serializing_if = "Option::is_none")]
+    purchased_percent: Option<f64>,
 }
 
 #[tauri::command]

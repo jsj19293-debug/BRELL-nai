@@ -12,6 +12,8 @@ export interface V5UsageInput {
     isNegative: boolean
     /** 1% 충전에 걸리는 초 (카운트다운이 아니다) */
     timeUntilNextPercent: number
+    /** 결제한 부스터 잔량 %. 응답의 `usage.purchasedPercent` (없는 계정은 값이 없다) */
+    purchasedPercent?: number | null
 }
 
 export interface V5UsageView {
@@ -30,6 +32,10 @@ export interface V5UsageView {
     secondsPerPercent: number
     /** 100%까지 남은 초. 가득 찼거나 알 수 없으면 0 */
     secondsToFull: number
+    /** 결제한 부스터 잔량 %. 응답에 값이 없으면 null */
+    boosterPercent: number | null
+    /** 부스터 잔량으로 뽑을 수 있는 예상 장수 (23스텝·약 1MP 기준) */
+    boosterImages: number
 }
 
 /** NovelAI 공식 안내 기준: 1%당 약 17.3장 (23스텝 · 약 1MP). */
@@ -44,6 +50,9 @@ export function describeV5Usage(usage: V5UsageInput | null | undefined): V5Usage
         ? usage.timeUntilNextPercent
         : 0
     const full = !limited && magnitude >= 100
+    const boosterPercent = typeof usage.purchasedPercent === 'number' && Number.isFinite(usage.purchasedPercent)
+        ? Math.max(0, usage.purchasedPercent)
+        : null
     const percentToFull = full ? 0 : limited ? magnitude + 100 : 100 - magnitude
     return {
         percent,
@@ -54,6 +63,8 @@ export function describeV5Usage(usage: V5UsageInput | null | undefined): V5Usage
         refillPercentPerHour: secondsPerPercent > 0 ? Math.round((3600 / secondsPerPercent) * 10) / 10 : 0,
         secondsPerPercent,
         secondsToFull: Math.round(percentToFull * secondsPerPercent),
+        boosterPercent,
+        boosterImages: boosterPercent === null ? 0 : Math.floor(boosterPercent * V5_IMAGES_PER_PERCENT),
     }
 }
 

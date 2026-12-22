@@ -98,3 +98,10 @@ assert.equal(formatDday(-3), 'D+3')
 assert.equal(formatDday(null), '')
 
 console.log('Account status checks passed: V5 remaining, refill, subscription tier and expiry.')
+
+// --- 부스터: usage.purchasedPercent가 있으면 잔량으로 보여 주고, 없으면 null ---
+const boosted = describeV5Usage({ percent: 0, isNegative: false, purchasedPercent: 99, timeUntilNextPercent: 7888 })
+assert.equal(boosted.percent, 0)
+assert.equal(boosted.boosterPercent, 99)
+assert.equal(boosted.boosterImages, Math.floor(99 * 17.3))
+assert.equal(describeV5Usage({ percent: 50, isNegative: false, timeUntilNextPercent: 1080 }).boosterPercent, null)

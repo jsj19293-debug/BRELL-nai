@@ -84,6 +84,12 @@ function v5TooltipLines(t: TFunction, view: V5UsageView): string[] {
             n: view.estimatedImages.toLocaleString(),
         }))
     }
+    if (view.boosterPercent !== null) {
+        lines.push(t('account.v5.booster', '부스터(결제한 사용량) 잔량 {{percent}}% · 약 {{n}}장', {
+            percent: view.boosterPercent,
+            n: view.boosterImages.toLocaleString(),
+        }))
+    }
     if (view.full) {
         lines.push(t('account.v5.full', '가득 참'))
     } else if (view.secondsPerPercent > 0) {
@@ -117,7 +123,7 @@ export function V5UsageChip({ usage }: Pick<HeaderChipProps, 'usage'>) {
         >
             <div
                 className={cn(
-                    'flex h-8 w-[5.5rem] shrink-0 flex-col justify-center rounded-md border px-2',
+                    'relative flex h-8 w-[5.5rem] shrink-0 flex-col justify-center rounded-md border px-2',
                     view.limited
                         ? 'border-red-500/40 bg-red-500/10 text-red-500'
                         : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
@@ -138,6 +144,11 @@ export function V5UsageChip({ usage }: Pick<HeaderChipProps, 'usage'>) {
                         style={{ width: `${view.barPercent}%` }}
                     />
                 </div>
+                {view.boosterPercent !== null && (
+                    <span className="absolute -bottom-2 right-1 rounded bg-amber-500 px-1 text-[9px] font-bold leading-[11px] text-white tabular-nums shadow">
+                        {t('account.v5.boosterShort', '부스터 {{percent}}%', { percent: view.boosterPercent })}
+                    </span>
+                )}
             </div>
         </Tip>
     )
@@ -241,6 +252,11 @@ export function AccountStatusCard({ usage, subscription, className }: AccountSta
                             style={{ width: `${v5.barPercent}%` }}
                         />
                     </div>
+                    {v5.boosterPercent !== null && (
+                        <p className="mt-2 text-sm font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                            {t('account.v5.boosterCard', '부스터(결제한 사용량) {{percent}}%', { percent: v5.boosterPercent })}
+                        </p>
+                    )}
                     <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
                         {v5TooltipLines(t, v5).slice(1).map(line => <li key={line}>{line}</li>)}
                     </ul>

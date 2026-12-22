@@ -38,6 +38,8 @@ export interface ImageGenerationUsage {
     percent: number
     isNegative: boolean
     timeUntilNextPercent: number
+    /** 결제한 부스터 잔량 % (없으면 오지 않는다) */
+    purchasedPercent?: number
 }
 
 export interface GenerationParams {
