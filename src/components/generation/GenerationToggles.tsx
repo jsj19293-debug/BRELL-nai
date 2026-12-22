@@ -48,7 +48,10 @@ export function GenerationToggles() {
     const setStripExifOnSave = useSettingsStore(state => state.setStripExifOnSave)
     const token = useAuthStore(state => state.token)
     const tokens = useAuthStore(state => state.tokens)
-    const running = useGenerationStore(state => state.isGenerating) || useSceneStore(state => state.isGenerating)
+    // 훅은 둘 다 항상 부른다 (a || b 로 묶으면 생성이 시작될 때 훅 개수가 달라져 화면 전체가 꺼진다).
+    const mainRunning = useGenerationStore(state => state.isGenerating)
+    const sceneRunning = useSceneStore(state => state.isGenerating)
+    const running = mainRunning || sceneRunning
 
     const accounts = normalizeAuthTokenList(token, tokens)
     const usable = accounts.filter(account => !excluded.includes(account)).length
