@@ -460,6 +460,10 @@ export const useSettingsStore = create<SettingsState>()(
                 }
                 if (state) {
                     console.log('[SettingsStore] Hydrated successfully')
+                    // Nightmare 5: 설정의 Cloudflare 칸을 뺐다. 예전에 켜 둔 값이 남아 끌 수 없게 되지 않도록 끈다.
+                    if (state.expertR2DirectUploadEnabled || state.expertR2ExifRemovalEnabled || state.expertCloudR2Enabled) {
+                        useSettingsStore.setState({ expertR2DirectUploadEnabled: false, expertR2ExifRemovalEnabled: false, expertCloudR2Enabled: false })
+                    }
                 }
             },
         }

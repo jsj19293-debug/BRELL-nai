@@ -106,7 +106,7 @@ export default function Settings() {
     const { t, i18n } = useTranslation()
     const { theme, setTheme } = useThemeStore()
     const { token, tokens, isVerified, anlas, imageGenerationUsage, subscription, isLoading, verifyAndSave, removeToken } = useAuthStore()
-    const { savePath, autoSave, setSavePath, setAutoSave, promptFontSize, setPromptFontSize, useStreaming, setUseStreaming, generationDelay, setGenerationDelay, useAbsolutePath, libraryPath, useAbsoluteLibraryPath, setLibraryPath, imageFormat, setImageFormat, promptWhitespaceMode, setPromptWhitespaceMode, removeEmptyPromptSeparators, setRemoveEmptyPromptSeparators, insertBlankLinesBetweenPromptParts, setInsertBlankLinesBetweenPromptParts, expertCharacterPromptFolderBrowserEnabled, setExpertCharacterPromptFolderBrowserEnabled, expertLibraryFolderBrowserEnabled, setExpertLibraryFolderBrowserEnabled, expertCharacterPromptLayoutEnabled, setExpertCharacterPromptLayoutEnabled, expertCharacterPromptVariantsEnabled, setExpertCharacterPromptVariantsEnabled, expertCharacterPromptGenderIndicatorEnabled, setExpertCharacterPromptGenderIndicatorEnabled, expertMetadataAlwaysAddCharacters, setExpertMetadataAlwaysAddCharacters, characterPromptGenderIndicatorMode, setCharacterPromptGenderIndicatorMode, expertSceneCharacterVariantOverrideEnabled, setExpertSceneCharacterVariantOverrideEnabled, expertSceneCharacterCostumeOverrideEnabled, setExpertSceneCharacterCostumeOverrideEnabled, expertSceneCharacterRepeatEnabled, setExpertSceneCharacterRepeatEnabled, expertSceneCharacterAdditionsEnabled, setExpertSceneCharacterAdditionsEnabled, sceneCharacterAdditionMode, setSceneCharacterAdditionMode, expertSceneMultiCharacterEnabled, setExpertSceneMultiCharacterEnabled, sceneMultiCharacterGenderSelectionMode, setSceneMultiCharacterGenderSelectionMode, expertSceneExportNameEnabled, setExpertSceneExportNameEnabled, sceneExportNamePart, setSceneExportNamePart, expertSceneRandomCharactersEnabled, setExpertSceneRandomCharactersEnabled, expertExifDirectActionEnabled, setExpertExifDirectActionEnabled, expertExifManagerEnabled, setExpertExifManagerEnabled, expertExifQuickActionEnabled, setExpertExifQuickActionEnabled, expertExifAutoSaveEnabled, setExpertExifAutoSaveEnabled, exifAutoSaveName, setExifAutoSaveName, exifAutoSavePath, setExifAutoSavePath, exifOutputFormat, setExifOutputFormat, expertR2DirectUploadEnabled, setExpertR2DirectUploadEnabled, expertR2ExifRemovalEnabled, setExpertR2ExifRemovalEnabled, expertCloudR2Enabled, setExpertCloudR2Enabled, r2ViewMode, setR2ViewMode, r2AccountId, r2AccessKeyId, r2SecretAccessKey, r2Bucket, r2PublicBaseUrl, setR2Config } = useSettingsStore()
+    const { savePath, autoSave, setSavePath, setAutoSave, promptFontSize, setPromptFontSize, useStreaming, setUseStreaming, generationDelay, setGenerationDelay, useAbsolutePath, libraryPath, useAbsoluteLibraryPath, setLibraryPath, imageFormat, setImageFormat, promptWhitespaceMode, setPromptWhitespaceMode, removeEmptyPromptSeparators, setRemoveEmptyPromptSeparators, insertBlankLinesBetweenPromptParts, setInsertBlankLinesBetweenPromptParts, expertCharacterPromptFolderBrowserEnabled, setExpertCharacterPromptFolderBrowserEnabled, expertLibraryFolderBrowserEnabled, setExpertLibraryFolderBrowserEnabled, expertCharacterPromptLayoutEnabled, setExpertCharacterPromptLayoutEnabled, expertCharacterPromptVariantsEnabled, setExpertCharacterPromptVariantsEnabled, expertCharacterPromptGenderIndicatorEnabled, setExpertCharacterPromptGenderIndicatorEnabled, expertMetadataAlwaysAddCharacters, setExpertMetadataAlwaysAddCharacters, characterPromptGenderIndicatorMode, setCharacterPromptGenderIndicatorMode, expertSceneCharacterVariantOverrideEnabled, setExpertSceneCharacterVariantOverrideEnabled, expertSceneCharacterCostumeOverrideEnabled, setExpertSceneCharacterCostumeOverrideEnabled, expertSceneCharacterRepeatEnabled, setExpertSceneCharacterRepeatEnabled, expertSceneCharacterAdditionsEnabled, setExpertSceneCharacterAdditionsEnabled, sceneCharacterAdditionMode, setSceneCharacterAdditionMode, expertSceneMultiCharacterEnabled, setExpertSceneMultiCharacterEnabled, sceneMultiCharacterGenderSelectionMode, setSceneMultiCharacterGenderSelectionMode, expertSceneExportNameEnabled, setExpertSceneExportNameEnabled, sceneExportNamePart, setSceneExportNamePart, expertSceneRandomCharactersEnabled, setExpertSceneRandomCharactersEnabled, expertExifDirectActionEnabled, setExpertExifDirectActionEnabled, expertExifManagerEnabled, setExpertExifManagerEnabled, expertExifQuickActionEnabled, setExpertExifQuickActionEnabled, expertExifAutoSaveEnabled, setExpertExifAutoSaveEnabled, exifAutoSaveName, setExifAutoSaveName, exifAutoSavePath, setExifAutoSavePath, exifOutputFormat, setExifOutputFormat, r2AccountId, r2AccessKeyId, r2SecretAccessKey, r2Bucket, r2PublicBaseUrl, setR2Config } = useSettingsStore()
     const koTagHintEnabled = useSettingsStore(state => state.koTagHintEnabled)
     const blurModeFeatureEnabled = useSettingsStore(state => state.blurModeFeatureEnabled)
     const generationDoneNotify = useSettingsStore(state => state.generationDoneNotify)
@@ -1849,73 +1849,6 @@ export default function Settings() {
                                         />
                                     </div>
                                 </div>
-                            </div>
-
-                            <div className="space-y-1">
-                                <h3 className="text-sm font-semibold">{t('settingsPage.expert.cloudflare.header')}</h3>
-                                <p className="text-xs text-muted-foreground">
-                                    {t('settingsPage.expert.cloudflare.description')}
-                                </p>
-                            </div>
-
-                            <div className="border border-border/50 rounded-xl p-6 bg-card/30 space-y-5">
-                                <div className="flex items-center justify-between gap-4">
-                                    <div>
-                                        <label className="text-sm font-medium">{t('settingsPage.expert.r2DirectUpload.title')}</label>
-                                        <p className="text-xs text-muted-foreground mt-1">
-                                            {t('settingsPage.expert.r2DirectUpload.desc')}
-                                        </p>
-                                    </div>
-                                    <Switch
-                                        checked={expertR2DirectUploadEnabled}
-                                        onChange={(e) => setExpertR2DirectUploadEnabled(e.target.checked)}
-                                    />
-                                </div>
-
-                                <div className="flex items-center justify-between gap-4 border-t border-border/30 pt-4">
-                                    <div>
-                                        <label className="text-sm font-medium">{t('settingsPage.expert.cloudflare.exifRemovalTitle')}</label>
-                                        <p className="text-xs text-muted-foreground mt-1">{t('settingsPage.expert.cloudflare.exifRemovalDesc')}</p>
-                                    </div>
-                                    <Switch checked={expertR2ExifRemovalEnabled} onChange={(e) => setExpertR2ExifRemovalEnabled(e.target.checked)} />
-                                </div>
-
-                                <div className="flex items-center justify-between gap-4 border-t border-border/30 pt-4">
-                                    <div>
-                                        <label className="text-sm font-medium">{t('settingsPage.expert.cloudR2.title')}</label>
-                                        <p className="text-xs text-muted-foreground mt-1">
-                                            {t('settingsPage.expert.cloudR2.desc')}
-                                        </p>
-                                    </div>
-                                    <Switch
-                                        checked={expertCloudR2Enabled}
-                                        onChange={(e) => setExpertCloudR2Enabled(e.target.checked)}
-                                    />
-                                </div>
-
-                                {expertCloudR2Enabled && (
-                                    <div className="flex items-center justify-between gap-4 border-t border-border/30 pt-4">
-                                        <div>
-                                            <label className="text-sm font-medium">{t('settingsPage.expert.cloudR2.viewModeTitle')}</label>
-                                            <p className="text-xs text-muted-foreground mt-1">
-                                                {t('settingsPage.expert.cloudR2.viewModeDesc')}
-                                            </p>
-                                            <p className="text-xs font-bold text-destructive mt-1">
-                                                {t('settingsPage.expert.cloudR2.costWarning')}
-                                            </p>
-                                        </div>
-                                        <Select value={r2ViewMode} onValueChange={(value) => setR2ViewMode(value as 'folders' | 'list' | 'thumbnails')}>
-                                            <SelectTrigger className="w-44">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="folders">{t('settingsPage.expert.cloudR2.viewFolders')}</SelectItem>
-                                                <SelectItem value="list">{t('settingsPage.expert.cloudR2.viewList')}</SelectItem>
-                                                <SelectItem value="thumbnails">{t('settingsPage.expert.cloudR2.viewThumbnails')}</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                )}
                             </div>
                         </section>
                     )}
