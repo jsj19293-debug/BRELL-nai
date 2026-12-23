@@ -23,7 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.75"
+const version = "브렐 메신저 3.14.77"
 
 var (
 	lastPing = time.Now()
@@ -118,6 +118,7 @@ type cliReq struct {
 	Resume  string `json:"resume"`
 	Prompt  string `json:"prompt"`
 	Account int    `json:"account"`
+	Model   string `json:"model"` // 부서장 설정에서 고른 모델(없으면 Claude Code 설정 그대로). claude --model 로 넘긴다
 	Room    string `json:"room"`
 	P       string `json:"p"`      // 프로젝트 id: 같은 부서장이라도 프로젝트마다 실행을 따로 본다
 	Engine  string `json:"engine"` // "codex"면 GPT 부서장
@@ -185,7 +186,10 @@ func handleCLI(w http.ResponseWriter, r *http.Request) {
 		ensureSessionHere(q.Account, cwd, q.Resume)
 		args = append(args, "--resume", q.Resume)
 	}
-	wlog("시작 %s Claude resume=%v", q.Room, q.Resume != "")
+	if q.Model != "" && safeTok(q.Model) { // 부서장 설정에서 고른 모델
+		args = append(args, "--model", q.Model)
+	}
+	wlog("시작 %s Claude resume=%v model=%s", q.Room, q.Resume != "", q.Model)
 	sessOK, sessDone := sessTake(q.Resume)
 	if !sessOK {
 		wlog("거절 %s 같은 대화가 이미 실행 중", q.Room)
@@ -332,9 +336,11 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var full string
+	isRel := false
 	if filepath.IsAbs(filepath.FromSlash(p)) || strings.HasPrefix(p, "~") || (len(p) > 1 && p[1] == ':') {
 		full = expand(p)
 	} else {
+		isRel = true
 		full = filepath.Join(expand(cwd), filepath.FromSlash(strings.ReplaceAll(p, "\\", "/")))
 	}
 	full = filepath.Clean(full)
@@ -350,6 +356,21 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st, err := os.Stat(full)
+	if err != nil || st.IsDir() {
+		// 리셋으로 세션 폴더가 보관 자리로 옮겨졌으면 거기서 찾는다(옛 답의 미리보기·받기가 끊기지 않게)
+		if alt := archivedFile(full); alt != "" {
+			full = alt
+			st, err = os.Stat(full)
+		} else if isRel {
+			// 이름만(또는 폴더 일부만) 적힌 파일: 그 답의 세션 폴더 안쪽 → 같은 프로젝트의 다른 세션 폴더 → 프로젝트 폴더 순으로 찾는다
+			if alt := findLoose(p, cwd, r.URL.Query().Get("home"), r.URL.Query().Get("sess")); alt != "" {
+				if rel, e2 := filepath.Rel(h, alt); e2 == nil && !strings.HasPrefix(rel, "..") {
+					full = alt
+					st, err = os.Stat(full)
+				}
+			}
+		}
+	}
 	if err != nil || st.IsDir() {
 		http.Error(w, "not found", 404)
 		return

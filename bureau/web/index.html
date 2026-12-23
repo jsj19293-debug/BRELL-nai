@@ -389,6 +389,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
   <label>말투<input id="ftone" maxlength="160"></label>
   <label>성격<textarea id="fper" rows="2" maxlength="400"></textarea></label>
   <label>맡은 일<textarea id="frole" rows="2" maxlength="400"></textarea></label>
+  <label id="fmodell">모델 (PC Claude Code로 일할 때 이 부서장이 쓰는 모델 · 저장한 뒤 다음 말부터 바뀌어요)<span style="display:flex;gap:6px"><select id="fmodel" style="flex:1"><option value="">기본 (Claude Code 설정 그대로)</option><option value="fable">Fable</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="_">직접 적기</option></select><input id="fmodelx" hidden maxlength="60" placeholder="모델 이름 (예: claude-opus-5-5)" style="flex:1"></span></label>
   <label id="flinkl">이 프로젝트의 Claude 앱 대화 링크 (있으면 그 대화로 열어요)<input id="flink" placeholder="https://claude.ai/chat/... 또는 https://claude.ai/share/..."></label>
   <p id="fsid"></p>
   <div id="fsess" style="display:grid;gap:6px;margin:4px 0 10px;font-size:13px"></div>
@@ -468,7 +469,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.75';
+const VER='브렐 메신저 3.14.77';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -561,7 +562,7 @@ const ownHead=(r,pid)=>{const o=OWN.get(r.id+'|'+pid),sg=ownSig(o),k=pid+(isGpt(
  return `[${r.name}의 개인 컨텍스트(이 부서장만 갖는 지침·자료, 대표님이 직접 넣음) · 폴더: ${o.dir} · 파일: ${o.files.map(f=>f.name).join(', ')} · 일하기 전에 이 파일을 전부 읽고 따른다. 판정 순서: 기본 사항 > 개인 컨텍스트·프로젝트 컨텍스트]\n\n`};
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
-const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q','rest','p','bv','leftG','keep','webNew','web','webOk','wd','ownSeen'];
+const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q','rest','p','bv','leftG','keep','webNew','web','webOk','wd','ownSeen','model'];
 const ser=r=>{const o={};KEEP.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});o.th={};for(const[p,ms]of Object.entries(r.th||{}))o.th[p]=ms.filter(m=>!m.pending).slice(-100).map(m=>{const c={...m};delete c.st;for(const k in c)if(k[0]==='_')delete c[k];return c});return o};
 function apply(v){
  if(v&&GONE_GROUPS.includes(v.id)){if(!v.deleted)ARCH[v.id]=v;return}
@@ -811,7 +812,7 @@ function renderTop(){if(PV!==null){PVdirty=true;return}
  $('#send').disabled=false;$('#stop').hidden=!(b||working(r.id));$('#logrep').hidden=mode!=='app';
  const h=$('#hint');
  if(mode==='chat')h.textContent=sample===null?'이 화면에서는 메신저 답을 받을 수 없어요. 설치한 프로그램이나 claude.ai에서 열어 주세요.':`${r.name}이(가) 브렐 기본 사항·${(r.cmds||[]).join('·')} 규칙·「${pj.name}」 메모를 읽고 답해요.`;
- else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pfold(pj)} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
+ else if(mode==='cli')h.textContent=canPC()?`이 PC의 ${isGpt(r)?'GPT(Codex · ChatGPT 구독)':'Claude Code'}로 보내요 · 폴더 ${pfold(pj)} · ${r.sids[SK(r)]?'세션 이어짐':'새 세션'} · 계정 ${acct()}${!isGpt(r)&&r.model?' · 모델 '+r.model:''}`:'PC Claude Code는 설치한 프로그램에서만 돼요. 왼쪽 아래 [프로그램으로 설치]를 눌러 주세요.';
  else h.textContent=r.web&&r.apps[P]?'웹 채팅 캐릭터예요. 아무것도 안 적고 단추를 누르면 그 웹 채팅이 따로 된 창으로 떠요. 거기서 바로 주고받으면 돼요. 여기에 말을 적고 누르면 말을 복사해서 같이 열어요(Ctrl+V, Enter). 남기고 싶은 답은 [받은 답 기록]에 붙여요.':r.apps[P]?'내 말을 복사하고 저장한 Claude 앱 대화를 열어요. 앱 입력칸에 Ctrl+V, Enter.':COMMON_LINK?`내 말을 복사하고 Claude 앱의 공통 프로젝트를 열어요. 새 대화에 Ctrl+V, Enter. 답은 [받은 답 기록]으로 남겨요.`:'프로젝트 링크가 없어서, 내 말을 채운 새 Cowork 대화를 열어요. 프로젝트 설정에 링크를 넣으면 그 프로젝트로 열려요.';
 }
 function mdInline(t){return t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,'$1<i>$2</i>')}
@@ -874,7 +875,7 @@ function bubble(r,m){
   if(peer){nm.innerHTML=`<b>${esc(who.name)}</b> → ${esc(m.to?rooms.get(m.to)?.name||'':r.name)} · ${grp?'맡김':'넘긴 일'}`}
   else{nm.textContent=who.name+(grp?' · '+(who.dept||''):'');{const al=acLabel(m,who);if(al){const em=document.createElement('em');em.textContent=al;nm.append(em)}
    if(who.id&&!G(who)){const sp=document.createElement('span');sp.className='stt';sp.textContent=stat(who.id)+sidTag(who.id);sp.title='ID = 이 프로젝트에서 이 부서장이 지금 쓰는 세션 번호(다음 실행에 그대로 넘기는 값). 리셋하면 없음이 되고, 새 세션이 뜨면 새 번호가 찍혀요.';nm.append(sp)}}
-  if(who.id&&!G(who)&&busy.has(who.id)){w.style.cursor='pointer';w.title='누르면 긴급 부르기 (하던 일을 멈추고 대표님께 먼저 답해요)';w.onclick=()=>urgentCall(who)}}
+  if(who.id&&!G(who)&&busy.has(who.id)){const fa=w.querySelector('.av');/* 긴급 부르기는 얼굴만: 말풍선 글을 눌러도(긁어 복사해도) 긴급이 걸리지 않게 */if(fa){fa.style.cursor='pointer';fa.title='누르면 긴급 부르기 (하던 일을 멈추고 대표님께 먼저 답해요)';fa.onclick=()=>urgentCall(who)}}}
   c.append(nm);
   const src=full(who,e);
   if(!peer&&src&&m.emo&&m.emo!=='기본'&&!who.av){const im=document.createElement('img');im.className='stk';im.alt=r.name+' '+e;im.src=src;c.append(im)}
@@ -896,7 +897,7 @@ function filesIn(t){
  for(const x of (t||'').matchAll(/(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/])?(?:[\w.\-()가-힣]+[\\/])*[\w.\-()가-힣]+\.(?:webp|png|jpe?g|gif|mp4|webm|svg|jsx|tsx|html?|zip)\b/gi)){const p=x[0];if(![...out].some(o=>o.endsWith(p)||p.endsWith(o)))out.add(p)}
  return [...out].filter(p=>!/^https?:/.test(p)).slice(0,8);
 }
-const fileUrl=(p,m)=>'/api/file?p='+encodeURIComponent(p)+'&cwd='+encodeURIComponent((m&&m.wd)||pfold(proj()));
+const fileUrl=(p,m)=>'/api/file?p='+encodeURIComponent(p)+'&cwd='+encodeURIComponent((m&&m.wd)||pfold(proj()))+'&home='+encodeURIComponent(pfold(proj()))+'&sess='+encodeURIComponent(wdProj(P)); // home: 이름만 적힌 파일을 프로젝트 폴더에서도 찾게
 const mb=n=>n>=1048576?(n/1048576).toFixed(2)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 function extras(m){
  const box=document.createElement('div');box.className='xtra';
@@ -1280,8 +1281,12 @@ $('#dkfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   const up=()=>{g.classList.remove('on');g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);try{localStorage.setItem('bsm-dkw',dw)}catch(e){}};
   g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up)})}
 let toEnd=false; // 대표님이 보낸 직후에는 맨 아래로
+document.addEventListener('selectionchange',()=>{if(SELdirty&&(document.getSelection()?.isCollapsed??true)){SELdirty=false;renderMsgs()}}); // 긁은 것을 풀면 미뤄 둔 화면을 바로 그린다
+document.addEventListener('copy',()=>setTimeout(()=>{if(SELdirty){SELdirty=false;renderMsgs()}},0)); // 복사하고 나면 미뤄 둔 화면을 그린다
+let SELdirty=false,SELat=0; // 대표님이 말풍선 글을 긁고 있는 동안에는 화면을 다시 그리지 않는다(다시 그리면 긁은 것이 풀려 복사가 안 된다)
 function renderMsgs(){if(PV!==null){PVdirty=true;return}
  const box=$('#msgs'),r=rooms.get(cur);
+ {const sl=document.getSelection();if(box._rid===cur&&!toEnd&&sl&&!sl.isCollapsed&&box.contains(sl.anchorNode)&&box.contains(sl.focusNode)){if(!SELdirty){SELdirty=true;SELat=Date.now()}if(Date.now()-SELat<30000)return} /* 긁은 채로 30초가 넘으면 그냥 그린다(새 답이 안 보이는 일이 없게) */SELdirty=false}
  const keep=box._rid===cur&&!toEnd&&box.scrollHeight-box.scrollTop-box.clientHeight>=40,top=box.scrollTop; // 같은 방을 다시 그릴 때 대표님이 위를 보고 있으면 그 자리 그대로
  const anc=keep?(()=>{const bt=box.getBoundingClientRect().top;for(const c of box.children){const q=c.getBoundingClientRect();if(q.bottom>bt+1&&c._m)return {m:c._m,off:q.top-bt}}return null})():null; // 보고 있던 말풍선을 기준으로 자리를 지킨다
  toEnd=false;box._rid=cur;
@@ -1545,7 +1550,7 @@ async function runCliLocal(r,text,m){
  m.st=isGpt(r)?'GPT(Codex) 시작 중…':'Claude Code 시작 중…';liveUpdate(r,m);
  const pid=m._bp||P;if(!wdOf(r,pid)&&![pid,pid+'#2',pid+'#gpt'].some(k=>r.sids[k])){(r.wd||(r.wd={}))[pid]=newWd(r,pid);save(r)} /* 이 프로젝트에서 처음 시작하는 부서장: 자기 빈 폴더에서 시작 (이어 가던 세션이 있는 부서장은 리셋 전까지 하던 폴더 그대로) */
  const wd=wdOf(r,pid);if(wd){m.wd=wd;if(m._gm?.gm)m._gm.gm.wd=wd}
- const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:wd||pfold(pj),home:pfold(pj),mode:pc.mode||'acceptEdits',p:m._bp||P,resume:r.sids[SK(r)]||'',prompt:text,account:acct(),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
+ const resp=await fetch('/api/cli',{method:'POST',signal:ac.signal,body:JSON.stringify({engine:isGpt(r)?'codex':'',cmd:pc.cmd||'claude',cwd:wd||pfold(pj),home:pfold(pj),mode:pc.mode||'acceptEdits',p:m._bp||P,resume:r.sids[SK(r)]||'',prompt:text,account:acct(),model:isGpt(r)?'':(r.model||''),room:r.id,project:{name:pj.name,memo:pj.memo||''}})});
  if(!resp.ok||!resp.body){const why=await resp.text().catch(()=>'');throw new Error(resp.status===409&&why?why.trim():'PC 연결 실패 ('+resp.status+')'+(why?': '+why.trim().slice(0,120):''))}
  const rd=resp.body.getReader(),dec=new TextDecoder();
  let buf='',txt='',final=null,isErr=false,exitInfo=null,splitDone=false;const finals=[];
@@ -2017,6 +2022,7 @@ function openDlg(r){
  $('#dlgt').textContent=r?`${r.name} 설정`:'새 방 만들기';
  $('#fname').value=r?.name||'';$('#fdept').value=r?.dept||'';$('#fcolor').value=col6(r?.color||'#ff5c8a');
  $('#ftone').value=r?.tone||'';$('#fper').value=r?.persona||'';$('#frole').value=r?.role||'';$('#flink').value=r?.apps?.[P]||'';
+ {$('#fmodelx').setCustomValidity('');const mv=r?.model||'',pre=['','fable','opus','sonnet'].includes(mv);$('#fmodel').value=pre?mv:'_';$('#fmodelx').value=pre?'':mv;$('#fmodelx').hidden=pre;$('#fmodell').hidden=!!(r&&(isGpt(r)||G(r)))}
  $('#flinkl').firstChild.textContent=`「${proj().name}」에서 이 부서장이 이어받을 웹(claude.ai) 대화 주소 · /chat/ 또는 /share/ (그 대화 글을 받아 와 컨텍스트로 넣고, 답할 때마다 다시 받아 와요)`;
  $('#fdel').hidden=$('#fclear').hidden=$('#fnew').hidden=!r;$('#fdel').textContent='방 삭제';$('#fclear').textContent='대화 비우기';
  $('#fimgx').hidden=!r?.E;
@@ -2037,13 +2043,16 @@ $('#form').addEventListener('submit',e=>{
  e.preventDefault();
  const link=$('#flink').value.trim();
  if(link&&!/^(https:\/\/claude\.ai\/|claude:\/\/)/.test(link)){$('#flink').setCustomValidity('claude.ai 링크만 넣을 수 있어요');$('#flink').reportValidity();return}
+ const mdl=$('#fmodel').value==='_'?$('#fmodelx').value.trim():$('#fmodel').value;
+ if(mdl&&!/^[A-Za-z0-9._-]+$/.test(mdl)){$('#fmodelx').setCustomValidity('모델 이름은 영문·숫자·- _ . 만 쓸 수 있어요');$('#fmodelx').reportValidity();return}
  const v={name:$('#fname').value.trim(),dept:$('#fdept').value.trim(),color:$('#fcolor').value,tone:$('#ftone').value.trim(),persona:$('#fper').value.trim(),role:$('#frole').value.trim()};
  let r=editing;
  if(!r){const id='r'+Date.now().toString(36);r={id,av:'',cmds:[],refs:[],mode:'chat',th:{},sids:{},apps:{},emo:'기본',order:rooms.size,unread:false};rooms.set(id,r);if(linkId(link,'chat')){r.mode='app';r.web=1} /* 웹 채팅 캐릭터: 이 방은 그 웹 채팅과 주고받는다(보내기: 말 복사 + 그 채팅 열기, 답: 받은 답 기록) */}
- Object.assign(r,v);const _wl=webLink(r);r.apps[P]=link;if(newAv!==null)r.av=newAv;if(webLink(r)&&webLink(r)!==_wl)setTimeout(()=>pullChat(r,false),300);
+ Object.assign(r,v);if(!isGpt(r)&&!G(r)){if(mdl)r.model=mdl;else delete r.model}const _wl=webLink(r);r.apps[P]=link;if(newAv!==null)r.av=newAv;if(webLink(r)&&webLink(r)!==_wl)setTimeout(()=>pullChat(r,false),300);
  save(r);$('#dlg').classList.remove('on');openRoom(r.id);
 });
 $('#flink').addEventListener('input',()=>$('#flink').setCustomValidity(''));
+$('#fmodel').onchange=()=>{$('#fmodelx').setCustomValidity('');$('#fmodelx').hidden=$('#fmodel').value!=='_';if(!$('#fmodelx').hidden)$('#fmodelx').focus()};$('#fmodelx').addEventListener('input',()=>$('#fmodelx').setCustomValidity(''));
 $('#fnew').onclick=()=>{delete editing.sids[SK(editing)];save(editing);$('#fsid').textContent='PC 세션: 다음에 보낼 때 새로 만들어요';renderSess(editing);renderTop()};
 /* 세션 불러오기 · 보관
    보관: 지금 이 부서장이 쓰는 PC 세션 번호에 이름을 붙여 남긴다. 보관한 세션은 리셋해도 기록 파일을 지우지 않는다(자리에서만 뗀다).
