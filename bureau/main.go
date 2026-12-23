@@ -23,7 +23,7 @@ import (
 var webFS embed.FS
 
 const addr = "127.0.0.1:47321"
-const version = "브렐 메신저 3.14.76"
+const version = "브렐 메신저 3.14.77"
 
 var (
 	lastPing = time.Now()
@@ -336,9 +336,11 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var full string
+	isRel := false
 	if filepath.IsAbs(filepath.FromSlash(p)) || strings.HasPrefix(p, "~") || (len(p) > 1 && p[1] == ':') {
 		full = expand(p)
 	} else {
+		isRel = true
 		full = filepath.Join(expand(cwd), filepath.FromSlash(strings.ReplaceAll(p, "\\", "/")))
 	}
 	full = filepath.Clean(full)
@@ -359,6 +361,14 @@ func handleFile(w http.ResponseWriter, r *http.Request) {
 		if alt := archivedFile(full); alt != "" {
 			full = alt
 			st, err = os.Stat(full)
+		} else if isRel {
+			// 이름만(또는 폴더 일부만) 적힌 파일: 그 답의 세션 폴더 안쪽 → 같은 프로젝트의 다른 세션 폴더 → 프로젝트 폴더 순으로 찾는다
+			if alt := findLoose(p, cwd, r.URL.Query().Get("home"), r.URL.Query().Get("sess")); alt != "" {
+				if rel, e2 := filepath.Rel(h, alt); e2 == nil && !strings.HasPrefix(rel, "..") {
+					full = alt
+					st, err = os.Stat(full)
+				}
+			}
 		}
 	}
 	if err != nil || st.IsDir() {

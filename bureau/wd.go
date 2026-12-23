@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -237,4 +238,124 @@ func archivedFile(full string) string {
 		return ""
 	}
 	return find(filepath.Join(root, archSeg), parts[i+1:])
+}
+
+// 답에 파일 이름만(또는 폴더 일부만) 적힌 경우 찾기. PC 기록으로 확인한 꼴:
+//   `img\logo.png`                (자기 세션 폴더의 하위 폴더 안에 있음)
+//   `…\캔바_표지\움짤\a.webp`      (앞을 줄임표로 줄여 적음)
+//   `문하린-harin\2026…\보기.html`  (자기 폴더 이름부터 적음)
+//   `투명로고.png`                 (같은 프로젝트의 다른 부서장 폴더에 있음)
+// 찾는 순서: 그 답의 세션 폴더 → 같은 프로젝트의 세션 폴더들 → 프로젝트 폴더 → 같은 프로젝트의 보관 폴더.
+// 한 곳에서 여러 개가 맞으면 가장 최근에 고친 파일. 다른 프로젝트의 폴더는 보지 않는다.
+type fent struct {
+	low  string // 비교용(소문자, /)
+	real string
+	mod  time.Time
+}
+type fidx struct {
+	at    time.Time
+	files []fent
+}
+
+var (
+	fidxMu  sync.Mutex
+	fidxMap = map[string]*fidx{}
+)
+
+func fileIndex(root string) []fent {
+	root = filepath.Clean(root)
+	h, _ := os.UserHomeDir()
+	if rel, err := filepath.Rel(h, root); err != nil || rel == "." || strings.HasPrefix(rel, "..") {
+		return nil // 사용자 폴더 전체나 그 밖은 훑지 않는다
+	}
+	fidxMu.Lock()
+	defer fidxMu.Unlock()
+	if x := fidxMap[root]; x != nil && time.Since(x.at) < 20*time.Second {
+		return x.files
+	}
+	x := &fidx{}
+	filepath.WalkDir(root, func(p string, e os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if e.IsDir() {
+			if n := e.Name(); n == ".brell-messenger" || n == ".git" || n == "node_modules" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if _, ok := fileTypes[strings.ToLower(filepath.Ext(p))]; !ok {
+			return nil
+		}
+		if len(x.files) >= 60000 {
+			return filepath.SkipAll
+		}
+		var mod time.Time
+		if st, err := e.Info(); err == nil {
+			mod = st.ModTime()
+		}
+		x.files = append(x.files, fent{strings.ToLower(filepath.ToSlash(p)), p, mod})
+		return nil
+	})
+	x.at = time.Now()
+	if len(fidxMap) > 40 {
+		fidxMap = map[string]*fidx{}
+	}
+	fidxMap[root] = x
+	return x.files
+}
+
+func findLoose(p, cwd, home, sess string) string {
+	rel := strings.ReplaceAll(p, "\\", "/")
+	for {
+		t := strings.TrimLeft(rel, "/ ")
+		t = strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(t, "…"), "..."), "./")
+		if t == rel {
+			break
+		}
+		rel = t
+	}
+	rel = strings.ToLower(rel)
+	if rel == "" || strings.Contains(rel, "../") {
+		return ""
+	}
+	var roots []string
+	add := func(d string) {
+		if d == "" {
+			return
+		}
+		d = expand(d)
+		for _, r := range roots {
+			if r == d {
+				return
+			}
+		}
+		roots = append(roots, d)
+	}
+	add(cwd)
+	parts := strings.Split(filepath.ToSlash(expand(cwd)), "/")
+	i := hasSeg(expand(cwd), sessSeg)
+	if i >= 1 && len(parts) > i+1 {
+		add(filepath.FromSlash(strings.Join(parts[:i+2], "/"))) // 같은 프로젝트의 세션 폴더들
+	}
+	if hasSeg(expand(sess), sessSeg) >= 1 {
+		add(sess) // 화면이 알려 준 이 프로젝트의 세션 폴더(그 답에 일한 폴더 기록이 없을 때)
+	}
+	add(home)
+	if i >= 1 && len(parts) > i+1 {
+		add(filepath.FromSlash(strings.Join(parts[:i], "/") + "/" + archSeg + "/" + parts[i+1]))
+	}
+	for _, root := range roots {
+		var best *fent
+		fs := fileIndex(root)
+		for k := range fs {
+			if strings.HasSuffix(fs[k].low, "/"+rel) && (best == nil || fs[k].mod.After(best.mod)) {
+				best = &fs[k]
+			}
+		}
+		if best != nil {
+			return best.real
+		}
+	}
+	return ""
 }
