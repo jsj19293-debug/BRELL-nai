@@ -123,6 +123,14 @@ export function useSceneGeneration() {
             if (!activePresetId || !token) {
                 setIsGenerating(false)
                 isProcessing = false  // CRITICAL: Reset flag on early return
+                // 아무 말 없이 멈추면 원인을 알 수 없어서, 왜 시작하지 못했는지 알린다.
+                toast({
+                    title: t('common.error', '오류'),
+                    description: !token
+                        ? t('generate.noTokenScene', '로그인된 NovelAI 계정이 없어서 씬 생성을 시작하지 못했어요. 설정 › API에서 토큰을 확인해 주세요.')
+                        : t('generate.noPresetScene', '고른 작품이 없어서 씬 생성을 시작하지 못했어요.'),
+                    variant: 'destructive',
+                })
                 return
             }
 
