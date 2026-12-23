@@ -200,3 +200,41 @@ func handleOwn(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(out)
 }
+
+// 리셋으로 보관 자리(brell-리셋보관)로 옮겨진 세션 폴더의 파일 찾기:
+// 옛 답에 적힌 경로(brell-세션/…)에 파일이 없으면, 같은 자리의 보관 폴더에서 찾는다.
+// 보관할 때 같은 이름이 이미 있으면 폴더 이름 뒤에 「-시각」이 붙으므로 그런 폴더도 같이 본다.
+func archivedFile(full string) string {
+	parts := strings.Split(filepath.ToSlash(full), "/")
+	i := hasSeg(full, sessSeg)
+	if i < 1 || i >= len(parts)-1 {
+		return ""
+	}
+	root := filepath.FromSlash(strings.Join(parts[:i], "/"))
+	if root == "" || strings.HasSuffix(root, ":") {
+		root += string(filepath.Separator)
+	}
+	var find func(dir string, rest []string) string
+	find = func(dir string, rest []string) string {
+		if len(rest) == 1 {
+			p := filepath.Join(dir, rest[0])
+			if st, err := os.Stat(p); err == nil && !st.IsDir() {
+				return p
+			}
+			return ""
+		}
+		es, err := os.ReadDir(dir)
+		if err != nil {
+			return ""
+		}
+		for _, e := range es {
+			if e.IsDir() && (e.Name() == rest[0] || strings.HasPrefix(e.Name(), rest[0]+"-")) {
+				if p := find(filepath.Join(dir, e.Name()), rest[1:]); p != "" {
+					return p
+				}
+			}
+		}
+		return ""
+	}
+	return find(filepath.Join(root, archSeg), parts[i+1:])
+}
