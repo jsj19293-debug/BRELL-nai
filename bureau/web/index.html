@@ -469,7 +469,7 @@ li.wait .who span{color:#ffc2d3;font-weight:500}
 {
 // 나이트메어 칸 안에 붙어 있을 때(팝업 말고): 새로 읽는 간격을 늘리고 움직임·흐림 효과를 끈다 (렉 줄이기)
 const DOCKED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(DOCKED)document.documentElement.classList.add('docked');
-const VER='브렐 메신저 3.14.77';
+const VER='브렐 메신저 3.14.78';
 const EMB=window.__EMB||null;
 const HAS=typeof claude!=='undefined';
 const LOCAL=!!window.__LOCAL;
@@ -556,10 +556,15 @@ const newWd=(r,pid)=>wdProj(pid)+'/'+fsafe(r.name)+'-'+fsafe(r.id)+'/'+wdStamp()
 const wdOf=(r,pid)=>(r&&r.wd||{})[pid]||'';
 const ownFolder=(r,pid)=>SROOT()+'/개인 컨텍스트/'+fsafe(pid)+'/'+fsafe(r.id); /* 부서장 개인 컨텍스트: 이 부서장만 · 이 프로젝트에서만 · 리셋해도 남는다 */
 const OWN=new Map(); /* 부서장 id|프로젝트 id → {dir, files} */
+/* 학습: 대표님이 /학습으로 가르친 것. 부서장마다 한 폴더(프로젝트와 상관없이 그 부서장이 늘 갖는다). PC에 파일로 남고 리셋해도 남는다. */
+const learnFolder=r=>SROOT()+'/학습/'+fsafe(r.id);
+const LRN=new Map(); /* 부서장 id → {dir, files} */
+async function lrnLoad(){if(!LOCAL)return;try{const j=await fetch('/api/own?root='+encodeURIComponent(SROOT()+'/학습')).then(x=>x.json());LRN.clear();for(const r of rooms.values()){const o=j[fsafe(r.id)];if(o)LRN.set(r.id,o)}}catch(e){}}
 const ownSig=o=>o&&o.files&&o.files.length?o.files.map(f=>f.name+':'+f.mtime).join('|'):'';
-async function ownLoad(pid){if(!LOCAL)return;const p0=pid||P;try{const j=await fetch('/api/own?root='+encodeURIComponent(SROOT()+'/개인 컨텍스트/'+fsafe(p0))).then(x=>x.json());for(const k of [...OWN.keys()])if(k.endsWith('|'+p0))OWN.delete(k);for(const r of rooms.values()){const o=j[fsafe(r.id)];if(o)OWN.set(r.id+'|'+p0,o)}}catch(e){}}
-const ownHead=(r,pid)=>{const o=OWN.get(r.id+'|'+pid),sg=ownSig(o),k=pid+(isGpt(r)?'#gpt':acct()===2?'#2':'');if(!sg||(r.ownSeen||{})[k]===sg)return '';(r.ownSeen||(r.ownSeen={}))[k]=sg;
- return `[${r.name}의 개인 컨텍스트(이 부서장만 갖는 지침·자료, 대표님이 직접 넣음) · 폴더: ${o.dir} · 파일: ${o.files.map(f=>f.name).join(', ')} · 일하기 전에 이 파일을 전부 읽고 따른다. 판정 순서: 기본 사항 > 개인 컨텍스트·프로젝트 컨텍스트]\n\n`};
+async function ownLoad(pid){if(!LOCAL)return;const p0=pid||P;try{const j=await fetch('/api/own?root='+encodeURIComponent(SROOT()+'/개인 컨텍스트/'+fsafe(p0))).then(x=>x.json());for(const k of [...OWN.keys()])if(k.endsWith('|'+p0))OWN.delete(k);for(const r of rooms.values()){const o=j[fsafe(r.id)];if(o)OWN.set(r.id+'|'+p0,o)}}catch(e){}await lrnLoad()}
+const ownHead=(r,pid)=>{const o=OWN.get(r.id+'|'+pid),l=LRN.get(r.id),sg=ownSig(o)+(ownSig(l)?'§'+ownSig(l):''),k=pid+(isGpt(r)?'#gpt':acct()===2?'#2':'');if(!sg||(r.ownSeen||{})[k]===sg)return '';(r.ownSeen||(r.ownSeen={}))[k]=sg;
+ return (ownSig(o)?`[${r.name}의 개인 컨텍스트(이 부서장만 갖는 지침·자료, 대표님이 직접 넣음) · 폴더: ${o.dir} · 파일: ${o.files.map(f=>f.name).join(', ')} · 일하기 전에 이 파일을 전부 읽고 따른다. 판정 순서: 기본 사항 > 개인 컨텍스트·프로젝트 컨텍스트]\n\n`:'')
+  +(ownSig(l)?`[${r.name}이(가) 학습한 내용(대표님이 /학습으로 가르친 것 · 리셋해도 남는다) · 폴더: ${l.dir} · 파일: ${l.files.map(f=>f.name).join(', ')} · 일하기 전에 이 파일을 전부 읽고 그대로 따른다. 판정 순서: 기본 사항 > 학습한 내용·개인 컨텍스트·프로젝트 컨텍스트]\n\n`:'')};
 const M=r=>(r.th[P]||(r.th[P]=[]));
 
 const KEEP=['tmp','members','lead','iv','id','name','dept','color','tone','persona','role','cmds','refs','work','key','av','mode','sids','apps','emo','order','unread','deleted','rc','cut','clr','run','q','rest','p','bv','leftG','keep','webNew','web','webOk','wd','ownSeen','model'];
@@ -801,7 +806,7 @@ function renderTop(){if(PV!==null){PVdirty=true;return}
   $('#hint').textContent=`담당 ${l.name||''}이(가) 받아서 소속 부서장에게 나눠 맡겨요. 하는 도중의 결과가 이 방에 실시간으로 올라와요 · 계정 ${acct()}`;
   return;
  }
- $('#tav').innerHTML=avHtml(r,false,m?.r==='bot'?m.emo:'기본');{const tv=$('#tav');tv.style.cursor=busy.has(r.id)?'pointer':'';tv.title=busy.has(r.id)?'누르면 긴급 부르기':'';tv.onclick=busy.has(r.id)?()=>urgentCall(r):null}
+ $('#tav').innerHTML=avHtml(r,false,m?.r==='bot'?m.emo:'기본');{const tv=$('#tav');tv.style.cursor='pointer';tv.title=busy.has(r.id)?'누르면 긴급 부르기':'누르면 설정 · 학습한 내용 보기';tv.onclick=busy.has(r.id)?()=>urgentCall(r):()=>openDlg(r)} /* 일하는 중이 아닐 때 얼굴을 누르면 방 설정(학습한 내용·개인 컨텍스트)이 열린다 */
  $('#tname').innerHTML=`${esc(r.name)}<small>${esc(r.dept)}${r.work?' · '+esc(r.work):''}</small>${isGpt(r)?'<span class="pill" style="background:#10a37f;color:#fff;font-weight:800">GPT</span>':''}${r.web?'<span class="pill" style="background:#c96442;color:#fff;font-weight:800">웹 채팅</span>':''}`;
  $('#tchips').innerHTML=`<span class="pill p">📁 ${esc(proj().name)}</span>`+(r.cmds||[]).map(c=>`<span class="pill c">${esc(c)}</span>`).join('')+`<span class="pill">${esc(r.tone)}</span>`+`<span class="pill" title="이 프로젝트에서 지금 쓰는 세션 번호">${esc(stat(r.id)+sidTag(r.id))}</span>`;
  $('#tper').textContent=[r.persona,r.role].filter(Boolean).join(' · ');
@@ -1857,11 +1862,27 @@ async function send(text){
  const r=rooms.get(cur);text=(text??$('#text').value).trim();
  if(r&&r.web&&!text&&!pend.length&&linkId(r.apps[P],'chat')){openUrl('https://claude.ai/chat/'+linkId(r.apps[P],'chat'),true);note('웹 채팅 창을 열었어요 · 그 창에서 바로 주고받으면 돼요');return} /* 웹 채팅 캐릭터: 빈 칸으로 누르면 채팅 창만 띄운다 */
  if(!r||(!text&&!pend.length))return;
+ if(/^\/학습(\s|$)/.test(text))return learnCmd(r,text.replace(/^\/학습\s*/,''));
  let att=null;
  if(pend.length){if(!LOCAL){note('첨부는 PC 메신저나 휴대폰 연결에서만 돼요.');return}if((r.mode||'chat')==='app'){note('Claude 앱으로 보내기에는 첨부가 안 돼요. 「PC Claude Code」로 바꿔 주세요.');return}
   $('#send').disabled=true;try{att=await uploadAtt()}catch(e){note('첨부 실패: '+e.message);$('#send').disabled=false;return}$('#send').disabled=false;
   if(!text)text='(첨부 확인해 줘)'}
  return send2(r,text,att);
+}
+/* /학습: 대표님이 준 글·메모장 파일을 그 부서장의 학습 폴더(PC)에 그대로 저장한다. 다음 말부터 그 부서장이 읽고 따른다. 리셋해도 남는다.
+   내용 없이 /학습만 보내면, 그 부서장이 이 대화에서 배운 것을 스스로 정리해 같은 폴더에 적는다. */
+async function learnCmd(r,body){
+ if(!LOCAL){note('학습은 PC 메신저에서만 돼요.');return}
+ if(G(r)){note('학습은 가르칠 부서장의 개인방에서 보내 주세요 (그 방에서 /학습 내용)');return}
+ const fo=learnFolder(r),post=async q=>{const x=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:fo,...q})});if(!x.ok)throw new Error(await x.text())};
+ const saved=[];
+ for(const a of pend.splice(0)){if(a.url)URL.revokeObjectURL(a.url);const n=String(a.nm||'').replace(/[\\/:*?"<>|]/g,'_');if(!/\.(md|txt|json|html|jsx|csv)$/i.test(n)){note(n+': 글 파일(.txt .md .json .html .jsx .csv)만 학습할 수 있어요');continue}try{await post({name:n,text:await a.f.text()});saved.push(n)}catch(e){note(n+' 저장 실패: '+e.message)}}
+ renderAtt();
+ if(body.trim()){const n='학습 '+wdStamp()+'.md';try{await post({name:n,text:body});saved.push(n)}catch(e){note('학습 저장 실패: '+e.message);return}}
+ if(saved.length){$('#text').value='';grow();toEnd=true;M(r).push({r:'me',t:'/학습'+(body.trim()?' '+body:''),at:Date.now()},{r:'bot',t:'📚 학습했어요 · '+saved.join(', ')+'\n다음 말부터 읽고 따라요. PC에 저장했고 리셋해도 남아요. 방 설정의 「학습한 내용」에서 보고 고칠 수 있어요.',at:Date.now()});save(r);await lrnLoad();renderAll();return}
+ if(body.trim())return;
+ let dir=fo+'/컨텍스트';try{dir=(await fetch('/api/ctx?folder='+encodeURIComponent(fo)).then(x=>x.json())).dir||dir}catch(e){}
+ return send2(r,`/학습\n[학습 명령 · 대표님] 이 대화에서 대표님께 배운 것(대표님이 고쳐 준 것, 지키라고 한 방식, 다시 틀리면 안 되는 것)을 정리해 「${dir}」 폴더에 「학습 ${wdStamp()}.md」 파일로 저장한다(폴더가 없으면 만든다). 그 폴더에 이미 있는 학습 파일과 겹치는 내용은 다시 적지 않는다. 지어내지 말고 대표님이 실제로 한 말에 근거한 것만 적는다. 저장한 뒤 무엇을 적었는지 대표님께 짧게 알린다.`,null);
 }
 function send2(r,text,att){
  toEnd=true;
@@ -2089,26 +2110,27 @@ function renderSess(r){const box=$('#fsess');if(!box)return;if(!r||G(r)||!LOCAL)
  ${webLink(r)?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px"><b>웹 세션</b> · 컨텍스트/${esc(webFile(r))}</span><button type="button" class="tb" id="fweb">웹 세션 받아 오기</button></div>`:''}
  ${ks.length?'<div>보관한 세션 (리셋해도 기록이 남아요)</div>'+ks.map(k=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px">${k.gpt?'[GPT] ':''}<b>${esc(k.name)}</b> · ${esc(rooms.get(k.owner)?.name||'')} · <code>${esc(k.sid)}</code>${k.sid===cur?' · 지금 쓰는 중':''}</span><button type="button" class="tb" data-ld="${esc(k.sid)}" ${k.sid===cur?'disabled':''}>불러오기</button><button type="button" class="tb" data-uk="${esc(k.sid)}">보관 풀기</button></div>`).join(''):''}`;
  const ob=document.createElement('div');ob.style.cssText='display:grid;gap:6px;border-top:1px solid var(--line,#8884);padding-top:8px;margin-top:4px';box.append(ob);renderOwn(r,ob);
+ if(!G(r)){const lb=document.createElement('div');lb.style.cssText=ob.style.cssText;box.append(lb);renderOwn(r,lb,1)}
  if($('#fweb'))$('#fweb').onclick=async()=>{const b=$('#fweb');b.disabled=true;b.textContent='받아 오는 중…';await pullChat(r,false);b.disabled=false;b.textContent='웹 세션 받아 오기'};
  $('#fload').onclick=async()=>{if(await loadSess(r,$('#fsidin').value))openDlgSess(r)};
  $('#fkeep').onclick=()=>{if(!cur||isKept(cur))return;(r.keep||(r.keep=[])).push({sid:cur,name:$('#fkname').value.trim()||(r.name+' '+hm(Date.now())),at:Date.now(),p:P,wd:wdOf(r,P),...(isGpt(r)?{gpt:1}:{})});save(r);note('세션을 보관했어요 · 리셋해도 이 세션의 기록은 지우지 않아요');openDlgSess(r)};
  box.querySelectorAll('[data-ld]').forEach(b=>b.onclick=async()=>{if(await loadSess(r,b.dataset.ld))openDlgSess(r)});
  box.querySelectorAll('[data-uk]').forEach(b=>b.onclick=()=>{for(const x of rooms.values())if(x.keep?.some(k=>k.sid===b.dataset.uk)){x.keep=x.keep.filter(k=>k.sid!==b.dataset.uk);save(x)}note('보관을 풀었어요 · 기록 파일은 그대로 있고, 다음 리셋부터는 같이 지워져요');openDlgSess(r)})}
 /* 개인 컨텍스트: 이 부서장만 갖는 지침·자료(스킬 같은 것). 대표님이 여기서 직접 넣고 고친다. 이 프로젝트에서만 쓰이고, 리셋해도 남는다. */
-async function renderOwn(r,ob){const fo=ownFolder(r,P),api=q=>'/api/ctx?folder='+encodeURIComponent(fo)+(q||'');let j={files:[]};try{j=await fetch(api()).then(x=>x.json())}catch(e){}
+async function renderOwn(r,ob,L){const fo=L?learnFolder(r):ownFolder(r,P),W=L?'학습한 내용':'개인 컨텍스트',api=q=>'/api/ctx?folder='+encodeURIComponent(fo)+(q||'');let j={files:[]};try{j=await fetch(api()).then(x=>x.json())}catch(e){}
  const post=async q=>{const x=await fetch('/api/ctx',{method:'POST',body:JSON.stringify({folder:fo,...q})});if(!x.ok)throw new Error(await x.text());await ownLoad(P)};
- ob.innerHTML=`<div><b>개인 컨텍스트</b> · ${esc(r.name)}만 읽는 지침·자료 · 「${esc(proj().name)}」에서만 · 리셋해도 남아요${(j.files||[]).length?'':' · 아직 없음'}</div>
+ ob.innerHTML=`<div><b>${L?'📚 학습한 내용':'개인 컨텍스트'}</b> · ${L?esc(r.name)+'에게 /학습으로 가르친 것 · 모든 프로젝트에서 읽어요 · PC에 저장 · 리셋해도 남아요':esc(r.name)+'만 읽는 지침·자료 · 「'+esc(proj().name)+'」에서만 · 리셋해도 남아요'}${(j.files||[]).length?'':' · 아직 없음'}</div>
  ${(j.files||[]).map(f=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px">${esc(f.name)} · ${mb(f.size)}</span><button type="button" class="tb" data-oe="${esc(f.name)}">고치기</button><button type="button" class="tb" data-od="${esc(f.name)}">지우기</button></div>`).join('')}
  <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="fownname" placeholder="파일 이름 (예: 이미지 작업 지침.md)" maxlength="80" style="flex:1;min-width:200px"><button type="button" class="tb" id="fownup">파일 넣기</button><input id="fownfile" type="file" multiple hidden accept=".md,.txt,.json,.html,.jsx,.csv"></div>
- <textarea id="fowntxt" rows="5" placeholder="이 부서장만 지킬 지침이나 자료를 적고 「개인 컨텍스트 저장」을 눌러요" style="width:100%"></textarea>
- <div><button type="button" class="tb" id="fownsave">개인 컨텍스트 저장</button></div>`;
+ <textarea id="fowntxt" rows="5" placeholder="${L?'가르칠 내용을 적고 「학습한 내용 저장」을 눌러요 (채팅에서 /학습 내용 으로 보내도 돼요)':'이 부서장만 지킬 지침이나 자료를 적고 「개인 컨텍스트 저장」을 눌러요'}" style="width:100%"></textarea>
+ <div><button type="button" class="tb" id="fownsave">${W} 저장</button></div>`;
  const fix=n=>{n=String(n||'').trim().replace(/[\\/:*?"<>|]/g,'_');return n&&!/\.(md|txt|json|html|jsx|csv)$/i.test(n)?n+'.md':n};
  ob.querySelector('#fownsave').onclick=async()=>{const n=fix(ob.querySelector('#fownname').value),t=ob.querySelector('#fowntxt').value;if(!n){note('파일 이름을 적어 주세요.');return}if(!t.trim()){note('내용이 비어 있어요.');return}
-  try{await post({name:n,text:t});note('개인 컨텍스트를 저장했어요 · '+r.name+' · '+n+' · 다음 말부터 읽어요');renderOwn(r,ob)}catch(e){note('저장 실패: '+e.message)}};
+  try{await post({name:n,text:t});note(W+'을(를) 저장했어요 · '+r.name+' · '+n+' · 다음 말부터 읽어요');renderOwn(r,ob,L)}catch(e){note('저장 실패: '+e.message)}};
  ob.querySelectorAll('[data-oe]').forEach(b=>b.onclick=async()=>{try{const x=await fetch(api('&name='+encodeURIComponent(b.dataset.oe)));if(!x.ok)throw new Error('파일을 못 열었어요');ob.querySelector('#fownname').value=b.dataset.oe;ob.querySelector('#fowntxt').value=await x.text();ob.querySelector('#fowntxt').focus()}catch(e){note(e.message)}});
- let arm='';ob.querySelectorAll('[data-od]').forEach(b=>b.onclick=async()=>{if(arm!==b.dataset.od){arm=b.dataset.od;b.textContent='한 번 더 누르면 지워요';return}try{await post({name:b.dataset.od,remove:true});note('개인 컨텍스트에서 지웠어요 · '+b.dataset.od);renderOwn(r,ob)}catch(e){note('지우기 실패: '+e.message)}});
+ let arm='';ob.querySelectorAll('[data-od]').forEach(b=>b.onclick=async()=>{if(arm!==b.dataset.od){arm=b.dataset.od;b.textContent='한 번 더 누르면 지워요';return}try{await post({name:b.dataset.od,remove:true});note(W+'에서 지웠어요 · '+b.dataset.od);renderOwn(r,ob,L)}catch(e){note('지우기 실패: '+e.message)}});
  ob.querySelector('#fownup').onclick=()=>ob.querySelector('#fownfile').click();
- ob.querySelector('#fownfile').onchange=async e=>{let n=0;for(const f of e.target.files){try{await post({name:fix(f.name),text:await f.text()});n++}catch(x){note(f.name+' 넣기 실패: '+x.message)}}if(n)note('개인 컨텍스트에 파일 '+n+'개를 넣었어요');renderOwn(r,ob)}}
+ ob.querySelector('#fownfile').onchange=async e=>{let n=0;for(const f of e.target.files){try{await post({name:fix(f.name),text:await f.text()});n++}catch(x){note(f.name+' 넣기 실패: '+x.message)}}if(n)note(W+'에 파일 '+n+'개를 넣었어요');renderOwn(r,ob,L)}}
 function openDlgSess(r){$('#fsid').innerHTML=`PC 세션(「${esc(proj().name)}」): ${(r.sids||{})[SK(r)]?esc(r.sids[SK(r)]):'아직 없음'}`;renderSess(r);renderTop()}
 $('#fclear').onclick=()=>{const b=$('#fclear');if(b.textContent!=='정말 비우기'){b.textContent='정말 비우기';return}editing.th[P]=[];(editing.clr||(editing.clr={}))[P]=Date.now();editing.unread=false;save(editing);$('#dlg').classList.remove('on');renderAll()};
 $('#fdel').onclick=()=>{if(!delArm){delArm=true;$('#fdel').textContent='한 번 더 누르면 삭제';return}const r=editing;rooms.delete(r.id);save(r,true);if(cur===r.id){cur=null;$('#app').classList.remove('in')}$('#dlg').classList.remove('on');renderAll()};
