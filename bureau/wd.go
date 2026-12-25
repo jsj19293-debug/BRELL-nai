@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // 저장 방식(3.14.71~): 부서장은 프로젝트 폴더에서 같이 일하지 않고, 부서장마다·프로젝트마다·세션마다 자기 폴더에서 일한다.
@@ -241,10 +242,12 @@ func archivedFile(full string) string {
 }
 
 // 답에 파일 이름만(또는 폴더 일부만) 적힌 경우 찾기. PC 기록으로 확인한 꼴:
-//   `img\logo.png`                (자기 세션 폴더의 하위 폴더 안에 있음)
-//   `…\캔바_표지\움짤\a.webp`      (앞을 줄임표로 줄여 적음)
-//   `문하린-harin\2026…\보기.html`  (자기 폴더 이름부터 적음)
-//   `투명로고.png`                 (같은 프로젝트의 다른 부서장 폴더에 있음)
+//
+//	`img\logo.png`                (자기 세션 폴더의 하위 폴더 안에 있음)
+//	`…\캔바_표지\움짤\a.webp`      (앞을 줄임표로 줄여 적음)
+//	`문하린-harin\2026…\보기.html`  (자기 폴더 이름부터 적음)
+//	`투명로고.png`                 (같은 프로젝트의 다른 부서장 폴더에 있음)
+//
 // 찾는 순서: 그 답의 세션 폴더 → 같은 프로젝트의 세션 폴더들 → 프로젝트 폴더 → 같은 프로젝트의 보관 폴더.
 // 한 곳에서 여러 개가 맞으면 가장 최근에 고친 파일. 다른 프로젝트의 폴더는 보지 않는다.
 type fent struct {
@@ -315,6 +318,12 @@ func findLoose(p, cwd, home, sess string) string {
 		}
 		rel = t
 	}
+	// 가운데를 줄임표로 줄인 경로(「강미란-miran\…\보기.html」)는 줄임표 뒤쪽만 가지고 찾는다
+	for _, cut := range []string{"/…/", "/.../"} {
+		if k := strings.LastIndex(rel, cut); k >= 0 {
+			rel = rel[k+len(cut):]
+		}
+	}
 	rel = strings.ToLower(rel)
 	if rel == "" || strings.Contains(rel, "../") {
 		return ""
@@ -355,6 +364,27 @@ func findLoose(p, cwd, home, sess string) string {
 		}
 		if best != nil {
 			return best.real
+		}
+	}
+	// 이름 앞머리를 떼고 적은 경우(실제 「섹슈얼테일_신작 8권 … Ver0.3.html」을 「신작 8권 … Ver0.3.html」로 적음 — PC 기록으로 확인):
+	// 파일 이름이 적힌 글자로 끝나고, 그 바로 앞 글자가 이름을 끊는 글자(_ - 빈칸 . · 괄호)일 때만 맞는 것으로 본다. 폴더 없이 이름만 적혔고 6자 이상일 때만.
+	if !strings.Contains(rel, "/") && len([]rune(rel)) >= 6 {
+		for _, root := range roots {
+			var best *fent
+			fs := fileIndex(root)
+			for k := range fs {
+				base := fs[k].low[strings.LastIndex(fs[k].low, "/")+1:]
+				if !strings.HasSuffix(base, rel) || len(base) == len(rel) {
+					continue
+				}
+				pre, _ := utf8.DecodeLastRuneInString(base[:len(base)-len(rel)])
+				if strings.ContainsRune("_- .·()[]", pre) && (best == nil || fs[k].mod.After(best.mod)) {
+					best = &fs[k]
+				}
+			}
+			if best != nil {
+				return best.real
+			}
 		}
 	}
 	return ""
