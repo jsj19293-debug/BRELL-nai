@@ -16,6 +16,7 @@
     "check:character-position": "node --experimental-strip-types scripts/check-character-position.mjs",
     "check:auth-token-list": "node --experimental-strip-types scripts/check-auth-token-list.mjs",
     "check:account-status": "node --experimental-strip-types scripts/check-account-status.mjs",
+    "check:image-restore": "node scripts/check-image-restore.mjs",
     "check:grand-scene": "node --experimental-strip-types scripts/check-grand-scene.mjs",
     "check:inbox": "node --experimental-strip-types scripts/check-inbox.mjs",
     "check:ko-tags": "node --experimental-strip-types scripts/check-ko-tags.mjs",

@@ -1,6 +1,6 @@
 # `/나이트메어` 나이트메어 5(NAIS2 Forge)로 NAI 이미지 뽑기
 
-제작자 PC의 나이트메어 5 앱을 **마우스 없이** 조종해 NovelAI 이미지를 뽑고, 결과를 모아 비교표로 보여 준다. 2026-12-08·12-12·12-13 세션에서 실제로 성공한 방법만 적었다(나이트메어 5 = NAIS2 v4.0.0 개조판, 설치 경로 `C:\Program Files\Nightmare 5\nais2.exe`).
+제작자 PC의 나이트메어 5 앱을 **마우스 없이** 조종해 NovelAI 이미지를 뽑고, 결과를 모아 비교표로 보여 준다. 2026-12-08·12-12·12-13 세션에서 실제로 성공한 방법만 적었다(나이트메어 5 = NAIS2 v4.0.0 개조판, 설치 경로 `C:\Program Files\Nightmare 5\Nightmare5.exe`).
 
 프롬프트 내용은 `references/nai/nai.md`(필요하면 `cady-mode.md`·`sex-scene.md`)를 따른다. 이 파일은 **앱 조작법**만 다룬다.
 
@@ -22,7 +22,7 @@
 - BAT 안의 한 줄(직접 붙여넣을 때):
 
 ```
-cmd /c "taskkill /F /IM nais2.exe & timeout /t 2 & set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 --remote-allow-origins=*" & start "" "C:\Program Files\Nightmare 5\nais2.exe" --remote-debugging-port=9222 --remote-allow-origins=*"
+cmd /c "taskkill /F /IM Nightmare5.exe & timeout /t 2 & set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 --remote-allow-origins=*" & start "" "C:\Program Files\Nightmare 5\Nightmare5.exe" --remote-debugging-port=9222 --remote-allow-origins=*"
 ```
 
 - **Claude는 이 줄도 BAT도 직접 실행할 수 없다.** 실행 창(Win+R)·명령 프롬프트는 컴퓨터 사용 권한으로도 타이핑이 막혀 있다(Windows 셸 = 클릭 전용).

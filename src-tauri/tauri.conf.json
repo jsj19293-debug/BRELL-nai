@@ -1,8 +1,9 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Nightmare 5",
+  "mainBinaryName": "Nightmare5",
   "version": "5.0.0",
-  "identifier": "com.iztaciyu.nais2forge",
+  "identifier": "com.brell.nightmare5",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:9090",

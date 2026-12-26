@@ -233,6 +233,11 @@ async function startApp() {
             console.warn('[Startup] Auto-backup failed:', err)
         })
 
+        // 자동백업(파일): 설정 전체를 이미지 저장 폴더 안에 파일로 남긴다 (앱 데이터 폴더가 지워져도 남는다)
+        import('./lib/auto-file-backup').then(module => module.startAutoFileBackup()).catch(err => {
+            console.warn('[Startup] Auto file backup failed to start:', err)
+        })
+
         // Cleanup large wildcard data (non-critical, can be async)
         cleanupLargeData('nais2-forge-wildcards', 100).then((cleaned) => {
             if (cleaned) {

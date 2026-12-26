@@ -80,6 +80,7 @@ import {
 import { getAuthTokenRows } from '@/lib/auth-token-list'
 import { GenerationSettingsSection, PrivacySettingsSection } from '@/components/settings/Nightmare5Sections'
 import { UsageRawCard } from '@/components/settings/UsageRawCard'
+import { ImageRestoreCard } from '@/components/settings/ImageRestoreCard'
 import { AccountStatusCard } from '@/components/account/AccountStatus'
 
 const LANGUAGES = [
@@ -1920,6 +1921,8 @@ export default function Settings() {
                                     </div>
                                 )}
                             </div>
+
+                            <ImageRestoreCard />
                             
                             {/* Data Sizes */}
                             <div className="border border-border/50 rounded-xl p-6 space-y-4 bg-card/30">

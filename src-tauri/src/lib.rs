@@ -4,6 +4,7 @@ mod app_data_migration;
 mod gpt_image;
 mod inbox_native;
 mod rell_native;
+mod restore_native;
 mod reference_paths;
 
 use serde::{Deserialize, Serialize};
@@ -849,6 +850,14 @@ struct RellSubfolder {
     path: String,
     image_count: usize,
     modified_ms: u64,
+}
+
+/// 이미지에서 복원: 저장 폴더의 이미지 메타데이터와 폴더 구조를 읽는다 (읽기만 한다).
+#[tauri::command]
+async fn restore_scan_images(root: String) -> Result<restore_native::RestoreScan, String> {
+    tokio::task::spawn_blocking(move || restore_native::scan(&root))
+        .await
+        .map_err(|error| format!("Restore scan task failed: {error}"))
 }
 
 #[tauri::command]
@@ -3008,6 +3017,7 @@ pub fn run() {
             export_scene_images_zip,
             export_scene_images_folder,
             rell_list_image_files,
+            restore_scan_images,
             rell_list_subfolders,
             rell_translate_free,
             rell_translate_deepl,
